@@ -401,6 +401,14 @@ test('breast and butt volume isolate the intended anatomy',async({page},testInfo
   const distance=(a,b)=>Math.hypot(...a.map((value,index)=>value-b[index]));
   await openClean(page,'female');
   await page.locator('#v7BreastSize').fill('50');await page.waitForTimeout(100);const breastBase=await page.evaluate(()=>InkAtlasV7Bridge.bodyMorphRegionStats()),nippleBase=await page.evaluate(()=>partById.torso.nippleUVs.map(uv=>[...uv]));
+  const lowerLegGeometry=()=>page.evaluate(()=>{
+    const points=[];
+    for(let vertex=0;vertex<importedRig.surfaceVertexCount;vertex++){
+      if(importedRig.neutralPoint(vertex)[1]<-2.24)points.push(...importedRig.worldPoint(vertex));
+    }
+    return points;
+  });
+  const lowerLegAtBaseline=await lowerLegGeometry();
   const forwardMedialClearance=()=>page.evaluate(()=>{
     let nearest=Infinity,count=0;
     for(let vertex=0;vertex<importedRig.surfaceVertexCount;vertex++){
@@ -416,6 +424,7 @@ test('breast and butt volume isolate the intended anatomy',async({page},testInfo
   await page.locator('#v7BreastSize').fill('328');await page.waitForTimeout(100);
   const workingVolumeClearance=await forwardMedialClearance();
   await page.locator('#v7BreastSize').fill('400');await page.waitForTimeout(100);const breastMax=await page.evaluate(()=>InkAtlasV7Bridge.bodyMorphRegionStats()),nippleState=await page.evaluate(()=>{const torso=partById.torso,inner=[];for(let vertex=0;vertex<torso.positions.length/3;vertex++){const at=vertex*3,x=torso.positions[at],y=torso.positions[at+1],z=torso.positions[at+2];if(x>0&&y>.85&&y<1.55&&z>.20)inner.push(x);}return {uvs:torso.nippleUVs.map(uv=>[...uv]),innerGap:2*Math.min(...inner)};});
+  expect(await lowerLegGeometry()).toEqual(lowerLegAtBaseline);
   expect(breastBase.sternum.count).toBeGreaterThan(20);expect(breastBase.breastLobes.count).toBeGreaterThan(100);
   const breastMotion=distance(breastMax.breastLobes.mean,breastBase.breastLobes.mean),sternumMotion=distance(breastMax.sternum.mean,breastBase.sternum.mean),lowerChestMotion=distance(breastMax.lowerChest.mean,breastBase.lowerChest.mean);
   expect(breastBase.lowerChest.count).toBeGreaterThan(40);expect(breastMotion).toBeGreaterThan(.10);expect(sternumMotion).toBeLessThan(1e-4);expect(lowerChestMotion).toBeLessThan(1e-4);
