@@ -2159,8 +2159,15 @@
     return {ids:Array.from(part.indices.subarray(triangle,triangle+3),index=>part.sourceIndices[index]),weights};
   }
 
+  function placementBinding(part,u,v,surface){
+    const direct=exactSurfaceBinding(part,u,v,surface)||uvBinding(part,u,v);
+    if(direct)return direct;
+    const chart=getLimbChart(part);
+    return chart?.nearestAtlasPoint(part,u,v)||bindingAcrossRegion(part,u,v);
+  }
+
   window.INK_ATLAS_SURFACE_WORLD_AT=(part,u,v,surface)=>{
-    const binding=importedRig&&(exactSurfaceBinding(part,u,v,surface)||uvBinding(part,u,v));
+    const binding=importedRig&&placementBinding(part,u,v,surface);
     if(!binding)return null;
     const point=[0,0,0];
     binding.ids.forEach((id,index)=>{
@@ -2231,7 +2238,8 @@
         const t=(along-distance[segment])/Math.max(.001,distance[segment+1]-distance[segment]);
         const center=blendPoint(joints[segment],joints[segment+1],clamp(t,-.28,1.28));
         const radial=sub(point,center);
-        cache.set(vertex,{angle:Math.atan2(dot(radial,across),dot(radial,forward)),along});
+        const armInfluence=arm?(importedRig.armWeight(side,vertex)??1):1;
+        cache.set(vertex,{angle:Math.atan2(dot(radial,across),dot(radial,forward)),along,armInfluence});
       }
       return cache.get(vertex);
     };
@@ -2264,7 +2272,29 @@
       if(!components.has(component))components.set(component,[]);
       components.get(component).push(face);
     }
-    const chart={coordinate,component:vertex=>components.get(root(canonical(vertex)))||[]};
+    const primary=[...components.values()].reduce((largest,entry)=>entry.length>largest.length?entry:largest,[]);
+    const fallbackByPart=new Map();
+    function nearestAtlasPoint(target,u,v){
+      const previous=fallbackByPart.get(target.id);
+      if(previous?.u===u&&previous.v===v)return previous.binding;
+      const map=ensurePartUVMap(target);
+      let nearest=null,distance=Infinity;
+      for(const face of primary){
+        if(face.region!==target.id)continue;
+        const triangle=map.triangles[face.offset/3];
+        const meanU=triangle.uv.reduce((sum,point)=>sum+point[0]/3,0);
+        const query=[u+Math.round(meanU-u),v,0];
+        const [a,b,c]=triangle.uv.map(point=>[...point,0]);
+        const point=closestTrianglePoint(query,a,b,c);
+        const gap=Math.hypot(point.point[0]-query[0],point.point[1]-query[1]);
+        if(!Number.isFinite(gap)||gap>=distance)continue;
+        distance=gap;
+        nearest={ids:triangle.ids,weights:point.weights};
+      }
+      fallbackByPart.set(target.id,{u,v,binding:nearest});
+      return nearest;
+    }
+    const chart={coordinate,component:vertex=>components.get(root(canonical(vertex)))||[],nearestAtlasPoint};
     charts.set(key,chart);
     return chart;
   }
@@ -2290,6 +2320,11 @@
     const anchorPoints=anchor.ids.map(chart.coordinate),reference=anchorPoints[0].angle;
     const originAngle=anchorPoints.reduce((sum,point,index)=>sum+unwrap(point.angle,reference)*anchor.weights[index],0);
     const originHeight=anchorPoints.reduce((sum,point,index)=>sum+point.along*anchor.weights[index],0);
+    // Faces in the shoulder atlas can include the side of the chest.
+    // The rig's arm influence distinguishes those faces from the moving
+    // arm, even if they share vertices in the underarm.
+    const influence=anchorPoints.reduce((sum,point,index)=>sum+point.armInfluence*anchor.weights[index],0);
+    const armBoundary=clamp(influence-.12,0,.62);
     const width=Math.max(.025,tattoo.size*part.circumference),height=width/(asset.ratio||1);
     const angle=(tattoo.rotation||0)*RAD,c=Math.cos(angle),s=Math.sin(angle);
     const radius=part.circumference/turn;
@@ -2301,11 +2336,11 @@
       const longitudeShift=unwrap(midpoint,originAngle)-midpoint;
       const artwork=coordinates.map((point,index)=>{
         const x=(angles[index]+longitudeShift-originAngle)*radius,y=point.along-originHeight;
-        return [.5+(x*c+y*s)/width,.5+(-x*s+y*c)/height];
+        return [.5+(x*c+y*s)/width,.5+(-x*s+y*c)/height,point.armInfluence];
       });
       if([0,1].some(axis=>artwork.every(uv=>uv[axis]<0)||artwork.every(uv=>uv[axis]>1)))continue;
       let polygon=artwork.map((uv,index)=>({uv,weights:basis[index]}));
-      for(const [axis,bound,sign] of [[0,0,1],[0,1,-1],[1,0,1],[1,1,-1]]){
+      for(const [axis,bound,sign] of [[0,0,1],[0,1,-1],[1,0,1],[1,1,-1],[2,armBoundary,1]]){
         polygon=clipArtworkPolygon(polygon,axis,bound,sign);
         if(polygon.length<3)break;
       }
@@ -2315,7 +2350,7 @@
       hitUVs.get(region).set(offset,artwork);
       for(const vertex of polygon){
         nodes.push({ids,local,weights:vertex.weights,region});
-        uvs.push(...vertex.uv);
+        uvs.push(vertex.uv[0],vertex.uv[1]);
       }
       for(let vertex=1;vertex+1<polygon.length;vertex++)indices.push(start,start+vertex,start+vertex+1);
     }
@@ -2324,8 +2359,7 @@
   }
 
   function buildDecalBinding(tattoo, part, asset) {
-    const centerBinding=exactSurfaceBinding(part,tattoo.u,tattoo.v,tattoo.surface)
-      ||bindingAcrossRegion(part,tattoo.u,tattoo.v);
+    const centerBinding=placementBinding(part,tattoo.u,tattoo.v,tattoo.surface);
     if(!centerBinding)return null;
     const chart=getLimbChart(part);
     if(chart)return buildLimbDecal(tattoo,part,asset,chart,centerBinding);

@@ -498,6 +498,27 @@ test('limb tattoos wrap seams without crossing onto unrelated body regions',asyn
   expect(errors).toEqual([]);
 });
 
+test('legacy upper-arm points resolve on the arm and large bent-arm artwork clears the torso',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'male');
+  const reports=await page.evaluate(()=>{
+    tattoos=[];
+    const regions=['left_upper_arm','right_upper_arm'];
+    const ids=regions.map(region=>addTattoo('rose',region,.49,.34,.58,{rotation:-45}).id);
+    const shoulder=addTattoo('butterfly','left_upper_arm',.38,.68,.69);
+    setPose({leftShoulder:64,rightShoulder:35,leftElbow:63,rightElbow:40},false);
+    const report=ids.map(id=>InkAtlasV7Bridge.decalMeshStats(id));
+    InkAtlasV7Bridge.measureTattooDistortion(shoulder);
+    const mesh=InkAtlasV7Bridge.decalMeshes.get(shoulder.id);
+    const armWeights=mesh.nodes.map(node=>node.ids.reduce(
+      (weight,id,index)=>weight+importedRig.armWeight('left',id)*node.weights[index],0));
+    return {report,minimumWeight:Math.min(...armWeights),allFinite:mesh.positions.every(Number.isFinite)};
+  });
+  for(const stats of reports.report){expect(stats.exactSurface).toBe(true);expect(stats.triangles).toBeGreaterThan(200);}
+  expect(reports.allFinite).toBe(true);
+  expect(reports.minimumWeight).toBeGreaterThan(.61);
+});
+
 test('placing artwork on a calf keeps the exact point and same-face triangles',async({page},testInfo)=>{
   test.skip(testInfo.project.name!=='desktop');
   await openClean(page,'female');
@@ -538,6 +559,90 @@ test('placing artwork on a calf keeps the exact point and same-face triangles',a
   expect(result).toEqual({distance:expect.any(Number),exactSurface:true,joinedAcrossFaces:0,badBarycentrics:0});
   expect(result.distance).toBeLessThan(.00001);
   await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('calf-click-anchored.png')});
+});
+
+for(const model of ['female','male']){
+  test(`${model} tattoo keeps its measured size and exact anchor through a move and reload`,async({page},testInfo)=>{
+    test.skip(testInfo.project.name!=='desktop');
+    await page.addInitScript(model=>localStorage.setItem('inkAtlas_body_model',model),model);
+    await page.goto('/');
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    const screenPoint=partId=>page.evaluate(id=>{
+      const part=partById[id];
+      camTarget=part.bboxMin.map((value,axis)=>(value+part.bboxMax[axis])/2);
+      camDist=4;currentYaw=.18;currentPitch=.02;requestDraw();drawScene();
+      const bounds=canvas.getBoundingClientRect();
+      for(const row of [.49,.53,.44,.60,.38,.65]){
+        for(const column of [.49,.53,.44,.60,.38,.65]){
+          const hit=hitModel(canvas.width*column,canvas.height*row);
+          if(hit?.part===id&&hit.weights.every(weight=>weight>.035)){
+            return {x:bounds.x+bounds.width*column,y:bounds.y+bounds.height*row};
+          }
+        }
+      }
+      return null;
+    },partId);
+    await page.locator('#library').getByRole('button',{name:/Classic rose/}).click();
+    const calf=await screenPoint('left_calf');
+    expect(calf).not.toBe(null);
+    await page.mouse.click(calf.x,calf.y);
+    await expect.poll(()=>page.evaluate(()=>tattoos.at(-1)?.part)).toBe('left_calf');
+    const getTattoo=()=>page.evaluate(()=>{
+      const tattoo=tattoos.at(-1);
+      return {id:tattoo.id,surface:tattoo.surface,width:tattoo.size*partById[tattoo.part].circumference};
+    });
+    const first=await getTattoo();
+    await page.locator('#repositionBtn').click();
+    const arm=await screenPoint('left_forearm');
+    expect(arm).not.toBe(null);
+    await page.mouse.click(arm.x,arm.y);
+    await expect.poll(()=>page.evaluate(()=>tattoos.at(-1)?.part)).toBe('left_forearm');
+    const moved=await getTattoo();
+    expect(moved.id).toBe(first.id);
+    expect(moved.width).toBeCloseTo(first.width,6);
+    await page.locator('#elbowL').fill('85');
+    await page.locator('#saveBtn').click();
+    await page.reload();
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    expect(await getTattoo()).toEqual(moved);
+  });
+}
+
+test('body-hair locations and density act independently',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'male');
+  const textureChange=()=>page.evaluate(()=>{
+    requestDraw();drawScene();
+    const part=partById.torso,width=part.canvas.width,height=part.canvas.height;
+    const pixels=part.ctx.getImageData(0,0,width,height).data;
+    const last=window.originalTorsoPixels||pixels;
+    window.originalTorsoPixels=last;
+    const changed={front:0,back:0};
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const index=(y*width+x)*4;
+      if(Math.abs(pixels[index]-last[index])<=4)continue;
+      if(x>width*.34&&x<width*.66)changed.front++;
+      if(x<width*.17||x>width*.83)changed.back++;
+    }
+    return changed;
+  });
+  await textureChange();
+  await page.locator('[data-body-hair="backHair"]').check();
+  await page.locator('#v7BodyHairDensity').fill('25');
+  const light=await textureChange();
+  expect(light.back).toBeGreaterThan(35);
+  expect(light.front).toBe(0);
+  await page.locator('#v7BodyHairDensity').fill('92');
+  const dense=await textureChange();
+  expect(dense.back).toBeGreaterThan(light.back*1.7);
+  expect(dense.front).toBe(0);
+  await page.locator('[data-body-hair="backHair"]').uncheck();
+  await page.locator('[data-body-hair="torsoHair"]').check();
+  const front=await textureChange();
+  expect(front.front).toBeGreaterThan(100);
+  expect(front.back).toBe(0);
+  await page.locator('#v7BodyHairDensity').fill('0');
+  expect(await textureChange()).toEqual({front:0,back:0});
 });
 
 test('close-fitting assets keep a continuous body and receive the anatomical limb envelope',async({page},testInfo)=>{

@@ -356,13 +356,13 @@
   function applyBodyChange(key,value,save=true){
     settings[key]=value;
     if(['skinTone','lipColor','nippleSize','bodyHairDensity','bodyHairHeight','armpitHair','torsoHair','backHair','buttHair','armHair','legHair'].includes(key)){
-      parts.forEach(part=>part.dirty=true);bridge.markAllDirty();requestDraw();
+      bridge.markAllDirty();
     }else if(['eyeColor','hairColor','facialHairColor','eyebrowColor','eyelashColor'].includes(key)){
       bridge.updateClothing?.();
     }else if(key==='renderQuality'){
       bridge.updateRenderQuality?.(value);
     }else if(!bodyMorphFrame){
-      bodyMorphFrame=requestAnimationFrame(()=>{bodyMorphFrame=0;applyPose();bridge.resetAnalysisBaselines?.();bridge.markAllDirty();requestDraw();});
+      bodyMorphFrame=requestAnimationFrame(()=>{bodyMorphFrame=0;applyPose();bridge.resetAnalysisBaselines?.();});
     }
     if(save)saveLayout(false);
   }
