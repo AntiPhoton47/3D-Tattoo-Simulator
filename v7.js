@@ -15,7 +15,13 @@
   const readJSON = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch (_) { return fallback; } };
   const writeJSON = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; } };
   const ui = Object.assign({ guides:false, snap:true, grid:2.5, projectName:'Untitled placement', ikSide:'left' }, readJSON(UI_STORE, {}));
-  let history = readJSON(HISTORY_STORE, []), historyIndex = history.length - 1, restoring = false, deferredInstall = null;
+  const savedHistory=readJSON(HISTORY_STORE, []);
+  let history=Array.isArray(savedHistory)?savedHistory:
+    savedHistory.project===ui.projectName&&Array.isArray(savedHistory.entries)?savedHistory.entries:[];
+  let historyIndex=Number.isInteger(savedHistory.index)
+    ? Math.max(-1,Math.min(savedHistory.index,history.length-1)):history.length-1;
+  let restoring=false,historyReady=false,deferredInstall=null;
+  let syncAppearanceControls=()=>{};
   const SKIN_STOPS = ['#3f291e','#69452f','#996848','#c99773','#dfc8b3','#f0d6c2'];
   const LIP_STOPS = ['#623b3d','#82494b','#a45d5d','#c27670','#dc958d','#efb7ae'];
   const NATURAL_HAIR_STOPS = ['#171412','#2b211c','#4a3025','#70432e','#925d37','#b98550','#d0ad72','#ead59f','#aaa8a2','#f2f0ea'];
@@ -43,22 +49,52 @@
   const stateSignature = state => JSON.stringify([state.tattoos, state.pose, state.body]);
   const saveUI = () => writeJSON(UI_STORE, ui);
 
+  function saveHistory(){
+    writeJSON(HISTORY_STORE,{project:ui.projectName,index:historyIndex,entries:history});
+  }
+
   function recordHistory(label = 'Edit') {
-    if (restoring) return;
+    if (restoring||!historyReady) return false;
     const next = snapshot(label);
-    if (history[historyIndex] && stateSignature(history[historyIndex]) === stateSignature(next)) return;
+    if (history[historyIndex] && stateSignature(history[historyIndex]) === stateSignature(next)) return false;
     history = history.slice(0, historyIndex + 1);
     history.push(next);
     if (history.length > 40) history.shift();
     historyIndex = history.length - 1;
-    writeJSON(HISTORY_STORE, history);
+    saveHistory();
     updateHistoryButtons();
+    return true;
+  }
+
+  function syncBodyLabControls() {
+    const direct=[['v7Frame','frame'],['v7BreastSize','breastSize','v7BreastSizeOut'],['v7PecSize','pecSize','v7PecSizeOut'],['v7ButtSize','buttSize','v7ButtSizeOut'],['v7MuscleDefinition','muscleDefinition','v7MuscleDefinitionOut'],['v7NippleSize','nippleSize','v7NippleSizeOut'],['v7BodyHairDensity','bodyHairDensity','v7BodyHairDensityOut'],['v7BodyHairHeight','bodyHairHeight','v7BodyHairHeightOut'],['v7RenderQuality','renderQuality']];
+    for(const [id,key,outputId] of direct){const input=$(id);if(!input||settings[key]===undefined)continue;input.value=settings[key];const output=outputId&&$(outputId);if(output)output.value=settings[key];}
+    document.querySelectorAll('[data-measure]').forEach(input=>{const value=settings[input.dataset.measure];if(value===undefined)return;input.value=value;if(input.nextElementSibling)input.nextElementSibling.value=`${value} cm`;});
+    document.querySelectorAll('[data-body-hair]').forEach(input=>input.checked=!!settings[input.dataset.bodyHair]);
+    for(const [id,key] of [['bodyHeight','heightCm'],['bodyProfile','profile'],['v7EyeColor','eyeColor'],['v7NoseShape','noseShape'],['v7EarShape','earShape'],['v7CheekShape','cheekShape']]){
+      if($(id)&&settings[key]!==undefined)$(id).value=settings[key];
+    }
+    if($('bodyHeightOut'))$('bodyHeightOut').textContent=`${settings.heightCm} cm`;
+    syncAppearanceControls();
+    const tones=[
+      ['v7SkinTone','skinTonePosition','skinTone'],['v7LipTone','lipTonePosition','lipColor'],
+      ['v7HeadHairTone','hairTonePosition','hairColor'],['v7FacialHairTone','facialHairTonePosition','facialHairColor'],
+      ['v7EyebrowTone','eyebrowTonePosition','eyebrowColor'],['v7EyelashTone','eyelashTonePosition','eyelashColor']
+    ];
+    for(const [id,key,colour] of tones){
+      const input=$(id);
+      if(!input||settings[key]===undefined)continue;
+      input.value=settings[key];
+      input.style.setProperty('--tone',settings[colour]);
+      $(id+'Out').value=`Tone ${input.value}`;
+    }
   }
 
   function restoreSnapshot(state) {
     if (!state) return;
     restoring = true;
     tattoos = clone(state.tattoos || []);
+    if(!tattoos.some(t=>!t.protected))window.INK_ATLAS_MARK_EMPTY_INTENT?.();
     Object.assign(settings, state.body || {});
     clearLegacyAppearance();
     if (settings.modelType && settings.modelType !== window.INK_ATLAS_SELECTED_BODY_MODEL) {
@@ -67,19 +103,23 @@
     }
     window.INK_ATLAS_BODY_PROFILE = settings.profile || 'balanced';
     selectedId = tattoos.some(t => t.id === state.selectedId) ? state.selectedId : (tattoos[0]?.id || null);
-    setPose(state.pose || {});
+    setPose(state.pose || {},false);
     bridge.markAllDirty();
     updateUI();
+    syncBodyLabControls();
+    bridge.updateClothing?.();
+    bridge.updateRenderQuality?.(settings.renderQuality);
     saveLayout(false);
     restoring = false;
+    persistActiveProject();
   }
 
-  function undo() { if (historyIndex > 0) { historyIndex--; restoreSnapshot(history[historyIndex]); updateHistoryButtons(); toast('Undid '+(history[historyIndex + 1]?.label || 'edit')); } }
-  function redo() { if (historyIndex < history.length - 1) { historyIndex++; restoreSnapshot(history[historyIndex]); updateHistoryButtons(); toast('Redid '+(history[historyIndex]?.label || 'edit')); } }
+  function undo() { if (historyReady && historyIndex > 0) { historyIndex--; saveHistory(); restoreSnapshot(history[historyIndex]); updateHistoryButtons(); toast('Undid '+(history[historyIndex + 1]?.label || 'edit')); } }
+  function redo() { if (historyReady && historyIndex < history.length - 1) { historyIndex++; saveHistory(); restoreSnapshot(history[historyIndex]); updateHistoryButtons(); toast('Redid '+(history[historyIndex]?.label || 'edit')); } }
   function updateHistoryButtons() {
     const undoBtn = $('v7Undo'), redoBtn = $('v7Redo');
-    if (undoBtn) undoBtn.disabled = historyIndex <= 0;
-    if (redoBtn) redoBtn.disabled = historyIndex >= history.length - 1;
+    if (undoBtn) undoBtn.disabled = !historyReady || historyIndex <= 0;
+    if (redoBtn) redoBtn.disabled = !historyReady || historyIndex >= history.length - 1;
   }
 
   function activeProjectData() {
@@ -94,8 +134,7 @@
 
   const originalSaveLayout = saveLayout;
   saveLayout = function saveLayoutV7(showToast = true) {
-    originalSaveLayout(showToast);
-    if (!restoring) { recordHistory('Placement edit'); persistActiveProject(); }
+    if(originalSaveLayout(showToast)&&!restoring&&recordHistory('Placement edit'))persistActiveProject();
   };
 
   function toolbar() {
@@ -131,8 +170,13 @@
     const name = String(value || '').trim() || 'Untitled placement';
     if (name === ui.projectName) return;
     const projects = readJSON(PROJECT_STORE, {}), previous = projects[ui.projectName];
-    if (previous && !projects[name]) { projects[name] = previous; projects[name].name = name; delete projects[ui.projectName]; writeJSON(PROJECT_STORE, projects); }
-    ui.projectName = name; $('v7ProjectName').value = name; saveUI(); persistActiveProject();
+    if (Object.hasOwn(projects,name)||Object.hasOwn(Object.prototype,name)) {
+      $('v7ProjectName').value=ui.projectName;
+      toast('This project name is already in use');
+      return;
+    }
+    if (previous) { projects[name] = previous; projects[name].name = name; delete projects[ui.projectName]; writeJSON(PROJECT_STORE, projects); }
+    ui.projectName = name; $('v7ProjectName').value = name; saveUI(); saveHistory(); persistActiveProject();
   }
 
   function projectThumbnail() {
@@ -160,13 +204,28 @@
     const projects = readJSON(PROJECT_STORE, {}); let index = Object.keys(projects).length + 1, name = `Placement ${index}`;
     while (projects[name]) name = `Placement ${++index}`;
     window.INK_ATLAS_MARK_EMPTY_INTENT?.(); ui.projectName = name; tattoos = []; selectedId = null; Object.assign(pose,{leftShoulder:18,rightShoulder:18,leftShoulderForward:0,rightShoulderForward:0,leftArmTwist:0,rightArmTwist:0,leftElbow:0,rightElbow:0,leftHip:0,rightHip:0,leftKnee:0,rightKnee:0});
-    history = []; historyIndex = -1; applyPose(); bridge.markAllDirty(); updateUI(); saveUI(); recordHistory('New project'); persistActiveProject(); $('v7ProjectName').value = name; $('v7ProjectModal').classList.remove('open');
+    history = []; historyIndex = -1; applyPose(); bridge.markAllDirty(); updateUI(); saveUI(); recordHistory('New project'); saveLayout(false); persistActiveProject(); $('v7ProjectName').value = name; $('v7ProjectModal').classList.remove('open');
   }
-  function loadProject(name) { const project = readJSON(PROJECT_STORE, {})[name]; if (!project) return; ui.projectName=name; saveUI(); restoreSnapshot(project.current); history=[snapshot('Loaded project')]; historyIndex=0; writeJSON(HISTORY_STORE,history); $('v7ProjectName').value=name; $('v7ProjectModal').classList.remove('open'); toast(`Loaded ${name}`); }
+  function loadProject(name) { const project = readJSON(PROJECT_STORE, {})[name]; if (!project) return; ui.projectName=name; saveUI(); restoreSnapshot(project.current); history=[snapshot('Loaded project')]; historyIndex=0; saveHistory(); updateHistoryButtons(); $('v7ProjectName').value=name; $('v7ProjectModal').classList.remove('open'); toast(`Loaded ${name}`); }
   function duplicateProject(name) { const projects=readJSON(PROJECT_STORE,{}), source=projects[name]; if(!source)return; let copy=`${name} copy`,i=2; while(projects[copy])copy=`${name} copy ${i++}`; projects[copy]=clone(source); projects[copy].name=copy; projects[copy].updated=new Date().toISOString(); writeJSON(PROJECT_STORE,projects); openProjects(); }
   function deleteProject(name) { if (!confirm(`Delete the local project “${name}”? Export a JSON backup first if needed.`)) return; const projects=readJSON(PROJECT_STORE,{}); delete projects[name]; writeJSON(PROJECT_STORE,projects); openProjects(); }
   function saveVersion() { const label=prompt('Name this version:',`Version ${new Date().toLocaleDateString()}`); if(!label)return; const projects=readJSON(PROJECT_STORE,{}), project=projects[ui.projectName]||activeProjectData(); project.current=snapshot('Version'); project.thumbnail=projectThumbnail(); project.versions=project.versions||[]; project.versions.push(Object.assign(snapshot(label),{label})); project.versions=project.versions.slice(-12); project.updated=new Date().toISOString(); projects[ui.projectName]=project; writeJSON(PROJECT_STORE,projects); toast('Named version saved'); openProjects(); }
-  function restoreVersion(name,index) { const version=readJSON(PROJECT_STORE,{})[name]?.versions?.[index]; if(!version)return; ui.projectName=name; $('v7ProjectName').value=name; restoreSnapshot(version); saveUI(); persistActiveProject(); $('v7ProjectModal').classList.remove('open'); toast(`Restored ${version.label}`); }
+  function restoreVersion(name,index) {
+    const project=readJSON(PROJECT_STORE,{})[name],version=project?.versions?.[index];
+    if(!version)return;
+    if(name!==ui.projectName){
+      persistActiveProject();
+      ui.projectName=name;
+      history=[project.current||version];
+      historyIndex=0;
+    }
+    $('v7ProjectName').value=name;
+    saveUI();
+    restoreSnapshot(version);
+    recordHistory('Restore '+version.label);
+    $('v7ProjectModal').classList.remove('open');
+    toast(`Restored ${version.label}`);
+  }
 
   function installGuides() {
     const overlay=document.createElement('div'); overlay.id='v7GuidesOverlay'; overlay.className='v7-guides-overlay'; overlay.innerHTML='<span class="v7-guide-x"></span><span class="v7-guide-y"></span><span class="v7-guide-thirds a"></span><span class="v7-guide-thirds b"></span>';
@@ -185,11 +244,11 @@
       ${settings.modelType==='female'?`<label>Breast volume<span><input id="v7BreastSize" type="range" min="0" max="400" step="1" value="${settings.breastSize??50}" aria-label="Breast volume"><output id="v7BreastSizeOut">${settings.breastSize??50}</output></span></label>`:`<label>Pectoral volume<span><input id="v7PecSize" type="range" min="0" max="250" step="1" value="${settings.pecSize??50}" aria-label="Pectoral volume"><output id="v7PecSizeOut">${settings.pecSize??50}</output></span></label>`}
       <label>Butt volume<span><input id="v7ButtSize" type="range" min="0" max="200" step="1" value="${settings.buttSize??50}" aria-label="Butt volume"><output id="v7ButtSizeOut">${settings.buttSize??50}</output></span></label>
       <label>Muscle definition<span><input id="v7MuscleDefinition" type="range" min="0" max="100" step="1" value="${settings.muscleDefinition??35}" aria-label="Muscle definition"><output id="v7MuscleDefinitionOut">${settings.muscleDefinition??35}</output></span></label>
-      <label>Nipple size<span><input id="v7NippleSize" type="range" min="0" max="100" step="1" value="${settings.nippleSize??50}" aria-label="Nipple size"><output id="v7NippleSizeOut">${settings.nippleSize??50}</output></span></label>
+      <label>Nipple size<span><input id="v7NippleSize" type="range" min="0" max="200" step="1" value="${settings.nippleSize??50}" aria-label="Nipple size"><output id="v7NippleSizeOut">${settings.nippleSize??50}</output></span></label>
       <label>Skin tone<span class="v7-skin-slider"><input id="v7SkinTone" type="range" min="0" max="100" step="1" value="${settings.skinTonePosition}" aria-label="Continuous skin tone"><output id="v7SkinToneOut">Tone ${Math.round(settings.skinTonePosition)}</output></span></label>
       <label>Lip colour<span class="v7-lip-slider"><input id="v7LipTone" type="range" min="0" max="100" step="1" value="${settings.lipTonePosition}" aria-label="Continuous lip colour"><output id="v7LipToneOut">Tone ${Math.round(settings.lipTonePosition)}</output></span></label>
       <div class="v7-clothing"><div class="v7-lab-heading"><b>Wardrobe</b><span>fitted clothing and accessories</span></div><label>Quick outfit<select id="v7Outfit"></select></label><div class="v7-style-grid"><label>Top<select id="v7TopAsset"></select></label><label>Dress<select id="v7DressAsset"></select></label><label>Bottoms<select id="v7BottomAsset"></select></label><label>Skirt<select id="v7SkirtAsset"></select></label><label>Bra<select id="v7BraAsset"></select></label><label>Underwear<select id="v7UnderwearAsset"></select></label><label>Socks & stockings<select id="v7SocksAsset"></select></label><label>Arm sleeves<select id="v7ArmSleevesAsset"></select></label><label>Other underlayer<select id="v7OtherUnderlayerAsset"></select></label><label>Shoes<select id="v7Shoes"></select></label><label>Gloves<select id="v7Gloves"></select></label><label>Hat<select id="v7Hat"></select></label><label>Eyewear<select id="v7Eyewear"></select></label><label>Watches & wristwear<select id="v7WristAccessories"></select></label><label>Rings<select id="v7Rings"></select></label><label>Necklaces<select id="v7Necklaces"></select></label></div><p>Clothing and accessories retain their supplied materials and follow body-form and pose changes.</p></div>
-      <div class="v7-clothing"><div class="v7-lab-heading"><b>Hair & grooming</b><span>fitted styles and body hair</span></div><div class="v7-style-grid"><label>Hairstyle<select id="v7HairStyle"></select></label><label>Facial hair<select id="v7FacialHair"></select></label></div><label>Head-hair colour<span class="v7-head-hair-slider"><input id="v7HeadHairTone" type="range" min="0" max="100" step="1" value="${settings.hairTonePosition}" aria-label="Head-hair colour including vivid colours"><output id="v7HeadHairToneOut">Tone ${Math.round(settings.hairTonePosition)}</output></span></label><label>Facial-hair colour<span class="v7-hair-tone-slider"><input id="v7FacialHairTone" type="range" min="0" max="100" step="1" value="${settings.facialHairTonePosition}" aria-label="Natural facial-hair colour"><output id="v7FacialHairToneOut">Tone ${Math.round(settings.facialHairTonePosition)}</output></span></label><label>Eyebrow colour<span class="v7-hair-tone-slider"><input id="v7EyebrowTone" type="range" min="0" max="100" step="1" value="${settings.eyebrowTonePosition}" aria-label="Natural eyebrow colour"><output id="v7EyebrowToneOut">Tone ${Math.round(settings.eyebrowTonePosition)}</output></span></label><label>Eyelash colour<span class="v7-hair-tone-slider"><input id="v7EyelashTone" type="range" min="0" max="100" step="1" value="${settings.eyelashTonePosition}" aria-label="Natural eyelash colour"><output id="v7EyelashToneOut">Tone ${Math.round(settings.eyelashTonePosition)}</output></span></label><div class="v7-style-grid v7-body-hair">${[['Armpit hair','armpitHair'],['Arm hair','armHair'],['Leg hair','legHair'],...(settings.modelType==='male'?[['Torso hair','torsoHair'],['Back hair','backHair'],['Butt hair','buttHair']]:[])].map(([label,key])=>`<label><input type="checkbox" data-body-hair="${key}" ${settings[key]?'checked':''}> ${label}</label>`).join('')}</div><p>Hair colour is shared with the selected head-hair tone. Body hair follows the body texture and pose without adding collision geometry.</p></div>
+      <div class="v7-clothing"><div class="v7-lab-heading"><b>Hair & grooming</b><span>fitted styles and body hair</span></div><div class="v7-style-grid"><label>Hairstyle<select id="v7HairStyle"></select></label><label>Facial hair<select id="v7FacialHair"></select></label></div><label>Head-hair colour<span class="v7-head-hair-slider"><input id="v7HeadHairTone" type="range" min="0" max="100" step="1" value="${settings.hairTonePosition}" aria-label="Head-hair colour including vivid colours"><output id="v7HeadHairToneOut">Tone ${Math.round(settings.hairTonePosition)}</output></span></label><label>Facial-hair colour<span class="v7-hair-tone-slider"><input id="v7FacialHairTone" type="range" min="0" max="100" step="1" value="${settings.facialHairTonePosition}" aria-label="Natural facial-hair colour"><output id="v7FacialHairToneOut">Tone ${Math.round(settings.facialHairTonePosition)}</output></span></label><label>Eyebrow colour<span class="v7-hair-tone-slider"><input id="v7EyebrowTone" type="range" min="0" max="100" step="1" value="${settings.eyebrowTonePosition}" aria-label="Natural eyebrow colour"><output id="v7EyebrowToneOut">Tone ${Math.round(settings.eyebrowTonePosition)}</output></span></label><label>Eyelash colour<span class="v7-hair-tone-slider"><input id="v7EyelashTone" type="range" min="0" max="100" step="1" value="${settings.eyelashTonePosition}" aria-label="Natural eyelash colour"><output id="v7EyelashToneOut">Tone ${Math.round(settings.eyelashTonePosition)}</output></span></label><label>Body-hair density<span><input id="v7BodyHairDensity" type="range" min="0" max="100" step="1" value="${settings.bodyHairDensity??50}" aria-label="Body-hair density"><output id="v7BodyHairDensityOut">${settings.bodyHairDensity??50}</output></span></label><label>Body-hair height<span><input id="v7BodyHairHeight" type="range" min="0" max="100" step="1" value="${settings.bodyHairHeight??50}" aria-label="Body-hair height"><output id="v7BodyHairHeightOut">${settings.bodyHairHeight??50}</output></span></label><div class="v7-style-grid v7-body-hair">${[['Armpit hair','armpitHair'],['Arm hair','armHair'],['Leg hair','legHair'],['Torso hair','torsoHair'],['Back hair','backHair'],['Butt hair','buttHair']].map(([label,key])=>`<label><input type="checkbox" data-body-hair="${key}" ${settings[key]?'checked':''}> ${label}</label>`).join('')}</div><p>Hair colour is shared with the selected head-hair tone. Body hair follows the body texture and pose without adding collision geometry.</p></div>
       <div class="v7-clothing v7-face-detail"><div class="v7-lab-heading"><b>Face & body details</b><span>facial features and fine details</span></div><div class="v7-style-grid"><label>Eyes<select id="v7EyeStyle"></select></label><label>Eye colour<input id="v7EyeColor" type="color" value="${esc(settings.eyeColor||'#514c48')}"></label><label>Eyebrows<select id="v7EyebrowStyle"></select></label><label>Eyelashes<select id="v7EyelashStyle"></select></label><label>Fingernails<select id="v7FingerNailStyle"></select></label><label>Toenails<select id="v7ToeNailStyle"></select></label><label>Nose shape<select id="v7NoseShape"></select></label><label>Ear shape<select id="v7EarShape"></select></label><label>Cheek shape<select id="v7CheekShape"></select></label></div><p>Facial features remain registered to the eyes, brows, nose, ears, mouth and jaw while the face changes.</p></div>
       <label>Rendering<select id="v7RenderQuality"><option value="auto">Adaptive · recommended</option><option value="high">High detail</option><option value="battery">Battery saver</option></select></label>
       <p>The unclothed model uses a smooth anatomical surface. Appearance layers follow the rig; tattoos remain saved beneath clothing and reappear when uncovered.</p></div>`;
@@ -214,6 +273,7 @@
     installHairTone('v7FacialHairTone','v7FacialHairToneOut','facialHairTonePosition','facialHairColor');
     installHairTone('v7EyebrowTone','v7EyebrowToneOut','eyebrowTonePosition','eyebrowColor');
     installHairTone('v7EyelashTone','v7EyelashToneOut','eyelashTonePosition','eyelashColor');
+    for(const [id,key,outId] of [['v7BodyHairDensity','bodyHairDensity','v7BodyHairDensityOut'],['v7BodyHairHeight','bodyHairHeight','v7BodyHairHeightOut']]){const input=$(id),output=$(outId);input.oninput=()=>{output.value=input.value;applyBodyChange(key,Number(input.value),false);};input.onchange=()=>saveLayout(false);}
     section.querySelectorAll('[data-body-hair]').forEach(input=>input.onchange=()=>applyBodyChange(input.dataset.bodyHair,input.checked));
     installIntegratedAssets();
   }
@@ -231,16 +291,71 @@
       ['Shift dress',['dress01_cc0_toigo_shift_dress','shoes01_cc0_toigo_flats']],['Cut-out dress',['dress01_cc0_toigo_cut_out_dress','shoes02_ccby_dressupdoc_balletflat1']],['Long fluted dress',['dress01_cc0_toigo_halter_dress_with_fluted_skirt','shoes03_ccby_elvs_knee_high_heel_boots1']],['Knee-length dress',['dress01_cc0_toigo_halter_dress_knee_length','shoes01_cc0_toigo_flats']],['Flapper outfit',['dress01_cc0_aethelraed_flapper_dress','shoes01_cc0_cortu_t_bar']],['Tunic outfit',['dress01_cc0_wdg_mycenaean_tunic','shoes02_ccby_dressupdoc_sandals1']],['Tube top and skirt',['shirts01_cc0_skalldyrssuppe_tube_top_funky_colors','skirts01_cc0_frankyaye_mini_skirt_01','shoes02_ccby_dressupdoc_sandals1']],['Pleated skirt',['shirts03_ccby_punkduck_v_neck_top','skirts02_cc_by_mtknife_pleated_mini_skirt','shoes02_ccby_dressupdoc_maryjane1']],['Full skirt',['shirts03_ccby_punkduck_retro_top','skirts01_cc0_toigo_long_full_skirt','shoes03_ccby_maciekg_leather_boots']],['Denim skirt',['shirts03_ccby_mindfront_tank_top_01','skirts02_cc_by_punkduck_jeans_skirt','shoes02_ccby_culturalibre_sneakers']]
     ].map(([name,ids])=>({name,ids:ids.filter(id=>byId.has(id))})).filter(outfit=>outfit.ids.length>1);
     const wardrobeCategories=new Set(['Tops','Dresses','Bottoms','Skirts','Underlayers','Shoes']),sync=()=>{for(const spec of specs){const select=$(spec.id),current=currentFor(spec);if(select)select.value=current?`asset:${current}`:'none';}const equipped=(settings.equippedAssets||[]).filter(id=>wardrobeCategories.has(byId.get(id)?.category)),preset=outfits.find(outfit=>outfit.ids.length===equipped.length&&outfit.ids.every(id=>equipped.includes(id))),quick=$('v7Outfit');if(quick)quick.value=preset?`outfit:${outfits.indexOf(preset)}`:equipped.length?'custom':'none';};
-    const choose=async(select,spec)=>{removeSpec(spec);const value=select.value;if(!value.startsWith('asset:')){sync();saveLayout(false);return;}const id=value.slice(6),item=byId.get(id);try{await bridge.equipAppearanceAsset(id);sync();saveLayout(false);toast(`${item.name} applied`);}catch(error){toast(error.message||'Asset could not be loaded');sync();}};
-    for(const spec of specs){const select=$(spec.id);if(!select)continue;select.innerHTML='<option value="none">None</option>'+itemsFor(spec).map(item=>`<option value="asset:${esc(item.id)}">${esc(item.name)}</option>`).join('');select.onchange=()=>choose(select,spec);}
-    const quick=$('v7Outfit');quick.innerHTML='<option value="none">No clothing</option><option value="custom" disabled>Custom combination</option>'+outfits.map((outfit,index)=>`<option value="outfit:${index}">${esc(outfit.name)}</option>`).join('');quick.onchange=async()=>{for(const id of [...(settings.equippedAssets||[])])if(wardrobeCategories.has(byId.get(id)?.category))bridge.removeAppearanceAsset(id);if(quick.value.startsWith('outfit:')){const outfit=outfits[Number(quick.value.slice(7))];for(const id of outfit.ids)await bridge.equipAppearanceAsset(id);toast(`${outfit.name} applied`);}sync();saveLayout(false);};sync();
+    syncAppearanceControls=sync;
+    const pendingSelections=new Map();
+    let pendingOutfit;
+    const choose=async(select,spec)=>{
+      const value=select.value,request=Symbol();
+      pendingOutfit=null;
+      pendingSelections.set(spec.id,request);
+      const isCurrent=()=>pendingSelections.get(spec.id)===request;
+      if(!value.startsWith('asset:')){removeSpec(spec);sync();saveLayout(false);return;}
+      const id=value.slice(6),item=byId.get(id);
+      try{
+        const equipped=await bridge.equipAppearanceAsset(id,isCurrent);
+        if(!equipped)return;
+        for(const existing of [...(settings.equippedAssets||[])]){
+          if(existing!==id&&itemsFor(spec).some(candidate=>candidate.id===existing))bridge.removeAppearanceAsset(existing);
+        }
+        sync();saveLayout(false);toast(`${item.name} applied`);
+      }catch(error){
+        if(!isCurrent())return;
+        toast(error.message||'Asset could not be loaded');sync();
+      }
+    };
+    for(const spec of specs){
+      const select=$(spec.id);
+      if(!select)continue;
+      const items=itemsFor(spec);
+      const optionLabel=item=>{
+        const sameName=items.filter(candidate=>candidate.name===item.name);
+        if(sameName.length===1)return item.name;
+        const fit={male:'Masculine fit',female:'Feminine fit'}[item.compatibility];
+        const sameFit=sameName.filter(candidate=>candidate.compatibility===item.compatibility);
+        const variant=sameFit.length>1?`Option ${sameFit.indexOf(item)+1}`:'';
+        return [item.name,fit,variant].filter(Boolean).join(' · ');
+      };
+      select.innerHTML='<option value="none">None</option>'+items.map(item=>
+        `<option value="asset:${esc(item.id)}">${esc(optionLabel(item))}</option>`).join('');
+      select.onchange=event=>{event.stopPropagation();choose(select,spec);};
+    }
+    const quick=$('v7Outfit');quick.innerHTML='<option value="none">No clothing</option><option value="custom" disabled>Custom combination</option>'+outfits.map((outfit,index)=>`<option value="outfit:${index}">${esc(outfit.name)}</option>`).join('');quick.onchange=async event=>{
+      event.stopPropagation();
+      pendingSelections.clear();
+      const request=Symbol(),value=quick.value;
+      pendingOutfit=request;
+      const outfit=value.startsWith('outfit:')?outfits[Number(value.slice(7))]:null;
+      try{
+        await Promise.all((outfit?.ids||[]).map(bridge.loadAppearanceAsset));
+        if(pendingOutfit!==request)return;
+        for(const id of [...(settings.equippedAssets||[])]){
+          if(wardrobeCategories.has(byId.get(id)?.category))bridge.removeAppearanceAsset(id);
+        }
+        await Promise.all((outfit?.ids||[]).map(id=>bridge.equipAppearanceAsset(id,()=>pendingOutfit===request)));
+        if(pendingOutfit!==request)return;
+        sync();saveLayout(false);
+        if(outfit)toast(`${outfit.name} applied`);
+      }catch(error){
+        if(pendingOutfit===request){sync();toast(error.message||'Outfit could not be loaded');}
+      }
+    };sync();
     const anatomy=window.INK_ATLAS_ANATOMY_LIBRARY||[];for(const [id,category,key] of [['v7NoseShape','Nose','noseShape'],['v7EarShape','Ears','earShape'],['v7CheekShape','Cheeks','cheekShape']]){const select=$(id);select.innerHTML='<option value="none">Natural</option>'+anatomy.filter(item=>item.category===category).map(item=>`<option value="${esc(item.id)}">${esc(item.name)}</option>`).join('');select.value=settings[key]||'none';select.onchange=()=>applyBodyChange(key,select.value);}
     $('v7EyeColor').oninput=event=>applyBodyChange('eyeColor',event.target.value,false);$('v7EyeColor').onchange=()=>saveLayout(false);
   }
   let bodyMorphFrame=0;
   function applyBodyChange(key,value,save=true){
     settings[key]=value;
-    if(['skinTone','lipColor','nippleSize','armpitHair','torsoHair','backHair','buttHair','armHair','legHair'].includes(key)){
+    if(['skinTone','lipColor','nippleSize','bodyHairDensity','bodyHairHeight','armpitHair','torsoHair','backHair','buttHair','armHair','legHair'].includes(key)){
       parts.forEach(part=>part.dirty=true);bridge.markAllDirty();requestDraw();
     }else if(['eyeColor','hairColor','facialHairColor','eyebrowColor','eyelashColor'].includes(key)){
       bridge.updateClothing?.();
@@ -350,17 +465,30 @@
 
   function exportStencil(){const tattoo=tattoos.find(t=>t.id===selectedId),asset=tattoo&&assetMap()[tattoo.asset];if(!tattoo||!asset){toast('Select a tattoo to export its stencil');return;}const width=Number(tattoo.width||tattoo.w||8).toFixed(1),height=Number(tattoo.height||tattoo.h||8).toFixed(1),html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(asset.name)} stencil</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:13px Arial;color:#111;margin:0}header{display:flex;justify-content:space-between;border-bottom:1px solid #999;padding-bottom:8px}.art{display:grid;place-items:center;min-height:220mm}.art img{width:${width}cm;height:${height}cm;object-fit:contain;filter:grayscale(1) contrast(1.35)}.scale{width:10cm;border-top:2px solid #000;display:flex;justify-content:space-between;margin-top:12px}.note{font-size:11px;color:#555}button{position:fixed;right:12px;top:12px}@media print{button{display:none}}</style></head><body><header><b>INK ATLAS · PLACEMENT STENCIL</b><span>${esc(ui.projectName)} · ${new Date().toLocaleDateString()}</span></header><div class="art"><div><img src="${asset.src}" alt=""><p>Target size: ${width} × ${height} cm · ${esc(nameOf(tattoo.part))}</p><div class="scale"><span>0</span><span>10 cm</span></div></div></div><p class="note">Print at 100% / Actual size. The 10 cm bar must measure exactly 10 cm. Curved-surface compensation is approximate; confirm placement and scale on the body with the tattoo artist.</p><button onclick="print()">Print / Save PDF</button></body></html>`;const win=window.open('','_blank');if(win){win.document.write(html);win.document.close();setTimeout(()=>win.print(),400);}else{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));link.download='ink-atlas-stencil.html';link.click();URL.revokeObjectURL(link.href);toast('Stencil downloaded — open it to print');}}
 
-  function snapSelected(){if(!ui.snap)return;const tattoo=tattoos.find(t=>t.id===selectedId);if(!tattoo)return;const step=ui.grid/100;tattoo.u=Math.round(tattoo.u/step)*step;tattoo.v=Math.round(tattoo.v/step)*step;tattoo.rotation=Math.round((tattoo.rotation||0)/5)*5;markDirty(tattoo.part);}
+  window.INK_ATLAS_SNAP_PLACEMENT=tattoo=>{
+    if(!ui.guides||!ui.snap||!tattoo||tattoo.locked)return;
+    const step=ui.grid/100;
+    tattoo.u=clamp(Math.round(tattoo.u/step)*step,0,1);
+    tattoo.v=clamp(Math.round(tattoo.v/step)*step,0,1);
+    tattoo.rotation=Math.round((tattoo.rotation||0)/5)*5;
+    markDirty(tattoo.part);
+  };
   function updateOnline(){const node=$('v7Online');if(node)node.textContent=navigator.onLine?'● Ready offline':'● Offline';}
   function installPWA(){window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstall=event;$('v7Install')?.classList.add('active');});window.addEventListener('online',updateOnline);window.addEventListener('offline',updateOnline);if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}
   async function installApp(){if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;return;}toast(location.protocol==='file:'?'Open start.command first, then use Install in the local web app':'Use your browser menu · Install Ink Atlas / Add to Home Screen');}
 
-  function installEvents(){document.addEventListener('keydown',event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}else if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();}});canvas.addEventListener('pointerup',()=>{if(ui.snap){snapSelected();saveLayout(false);updateUI();}});}
+  function installEvents(){document.addEventListener('keydown',event=>{if(event.target.matches?.('input:not([type=range]), textarea, [contenteditable=true]'))return;if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}else if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();}});}
 
   const originalRenderInspector=renderInspector;
   renderInspector=function renderInspectorV7(){originalRenderInspector();enhanceInspector();renderAnalysis();renderLayers();updateIK();};
 
   toolbar(); installGuides(); installBodyLab(); installIK(); installPoseLibrary(); installAnalysis(); installLayers(); installEvents(); installPWA();
-  if(!history.length)recordHistory('Opened project');else updateHistoryButtons();
-  persistActiveProject(); updateUI();
+  bridge.layoutReady.then(()=>{
+    historyReady=true;
+    syncBodyLabControls();
+    if(!history[historyIndex]||stateSignature(history[historyIndex])!==stateSignature(snapshot('Current state')))recordHistory('Opened project');
+    else updateHistoryButtons();
+    persistActiveProject();
+    updateUI();
+  });
 })();

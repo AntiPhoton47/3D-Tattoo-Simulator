@@ -36,11 +36,9 @@ for (const retiredBodyToken of ['RIG_' + 'SKIN_DATA', 'decode' + 'SkinGeometry',
 }
 if (!html.includes('let parts=[],partById={};')) fail('The renderer must start empty until the selected MakeHuman body has loaded');
 if (/document\.write\s*\(/.test(html)) fail('Direct-file body payloads must not use document.write');
-if (!html.includes('INK_ATLAS_EMBEDDED_BODY_PAYLOADS_START') || /<script\s+src=["'](?:female-)?model-data\.js/i.test(html)) {
-  fail('The direct-file release must embed both real MakeHuman payloads in index.html');
-}
-if (!html.includes('window.INK_ATLAS_BODY_PAYLOADS') || !html.includes('window.INK_ATLAS_BODY_PAYLOADS[window.INK_ATLAS_SELECTED_BODY_MODEL]')) {
-  fail('The selected MakeHuman body must be restored from the embedded payload registry');
+const bodyLoader = readFileSync('v6.js','utf8');
+if (!bodyLoader.includes("location.protocol==='file:'") || !bodyLoader.includes("'female-model-data.js':'model-data.js'")) {
+  fail('Direct-file loading must select the matching local MakeHuman payload');
 }
 
 const starterLibrary = html.match(/const ASSETS=\[([\s\S]*?)\]\.map/)?.[1] || '';

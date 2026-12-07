@@ -22,23 +22,24 @@
   const appearanceById = new Map(appearanceCatalog.map(item => [item.id, item]));
   const defaultEyeId=appearanceById.has('makehuman_system_assets_cc0_high_poly')?'makehuman_system_assets_cc0_high_poly':'none';
   window.INK_ATLAS_ASSET_PAYLOADS = window.INK_ATLAS_ASSET_PAYLOADS || {};
-  const bodySettings = { profile: 'balanced', frame: 'balanced', skinTone: '#dfc8b3', skinTonePosition: 72, lipColor:'#ba9485', lipTonePosition:50, hairColor:'#35261f', hairTonePosition:18, facialHairColor:'#3b2a22', facialHairTonePosition:24, eyebrowColor:'#3b2a22', eyebrowTonePosition:24, eyelashColor:'#171412', eyelashTonePosition:0, nippleSize:50, armpitHair:false, torsoHair:false, backHair:false, buttHair:false, armHair:false, legHair:false, modelType: selectedBodyModel, eyeStyle:defaultEyeId, eyebrowStyle:'none', eyelashStyle:'none', fingerNailStyle:'none', toeNailStyle:'none', noseShape:'none', earShape:'none', cheekShape:'none', eyeColor:'#514c48', renderQuality: 'auto', equippedAssets: defaultEyeId==='none'?[]:[defaultEyeId], ...bodyDefaults };
+  const bodySettings = { profile: 'balanced', frame: 'balanced', skinTone: '#dfc8b3', skinTonePosition: 72, lipColor:'#ba9485', lipTonePosition:50, hairColor:'#35261f', hairTonePosition:18, facialHairColor:'#3b2a22', facialHairTonePosition:24, eyebrowColor:'#3b2a22', eyebrowTonePosition:24, eyelashColor:'#171412', eyelashTonePosition:0, nippleSize:50, bodyHairDensity:50, bodyHairHeight:50, armpitHair:false, torsoHair:false, backHair:false, buttHair:false, armHair:false, legHair:false, modelType: selectedBodyModel, eyeStyle:defaultEyeId, eyebrowStyle:'none', eyelashStyle:'none', fingerNailStyle:'none', toeNailStyle:'none', noseShape:'none', earShape:'none', cheekShape:'none', eyeColor:'#514c48', renderQuality: 'auto', equippedAssets: defaultEyeId==='none'?[]:[defaultEyeId], ...bodyDefaults };
   const syncNativeEyeVisibility=()=>{window.INK_ATLAS_EXTERNAL_EYES_ACTIVE=(bodySettings.equippedAssets||[]).some(id=>appearanceById.get(id)?.category==='Eyes');};
   syncNativeEyeVisibility();
   try {
-    const storedLayout = JSON.parse(localStorage.getItem('inkAtlas_tattoo_v1') || '{}'), prior = storedLayout.bodySettings;
+    const prior = readStoredLayout()?.bodySettings;
     if (prior && ['balanced', 'athletic', 'broad', 'lean'].includes(prior.profile)) bodySettings.profile = prior.profile;
     if (prior && Number.isFinite(prior.heightCm)) bodySettings.heightCm = Math.max(130, Math.min(220, prior.heightCm));
-    if (prior) for (const key of ['frame', 'skinTone', 'skinTonePosition', 'lipColor', 'lipTonePosition', 'hairColor', 'hairTonePosition', 'facialHairColor', 'facialHairTonePosition', 'eyebrowColor', 'eyebrowTonePosition', 'eyelashColor', 'eyelashTonePosition', 'nippleSize', 'armpitHair', 'torsoHair', 'backHair', 'buttHair', 'armHair', 'legHair', 'chestCm', 'waistCm', 'hipsCm', 'bicepsCm', 'thighsCm', 'shoulderCm', 'breastSize', 'pecSize', 'buttSize', 'muscleDefinition', 'eyeStyle', 'eyebrowStyle', 'eyelashStyle', 'fingerNailStyle', 'toeNailStyle', 'noseShape', 'earShape', 'cheekShape', 'eyeColor', 'renderQuality']) if (prior[key] !== undefined) bodySettings[key] = prior[key];
+    if (prior) for (const key of ['frame', 'skinTone', 'skinTonePosition', 'lipColor', 'lipTonePosition', 'hairColor', 'hairTonePosition', 'facialHairColor', 'facialHairTonePosition', 'eyebrowColor', 'eyebrowTonePosition', 'eyelashColor', 'eyelashTonePosition', 'nippleSize', 'bodyHairDensity', 'bodyHairHeight', 'armpitHair', 'torsoHair', 'backHair', 'buttHair', 'armHair', 'legHair', 'chestCm', 'waistCm', 'hipsCm', 'bicepsCm', 'thighsCm', 'shoulderCm', 'breastSize', 'pecSize', 'buttSize', 'muscleDefinition', 'eyeStyle', 'eyebrowStyle', 'eyelashStyle', 'fingerNailStyle', 'toeNailStyle', 'noseShape', 'earShape', 'cheekShape', 'eyeColor', 'renderQuality']) if (prior[key] !== undefined) bodySettings[key] = prior[key];
     if (Array.isArray(prior?.equippedAssets)) bodySettings.equippedAssets = prior.equippedAssets.filter(id => appearanceById.has(id)).slice(0, 20);
   } catch (_) {}
   bodySettings.modelType = selectedBodyModel;
   const restoredBreastSize = Number(bodySettings.breastSize);
   bodySettings.breastSize = Number.isFinite(restoredBreastSize) ? Math.max(0, Math.min(400, restoredBreastSize)) : 50;
-  bodySettings.pecSize = clamp(Number(bodySettings.pecSize)||50,0,250);
-  bodySettings.buttSize = clamp(Number(bodySettings.buttSize)||50,0,200);
+  const finiteNumber=(value,fallback)=>typeof value==='number'&&Number.isFinite(value)?value:fallback;
+  bodySettings.pecSize = clamp(finiteNumber(bodySettings.pecSize,50),0,250);
+  bodySettings.buttSize = clamp(finiteNumber(bodySettings.buttSize,50),0,200);
   bodySettings.muscleDefinition = clamp(Number(bodySettings.muscleDefinition)||0,0,100);
-  bodySettings.nippleSize = clamp(Number(bodySettings.nippleSize)||50,0,100);
+  bodySettings.nippleSize = clamp(finiteNumber(bodySettings.nippleSize,50),0,200);
   const autoDpr = matchMedia('(max-width: 780px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 1.15 : 1.75;
   window.INK_ATLAS_DPR_CAP = bodySettings.renderQuality === 'high' ? 2 : bodySettings.renderQuality === 'battery' ? 1 : autoDpr;
   window.INK_ATLAS_BODY_PROFILE = bodySettings.profile;
@@ -58,7 +59,7 @@
     section.innerHTML = `<form id="tattooGeneratorForm">
       <div class="eyebrow">Tattoo generator</div>
       <h2>Create artwork</h2>
-      <textarea id="generatorPrompt" class="generator-prompt" maxlength="180" placeholder="Describe a motif — e.g. koi with flowing waves, red chrysanthemum, geometric moth"></textarea>
+      <textarea id="generatorPrompt" aria-label="Describe your tattoo design" class="generator-prompt" maxlength="180" placeholder="Describe a motif — e.g. koi with flowing waves, red chrysanthemum, geometric moth"></textarea>
       <label class="generator-control generator-engine">Generator
         <select id="generatorEngine">
           <option value="local">Local procedural</option>
@@ -363,77 +364,12 @@
   // Clothing and grooming are rendered exclusively from the MakeHuman asset
   // catalog. The earlier texture-painted procedural layer has been retired.
 
-  // A shallow second skin gives garments, hair and accessories a visible edge
-  // instead of baking every choice flat into the mannequin texture. It reuses
-  // the posed body buffers, so layers follow the same skeleton without clipping.
-  let appearanceProgram = null;
-  function ensureAppearanceProgram() {
-    if (appearanceProgram || software) return;
-    const vertex = `attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;uniform mat4 uViewProjection;uniform float uOffset;uniform float uDepthBias;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vNormal=aNormal;vUV=aUV;vPosition=aPosition;gl_Position=uViewProjection*vec4(aPosition+aNormal*uOffset,1.);gl_Position.z-=uDepthBias*gl_Position.w;}`;
-    const fragment = `precision mediump float;uniform vec4 uColour;uniform vec3 uAccent;uniform vec4 uBounds;uniform vec3 uWorldMin;uniform vec3 uWorldMax;uniform float uPattern;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){if(vUV.x<uBounds.x||vUV.x>uBounds.y||vUV.y<uBounds.z||vUV.y>uBounds.w||any(lessThan(vPosition,uWorldMin))||any(greaterThan(vPosition,uWorldMax)))discard;if(uPattern>.5&&uPattern<1.5){vec2 grid=abs(fract(vec2(vUV.x*28.+vUV.y*34.,vUV.x*28.-vUV.y*34.))-.5);if(min(grid.x,grid.y)>.105)discard;}vec3 n=normalize(vNormal);float light=.54+.38*max(0.,dot(n,normalize(vec3(-.55,.82,1.1))))+.10*max(0.,dot(n,normalize(vec3(.72,.22,.40))));float weave=.025*sin(vUV.x*620.)*sin(vUV.y*710.);float edge=min(min(vUV.x-uBounds.x,uBounds.y-vUV.x),min(vUV.y-uBounds.z,uBounds.w-vUV.y));vec3 colour=mix(uAccent,uColour.rgb,smoothstep(0.,.014,edge));gl_FragColor=vec4(colour*(light+weave)+.018,uColour.a);}`;
-    const instance = gl.createProgram(); gl.attachShader(instance, shader(gl.VERTEX_SHADER, vertex)); gl.attachShader(instance, shader(gl.FRAGMENT_SHADER, fragment)); gl.linkProgram(instance);
-    appearanceProgram = { instance, pos:gl.getAttribLocation(instance,'aPosition'), norm:gl.getAttribLocation(instance,'aNormal'), uv:gl.getAttribLocation(instance,'aUV'), vp:gl.getUniformLocation(instance,'uViewProjection'), offset:gl.getUniformLocation(instance,'uOffset'), depthBias:gl.getUniformLocation(instance,'uDepthBias'), colour:gl.getUniformLocation(instance,'uColour'), accent:gl.getUniformLocation(instance,'uAccent'), bounds:gl.getUniformLocation(instance,'uBounds'), worldMin:gl.getUniformLocation(instance,'uWorldMin'), worldMax:gl.getUniformLocation(instance,'uWorldMax'), pattern:gl.getUniformLocation(instance,'uPattern') };
-  }
   const colour4 = (hex, alpha=1) => { const value=String(hex||'#333333').replace('#',''),full=value.length===3?value.split('').map(c=>c+c).join(''):value;return [parseInt(full.slice(0,2),16)/255,parseInt(full.slice(2,4),16)/255,parseInt(full.slice(4,6),16)/255,alpha]; };
-  function fittedLayerStyle(item,mesh){
-    const name=`${item.id} ${item.name||''}`,fishnet=/fishnet|armsleeve02|lace|mesh|netting/i.test(name),sheer=!fishnet&&/stocking|pantyhose|transparent|sheer/i.test(name),texture=mesh.textureAverage?.slice(0,3),material=mesh.material.diffuseColor?.slice(0,3)||[.28,.30,.33];
-    let rgb=texture?texture.map((value,index)=>value*(material[index]??1)):material.slice();
-    // Several MakeHuman cut-out atlases store their holes as opaque black.
-    // For the body-conformal replacement use the supplied material hue, not
-    // the black atlas background, and generate the holes geometrically.
-    if(fishnet&&Math.max(...rgb)<.28){const hue=material.map((value,index)=>Math.max(value,texture?.[index]||0)),peak=Math.max(...hue,.001);rgb=hue.map(value=>value/peak*.46);}
-    const colour='#'+rgb.map(value=>Math.round(clamp(value,0,1)*255).toString(16).padStart(2,'0')).join('');
-    return {colour,pattern:fishnet?1:sheer?2:0,alpha:sheer?.48:1};
-  }
-  function sampledLayerColour(mesh,coverage,fallback){
-    const atlas=mesh.texturePixels;if(!atlas||!mesh.uvs?.length)return fallback;const channels=[[],[],[]],min=coverage.worldMin||[-Infinity,-Infinity,-Infinity],max=coverage.worldMax||[Infinity,Infinity,Infinity],stride=Math.max(1,Math.floor(mesh.positions.length/3/1400));
-    for(let vertex=0;vertex<mesh.positions.length/3;vertex+=stride){const at=vertex*3,x=mesh.positions[at],y=mesh.positions[at+1],z=mesh.positions[at+2];if(x<min[0]||x>max[0]||y<min[1]||y>max[1]||z<min[2]||z>max[2])continue;const u=clamp(mesh.uvs[vertex*2],0,1),v=clamp(1-mesh.uvs[vertex*2+1],0,1),pixel=(Math.min(atlas.size-1,Math.round(v*(atlas.size-1)))*atlas.size+Math.min(atlas.size-1,Math.round(u*(atlas.size-1))))*4;if(atlas.data[pixel+3]<96)continue;for(let channel=0;channel<3;channel++)channels[channel].push(atlas.data[pixel+channel]);}
-    if(channels[0].length<8)return fallback;const material=mesh.material?.diffuseColor||[1,1,1],rgb=channels.map((values,index)=>percentile(values,.5)*(material[index]??1)),hex=rgb.map(value=>Math.round(clamp(value,0,255)).toString(16).padStart(2,'0')).join('');return `#${hex}`;
-  }
-  function fittedLayerCoverage(mesh,partId,padding=.018,radialFull=true){
-    const part=partById[partId];if(!part?.positions||!mesh?.positions?.length)return null;
-    const partBounds=positionBounds(part.positions),side=partId.startsWith('left_')?-1:partId.startsWith('right_')?1:0,margin=.30,values=[];
-    // The backing must occupy only the portion of the anatomical surface that
-    // is actually enclosed by this fitted asset. A whole-part backing fixes a
-    // pinhole by painting the complete hand, forearm, foot or calf and is the
-    // source of the hard cuffs and sock-shaped boots seen in previous builds.
-    for(let at=0;at<mesh.positions.length;at+=3){const x=mesh.positions[at],y=mesh.positions[at+1],z=mesh.positions[at+2];if(side&&Math.sign(mesh.restPositions[at]||x||side)!==side)continue;if(x<partBounds.min[0]-margin||x>partBounds.max[0]+margin||y<partBounds.min[1]-margin||y>partBounds.max[1]+margin||z<partBounds.min[2]-margin||z>partBounds.max[2]+margin)continue;values.push(x,y,z);}
-    if(values.length<9)return null;const garmentBounds=positionBounds(values),partSize=boundsSize(partBounds),longitudinal=/torso|pelvis|thigh|calf/.test(partId)?1:partSize.indexOf(Math.max(...partSize)),worldMin=[],worldMax=[];
-    // Clip at the authored cuff/hem along the limb, but cover the complete
-    // radial cross-section inside it. This fills genuine mesh pinholes without
-    // turning a boot or glove into a whole-part body shell.
-    for(let axis=0;axis<3;axis++){const clipToGarment=axis===longitudinal||!radialFull;worldMin[axis]=clipToGarment?Math.max(partBounds.min[axis]-.006,garmentBounds.min[axis]-padding):partBounds.min[axis]-.006;worldMax[axis]=clipToGarment?Math.min(partBounds.max[axis]+.006,garmentBounds.max[axis]+padding):partBounds.max[axis]+.006;if(worldMax[axis]-worldMin[axis]<.004)return null;}
-    return {bounds:[0,1,0,1],worldMin,worldMax};
-  }
-  function appearanceOccludedPartIds(item){
-    const name=`${item?.id||''} ${item?.name||''}`;
-    if(item?.category==='Bottoms')return ['pelvis','left_thigh','right_thigh','left_calf','right_calf'];
-    if(item?.category==='Skirts')return ['pelvis','left_thigh','right_thigh'];
-    if(['Tops','Dresses'].includes(item?.category)&&!/open|cut.?out|strap|sleeveless|halter|apron|bikini|crop/i.test(name))return ['torso','pelvis','left_upper_arm','right_upper_arm','left_forearm','right_forearm'];
-    if(item?.category==='Shoes'&&!/sandal|flip|open|peep|barefoot/i.test(name))return ['left_foot','right_foot','left_calf','right_calf','left_thigh','right_thigh'];
-    if(item?.category==='Gloves'&&!/mma|fingerless|open/i.test(name))return ['left_hand','right_hand','left_forearm','right_forearm','left_upper_arm','right_upper_arm'];
-    if(item?.category==='Underlayers'&&/sock|stocking|pantyhose|leg.warmer/i.test(name))return ['left_foot','right_foot','left_calf','right_calf','left_thigh','right_thigh'];
-    if(item?.category==='Underlayers'&&/armsleeve/i.test(name))return ['left_forearm','right_forearm','left_upper_arm','right_upper_arm'];
-    if(item?.category==='Underlayers'&&/bra|bandeau|brief|pant(?:y|ies)|thong|slip|bootyshort|bikini.bottom/i.test(name))return ['torso','pelvis'];
-    return [];
-  }
   function appearancePasses() {
-    const equipped=bodySettings.equippedAssets||[],passes=[],hairId=equipped.find(id=>appearanceById.get(id)?.category==='Hair'),coverId=hairId;
-    if(coverId){
-      const coverItem=appearanceById.get(coverId),coverMesh=meshAppearanceCache.get(coverId),head=partById.head&&positionBounds(partById.head.positions),style=coverMesh?fittedLayerStyle(coverItem,coverMesh):null,average=coverMesh?.textureAverage,colour=style?.colour||(average?'#'+average.slice(0,3).map(value=>Math.round(clamp(value,0,1)*255).toString(16).padStart(2,'0')).join(''):(hairId?'#35261f':'#3b3b3b'));
-      // The backing is restricted to the crown in world space. UV-space
-      // cropping painted a hard rectangle across the forehead on some heads
-      // and still missed holes in swim caps and knitted hats whose atlases use
-      // a different UV orientation.
-      // Hair hole-fill belongs on the crown, never on the face. The
-      // head's forward axis is +Z in the imported MakeHuman body; capping it
-      // here removes the mask that a full-head material pass painted over the
-      // eyes, nose and mouth while retaining coverage on the top and rear.
-      passes.push({part:'head',colour,accent:colour,alpha:1,offset:.0015,bounds:[0,1,0,1],worldMin:[-99,head?head.max[1]-.18:-99,head?head.center[2]:-99],worldMax:[99,99,99]});
-    }
-    // Clothing remains physical geometry. Do not paint a second copy onto the
-    // body beneath it: that hides fitting defects and creates false coverage.
-    return passes;
+    // Every visible wardrobe and grooming surface comes from its authored
+    // asset mesh. Body-following colour passes hide fitting defects and can
+    // occlude real hair, so this compatibility hook intentionally stays empty.
+    return [];
   }
   function appearanceBodyClipBoxes(){
     // Never carve axis-aligned volumes out of the anatomical mesh.  A garment
@@ -445,12 +381,6 @@
     // wherever cloth is not physically in front of them.
     return [];
   }
-  function renderAppearanceLayers(){
-    if(software)return;const passes=appearancePasses();if(!passes.length)return;ensureAppearanceProgram();const pgr=appearanceProgram;gl.useProgram(pgr.instance);gl.uniformMatrix4fv(pgr.vp,false,viewProjection);gl.enable(gl.DEPTH_TEST);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-.8,-.8);
-    for(const pass of passes){const part=partById[pass.part];if(!part)continue;const headUnderlay=pass.part==='head',colour=colour4(pass.colour,pass.alpha),edge=colour4(pass.accent),backingIndices=headUnderlay?part.indices:(part.appearanceBaseIndices||part.indices);if(!headUnderlay&&!part.appearanceBackingIb){part.appearanceBackingIb=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,part.appearanceBackingIb);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,backingIndices,gl.STATIC_DRAW);}gl.uniform1f(pgr.offset,pass.offset);gl.uniform1f(pgr.depthBias,headUnderlay?0:.0011);gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,edge.slice(0,3));gl.uniform4fv(pgr.bounds,pass.bounds);gl.uniform3fv(pgr.worldMin,pass.worldMin||[-99,-99,-99]);gl.uniform3fv(pgr.worldMax,pass.worldMax||[99,99,99]);gl.uniform1f(pgr.pattern,pass.pattern||0);if(pass.alpha<1){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);}gl.bindBuffer(gl.ARRAY_BUFFER,part.pb);gl.vertexAttribPointer(pgr.pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.pos);gl.bindBuffer(gl.ARRAY_BUFFER,part.nb);gl.vertexAttribPointer(pgr.norm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.norm);gl.bindBuffer(gl.ARRAY_BUFFER,part.ub);gl.vertexAttribPointer(pgr.uv,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.uv);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,headUnderlay?part.ib:part.appearanceBackingIb);gl.drawElements(gl.TRIANGLES,headUnderlay?part.count:backingIndices.length,part.indexType||gl.UNSIGNED_SHORT,0);if(pass.alpha<1){gl.depthMask(true);gl.disable(gl.BLEND);}}
-    gl.disable(gl.POLYGON_OFFSET_FILL);
-  }
-
   // MakeHuman wardrobe and grooming meshes remain local, retain their source
   // materials, and are loaded only when selected.
   let meshAppearanceProgram = null;
@@ -485,9 +415,9 @@
   function ensureMeshAppearanceProgram() {
     if (meshAppearanceProgram || software) return;
     const vertex = `attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;uniform mat4 uViewProjection;uniform float uDepthBias;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vNormal=aNormal;vPosition=aPosition;vUV=aUV;gl_Position=uViewProjection*vec4(aPosition,1.);gl_Position.z-=uDepthBias*gl_Position.w;}`;
-    const fragment = `precision mediump float;uniform vec4 uColour;uniform vec3 uAccent;uniform vec3 uAtlasFallback;uniform float uFabric;uniform float uUseTexture;uniform float uForceOpaque;uniform float uShininess;uniform float uEye;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vec3 n=normalize(vNormal);float key=max(0.,dot(n,normalize(vec3(-.55,.82,1.1))));float fill=max(0.,dot(n,normalize(vec3(.72,.22,.40))));float light=.50+.39*key+.11*fill;float grain=uFabric*.018*sin(vPosition.x*155.)*sin(vPosition.y*190.);vec4 sample=texture2D(uTexture,vUV);float texelVisible=step(.035,sample.a);vec3 sampleColour=mix(uAtlasFallback,sample.rgb,texelVisible);float luma=dot(sampleColour,vec3(.299,.587,.114));float sourceChroma=max(sampleColour.r,max(sampleColour.g,sampleColour.b))-min(sampleColour.r,min(sampleColour.g,sampleColour.b));float iris=smoothstep(.035,.12,sourceChroma)*(1.-smoothstep(.86,.98,luma))*uEye;vec3 selectedIris=mix(uAccent*.40,uAccent*1.16,clamp(luma*1.45,0.,1.));vec3 textured=mix(sampleColour,selectedIris,iris*.96);vec3 plain=mix(uAccent,uColour.rgb,.90+.06*key),colour=mix(plain,textured*uColour.rgb,uUseTexture);float spec=pow(max(0.,dot(reflect(-normalize(vec3(-.55,.82,1.1)),n),normalize(vec3(0.,0.,1.)))),mix(8.,72.,uShininess))*.18*uShininess;float sampledAlpha=mix(sample.a,step(.012,sample.a),step(.2,uFabric)),alpha=uColour.a*mix(1.,sampledAlpha,uUseTexture);alpha=mix(alpha,uColour.a,uForceOpaque);if(alpha<.035)discard;gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
+    const fragment = `precision mediump float;uniform vec4 uColour;uniform vec3 uAccent;uniform vec3 uAtlasFallback;uniform float uFabric;uniform float uUseTexture;uniform float uForceOpaque;uniform float uAlphaCutout;uniform float uShininess;uniform float uEye;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vec3 n=normalize(vNormal)*(gl_FrontFacing?1.:-1.);float key=max(0.,dot(n,normalize(vec3(-.55,.82,1.1))));float fill=max(0.,dot(n,normalize(vec3(.72,.22,.40))));float light=.50+.39*key+.11*fill;float grain=uFabric*.018*sin(vPosition.x*155.)*sin(vPosition.y*190.);vec4 sample=texture2D(uTexture,vUV);float texelVisible=step(.035,sample.a);vec3 sampleColour=mix(uAtlasFallback,sample.rgb,texelVisible);float luma=dot(sampleColour,vec3(.299,.587,.114));float sourceChroma=max(sampleColour.r,max(sampleColour.g,sampleColour.b))-min(sampleColour.r,min(sampleColour.g,sampleColour.b));float iris=smoothstep(.035,.12,sourceChroma)*(1.-smoothstep(.86,.98,luma))*uEye;vec3 selectedIris=mix(uAccent*.40,uAccent*1.16,clamp(luma*1.45,0.,1.));vec3 textured=mix(sampleColour,selectedIris,iris*.96);vec3 plain=mix(uAccent,uColour.rgb,.90+.06*key),colour=mix(plain,textured*uColour.rgb,uUseTexture);float spec=pow(max(0.,dot(reflect(-normalize(vec3(-.55,.82,1.1)),n),normalize(vec3(0.,0.,1.)))),mix(8.,72.,uShininess))*.18*uShininess;float sampledAlpha=mix(sample.a,step(.012,sample.a),step(.2,uFabric));sampledAlpha=mix(sampledAlpha,step(.20,sample.a),uAlphaCutout);float alpha=uColour.a*mix(1.,sampledAlpha,uUseTexture);alpha=mix(alpha,uColour.a,uForceOpaque);if(alpha<.035)discard;gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     const instance = gl.createProgram(); gl.attachShader(instance, shader(gl.VERTEX_SHADER, vertex)); gl.attachShader(instance, shader(gl.FRAGMENT_SHADER, fragment)); gl.linkProgram(instance);
-    meshAppearanceProgram = { instance, pos:gl.getAttribLocation(instance,'aPosition'), norm:gl.getAttribLocation(instance,'aNormal'), uv:gl.getAttribLocation(instance,'aUV'), vp:gl.getUniformLocation(instance,'uViewProjection'), depthBias:gl.getUniformLocation(instance,'uDepthBias'), colour:gl.getUniformLocation(instance,'uColour'), accent:gl.getUniformLocation(instance,'uAccent'), atlasFallback:gl.getUniformLocation(instance,'uAtlasFallback'), fabric:gl.getUniformLocation(instance,'uFabric'), useTexture:gl.getUniformLocation(instance,'uUseTexture'), forceOpaque:gl.getUniformLocation(instance,'uForceOpaque'), shininess:gl.getUniformLocation(instance,'uShininess'), eye:gl.getUniformLocation(instance,'uEye'), texture:gl.getUniformLocation(instance,'uTexture') };
+    meshAppearanceProgram = { instance, pos:gl.getAttribLocation(instance,'aPosition'), norm:gl.getAttribLocation(instance,'aNormal'), uv:gl.getAttribLocation(instance,'aUV'), vp:gl.getUniformLocation(instance,'uViewProjection'), depthBias:gl.getUniformLocation(instance,'uDepthBias'), colour:gl.getUniformLocation(instance,'uColour'), accent:gl.getUniformLocation(instance,'uAccent'), atlasFallback:gl.getUniformLocation(instance,'uAtlasFallback'), fabric:gl.getUniformLocation(instance,'uFabric'), useTexture:gl.getUniformLocation(instance,'uUseTexture'), forceOpaque:gl.getUniformLocation(instance,'uForceOpaque'), alphaCutout:gl.getUniformLocation(instance,'uAlphaCutout'), shininess:gl.getUniformLocation(instance,'uShininess'), eye:gl.getUniformLocation(instance,'uEye'), texture:gl.getUniformLocation(instance,'uTexture') };
   }
   function ensureMeshAppearanceAsset(id) {
     if (meshAppearanceCache.has(id)) return meshAppearanceCache.get(id);
@@ -515,7 +445,7 @@
     let bindWeights=null,bindWeightDivisor=255;if(raw.bindWeights&&raw.bindWeightType==='q16x2'){const encoded=typedArrayFromBase64(raw.bindWeights,Uint16Array),count=restPositions.length/3;bindWeights=new Float32Array(count*3);for(let vertex=0;vertex<count;vertex++){const a=raw.bindWeightMin[0]+encoded[vertex*2]*raw.bindWeightScale[0],b=raw.bindWeightMin[1]+encoded[vertex*2+1]*raw.bindWeightScale[1];bindWeights[vertex*3]=a;bindWeights[vertex*3+1]=b;bindWeights[vertex*3+2]=1-a-b;}bindWeightDivisor=1;}else if(raw.bindWeights){bindWeights=typedArrayFromBase64(raw.bindWeights,raw.bindWeightType==='u16'?Uint16Array:Uint8Array);bindWeightDivisor=raw.bindWeightType==='u16'?65535:255;}
     const mesh = { id, catalog, material:raw.material||{}, textureURL:raw.texture||'', textureReady:false, restPositions, positions:restPositions.slice(), normals:new Float32Array(restPositions.length), uvs, indices, watchParts:raw.watchParts?typedArrayFromBase64(raw.watchParts,Uint8Array):null, deleteVerts:raw.deleteVerts?typedArrayFromBase64(raw.deleteVerts,Uint16Array):null, bindIndices:raw.bindIndices?typedArrayFromBase64(raw.bindIndices,Uint16Array):null, bindWeights, bindWeightDivisor, bindOffsets, bindScaleRefs:raw.bindScaleRefs||null, bindCanonicalScale:Number(raw.canonicalScale)||6.88/(8.4967- -8.4488), bindRig:null, bindLocalOffsets:null, bindFrameScales:null, bindNeutralAnchors:null, bindRestPositions:null, bindSourceError:null, fitStats:null, count:indices.length, indexType:indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT, pb:gl.createBuffer(), nb:gl.createBuffer(), ub:gl.createBuffer(), ib:gl.createBuffer(), texture:gl.createTexture() };
     recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.ub);gl.bufferData(gl.ARRAY_BUFFER,mesh.uvs,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
-    if(mesh.textureURL){const image=new Image();image.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);try{const size=128,canvas=document.createElement('canvas');canvas.width=canvas.height=size;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0,size,size);const rgba=context.getImageData(0,0,size,size).data,alpha=new Uint8Array(size*size);let opaque=0,weight=0,red=0,green=0,blue=0;for(let pixel=0;pixel<alpha.length;pixel++){const a=rgba[pixel*4+3];alpha[pixel]=a;if(a>=250)opaque++;if(a>=96){const w=a/255;weight+=w;red+=rgba[pixel*4]*w;green+=rgba[pixel*4+1]*w;blue+=rgba[pixel*4+2]*w;}}let sampled=0,sampledOpaque=0,sampledLow=0,sampledAlpha=0;const triangleStride=Math.max(1,Math.floor(mesh.indices.length/3/6000)),sampleWeights=[[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]];for(let tri=0;tri<mesh.indices.length/3;tri+=triangleStride){const ids=[mesh.indices[tri*3],mesh.indices[tri*3+1],mesh.indices[tri*3+2]];for(const weights of sampleWeights){let u=0,v=0;for(let corner=0;corner<3;corner++){u+=mesh.uvs[ids[corner]*2]*weights[corner];v+=mesh.uvs[ids[corner]*2+1]*weights[corner];}const x=Math.min(size-1,Math.max(0,Math.round(u*(size-1)))),y=Math.min(size-1,Math.max(0,Math.round((1-v)*(size-1)))),a=alpha[y*size+x];sampled++;sampledAlpha+=a;if(a>=250)sampledOpaque++;if(a<96)sampledLow++;}}mesh.alphaMap={data:alpha,size,opaqueFraction:opaque/alpha.length,sampledOpaqueFraction:sampled?sampledOpaque/sampled:1,sampledLowFraction:sampled?sampledLow/sampled:0,sampledMean:sampled?sampledAlpha/(255*sampled):1};mesh.texturePixels={data:new Uint8ClampedArray(rgba),size};if(weight)mesh.textureAverage=[red/(255*weight),green/(255*weight),blue/(255*weight),1];}catch(_){}mesh.textureReady=!mesh.generatedClosedGlove&&!mesh.generatedAccessoryGeometry;delete mesh.backing;if((bodySettings.equippedAssets||[]).includes(id))updateAppearanceBodyMask();requestDraw();};image.src=mesh.textureURL;}
+    if(mesh.textureURL){const image=new Image();image.onload=()=>{if(meshAppearanceCache.get(id)!==mesh||gl.isContextLost())return;gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);try{const size=128,canvas=document.createElement('canvas');canvas.width=canvas.height=size;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0,size,size);const rgba=context.getImageData(0,0,size,size).data,alpha=new Uint8Array(size*size);let opaque=0,weight=0,red=0,green=0,blue=0;for(let pixel=0;pixel<alpha.length;pixel++){const a=rgba[pixel*4+3];alpha[pixel]=a;if(a>=250)opaque++;if(a>=96){const w=a/255;weight+=w;red+=rgba[pixel*4]*w;green+=rgba[pixel*4+1]*w;blue+=rgba[pixel*4+2]*w;}}let sampled=0,sampledOpaque=0,sampledLow=0,sampledAlpha=0;const triangleStride=Math.max(1,Math.floor(mesh.indices.length/3/6000)),sampleWeights=[[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]];for(let tri=0;tri<mesh.indices.length/3;tri+=triangleStride){const ids=[mesh.indices[tri*3],mesh.indices[tri*3+1],mesh.indices[tri*3+2]];for(const weights of sampleWeights){let u=0,v=0;for(let corner=0;corner<3;corner++){u+=mesh.uvs[ids[corner]*2]*weights[corner];v+=mesh.uvs[ids[corner]*2+1]*weights[corner];}const x=Math.min(size-1,Math.max(0,Math.round(u*(size-1)))),y=Math.min(size-1,Math.max(0,Math.round((1-v)*(size-1)))),a=alpha[y*size+x];sampled++;sampledAlpha+=a;if(a>=250)sampledOpaque++;if(a<96)sampledLow++;}}mesh.alphaMap={data:alpha,size,opaqueFraction:opaque/alpha.length,sampledOpaqueFraction:sampled?sampledOpaque/sampled:1,sampledLowFraction:sampled?sampledLow/sampled:0,sampledMean:sampled?sampledAlpha/(255*sampled):1};mesh.texturePixels={data:new Uint8ClampedArray(rgba),size};if(weight)mesh.textureAverage=[red/(255*weight),green/(255*weight),blue/(255*weight),1];}catch(_){}mesh.textureReady=!mesh.generatedAccessoryGeometry;delete mesh.backing;if((bodySettings.equippedAssets||[]).includes(id))updateAppearanceBodyMask();requestDraw();};image.src=mesh.textureURL;}
     meshAppearanceCache.set(id,mesh);return mesh;
   }
   function attachmentFrame(points) {
@@ -583,7 +513,7 @@
   function alignPeriocularAsset(mesh){
     const sockets=partById.eyes?.positions;if(!sockets)return 0;let largest=0;const eyebrow=mesh.catalog?.category==='Eyebrows',eyelash=mesh.catalog?.category==='Eyelashes';
     for(const side of ['left','right']){
-      const source=sideBounds(mesh.positions,side),eye=sideBounds(sockets,side);if(!source||!eye)continue;const sourceSize=boundsSize(source),eyeSize=boundsSize(eye),uniform=clamp(eyeSize[0]*(eyebrow?1.14:1.04)/sourceSize[0],.68,1.45),targetY=eyebrow?eye.max[1]+eyeSize[1]*.43:eye.center[1]+eyeSize[1]*.05,scaledFront=source.center[2]+(source.max[2]-source.center[2])*uniform,targetFront=eye.max[2]+(eyelash ? .002 : 0),translation=[eye.center[0]-source.center[0],targetY-source.center[1],eyelash?targetFront-scaledFront:0];
+      const source=sideBounds(mesh.positions,side),eye=sideBounds(sockets,side);if(!source||!eye)continue;const sourceSize=boundsSize(source),eyeSize=boundsSize(eye),uniform=clamp(eyeSize[0]*(eyebrow?1.14:1.04)/sourceSize[0],.68,1.45),targetY=eyebrow?eye.max[1]+eyeSize[1]*.065:eye.center[1]+eyeSize[1]*.03,scaledFront=source.center[2]+(source.max[2]-source.center[2])*uniform,targetFront=eye.max[2]+(eyelash ? .002 : 0),inward=eyelash?(side==='left'?.020:-.020):0,translation=[eye.center[0]+inward-source.center[0],targetY-source.center[1],eyelash?targetFront-scaledFront:0];
       for(let at=0;at<mesh.positions.length;at+=3){if((mesh.positions[at]<0?'left':'right')!==side)continue;for(let axis=0;axis<3;axis++){const scaled=source.center[axis]+(mesh.positions[at+axis]-source.center[axis])*uniform,value=scaled+translation[axis];largest=Math.max(largest,Math.abs(value-mesh.positions[at+axis]));mesh.positions[at+axis]=value;}}
     }
     return largest;
@@ -654,7 +584,7 @@
     // Proxy anchors already identify the matching scalp point.  A small radial
     // clearance is enough to prevent crown skin from showing through, without
     // performing another nearest-triangle search for every hair vertex.
-    for(let vertex=0;vertex<anchors.length;vertex++){const anchor=anchors[vertex];if(!anchor||anchor[1]<head.min[1]+.15)continue;const at=vertex*3,outwardNormal=normal([anchor[0]-head.center[0],(anchor[1]-head.center[1])*.55,anchor[2]-head.center[2]]),distance=(mesh.positions[at]-anchor[0])*outwardNormal[0]+(mesh.positions[at+1]-anchor[1])*outwardNormal[1]+(mesh.positions[at+2]-anchor[2])*outwardNormal[2],outward=clamp(.012-distance,0,.065);if(!outward)continue;for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=outwardNormal[axis]*outward;largest=Math.max(largest,outward);}
+    for(let vertex=0;vertex<anchors.length;vertex++){const anchor=anchors[vertex];if(!anchor||anchor[1]<head.min[1]+.15)continue;const at=vertex*3,outwardNormal=normal([anchor[0]-head.center[0],(anchor[1]-head.center[1])*.55,anchor[2]-head.center[2]]),distance=(mesh.positions[at]-anchor[0])*outwardNormal[0]+(mesh.positions[at+1]-anchor[1])*outwardNormal[1]+(mesh.positions[at+2]-anchor[2])*outwardNormal[2],outward=clamp(.017-distance,0,.076);if(!outward)continue;for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=outwardNormal[axis]*outward;largest=Math.max(largest,outward);}
     // The face is not spherical, so a radial scalp correction alone can leave
     // forehead or temple polygons in front of a fringe.  Resolve only strands
     // whose proxy anchor is on the front half against a compact XY depth field;
@@ -686,11 +616,15 @@
     for(const side of ['left','right']){
       const foot=partById[side+'_foot'];if(!foot)continue;const footBounds=positionBounds(foot.positions),indices=[],sign=side==='left'?-1:1;
       for(let at=0;at<mesh.positions.length;at+=3)if((mesh.restPositions[at]||mesh.positions[at])*sign>=0)indices.push(at);
-      if(!indices.length)continue;const values=[];for(const at of indices)values.push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);const allBounds=positionBounds(values),height=allBounds.max[1]-allBounds.min[1],contactLimit=allBounds.min[1]+Math.min(.36,Math.max(.18,height*.34)),contactIndices=indices.filter(at=>mesh.positions[at+1]<=contactLimit),contactValues=[];for(const at of (contactIndices.length>8?contactIndices:indices))contactValues.push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);const shoeBounds=positionBounds(contactValues),shoeWidth=Math.max(.001,shoeBounds.max[0]-shoeBounds.min[0]),shoeDepth=Math.max(.001,shoeBounds.max[2]-shoeBounds.min[2]),boot=height>.65,footWidth=footBounds.max[0]-footBounds.min[0],footDepth=footBounds.max[2]-footBounds.min[2],widthAllowance=boot?.065:.055,scaleX=clamp((footWidth+widthAllowance)/shoeWidth,.86,1.22),scaleZ=clamp((footDepth+.10)/shoeDepth,.86,1.22),targetY=footBounds.min[1]-.018,moveY=clamp(targetY-shoeBounds.min[1],-.22,.22),targetX=footBounds.center[0],targetZ=footBounds.center[2]+.012;
+      if(!indices.length)continue;const values=[];for(const at of indices)values.push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);const allBounds=positionBounds(values),height=allBounds.max[1]-allBounds.min[1],contactLimit=allBounds.min[1]+Math.min(.36,Math.max(.18,height*.34)),contactIndices=indices.filter(at=>mesh.positions[at+1]<=contactLimit),contactValues=[];for(const at of (contactIndices.length>8?contactIndices:indices))contactValues.push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);const shoeBounds=positionBounds(contactValues),shoeWidth=Math.max(.001,shoeBounds.max[0]-shoeBounds.min[0]),shoeDepth=Math.max(.001,shoeBounds.max[2]-shoeBounds.min[2]),boot=height>.65,footWidth=footBounds.max[0]-footBounds.min[0],footDepth=footBounds.max[2]-footBounds.min[2],widthAllowance=boot?.068:.056,scaleX=clamp((footWidth+widthAllowance)/shoeWidth,.78,1.38),scaleZ=clamp((footDepth+.105)/shoeDepth,.78,1.40),targetY=footBounds.min[1]-.071,moveY=clamp(targetY-shoeBounds.min[1],-.32,.26),targetX=footBounds.center[0],targetZ=footBounds.center[2]+.008;
       // Register from the footbed/toe portion only. Using the complete boot
       // bounds lets a wide shaft drag the toe box sideways and is the reason
       // otherwise valid tall boots were misaligned.
-      for(const at of indices){const x=targetX+(mesh.positions[at]-shoeBounds.center[0])*scaleX,z=targetZ+(mesh.positions[at+2]-shoeBounds.center[2])*scaleZ;largest=Math.max(largest,Math.abs(x-mesh.positions[at]),Math.abs(moveY),Math.abs(z-mesh.positions[at+2]));mesh.positions[at]=x;mesh.positions[at+1]+=moveY;mesh.positions[at+2]=z;}
+      for(const at of indices){const weight=1-step01(-3.04,-2.36,mesh.restPositions[at+1]);
+        const x=targetX+(mesh.positions[at]-shoeBounds.center[0])*scaleX,z=targetZ+(mesh.positions[at+2]-shoeBounds.center[2])*scaleZ;
+        const soleWeight=1-step01(.05,.31,mesh.positions[at+1]-shoeBounds.min[1]);
+        const delta=[(x-mesh.positions[at])*weight,moveY*soleWeight,(z-mesh.positions[at+2])*weight];
+        for(let axis=0;axis<3;axis++){mesh.positions[at+axis]+=delta[axis];largest=Math.max(largest,Math.abs(delta[axis]));}}
     }
     return largest;
   }
@@ -713,23 +647,6 @@
       for(const at of indices){const x=target.center[0]+(mesh.positions[at]-source.center[0])*scaleX,z=target.center[2]+(mesh.positions[at+2]-source.center[2])*scaleZ;largest=Math.max(largest,Math.abs(x-mesh.positions[at]),Math.abs(z-mesh.positions[at+2]));mesh.positions[at]=x;mesh.positions[at+2]=z;}}
     return largest;
   }
-  function fitBottomsOutsideLegSurface(mesh){
-    if(mesh.catalog?.category!=='Bottoms')return 0;
-    // The cross-section solver below is intentionally a neutral-stance body
-    // form adjustment. Once a hip or knee rotates, horizontal world-Y slices
-    // no longer describe a leg and would pull a valid trouser tube sideways.
-    if(Math.max(Math.abs(pose.leftHip||0),Math.abs(pose.rightHip||0),Math.abs(pose.leftKnee||0),Math.abs(pose.rightKnee||0))>5)return 0;
-    const binCount=32,clearance=.052;let largest=0,adjusted=0;
-    for(const side of ['left','right']){
-      const thigh=partById[`${side}_thigh`],calf=partById[`${side}_calf`];if(!thigh||!calf)continue;
-      const sign=side==='left'?-1:1,body=[...thigh.positions,...calf.positions],pelvis=partById.pelvis?.positions;if(pelvis)for(let at=0;at<pelvis.length;at+=3)if(Math.abs(pelvis[at])<.035||(pelvis[at]<0?-1:1)===sign)body.push(pelvis[at],pelvis[at+1],pelvis[at+2]);const bodyBounds=positionBounds(body),yMin=bodyBounds.min[1],yMax=Math.min(.68,bodyBounds.max[1]),span=Math.max(.001,yMax-yMin),buckets=Array.from({length:binCount},()=>[]);
-      for(let at=0;at<body.length;at+=3){const y=body[at+1];if(y<yMin||y>yMax)continue;if(Math.abs(body[at])>=.035&&(body[at]<0?-1:1)!==sign)continue;const bin=Math.max(0,Math.min(binCount-1,Math.round((y-yMin)/span*(binCount-1))));buckets[bin].push(body[at],body[at+2]);}
-      const profiles=buckets.map((values,index)=>{if(values.length<8){values=[];for(let radius=1;radius<5&&values.length<8;radius++)for(const neighbour of [index-radius,index+radius])if(neighbour>=0&&neighbour<binCount)values.push(...buckets[neighbour]);}if(values.length<4)return null;const xs=[],zs=[];for(let at=0;at<values.length;at+=2){xs.push(values[at]);zs.push(values[at+1]);}const minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs);return {cx:(minX+maxX)*.5,cz:(minZ+maxZ)*.5,rx:Math.max(.025,(maxX-minX)*.5),rz:Math.max(.025,(maxZ-minZ)*.5)};});
-      const nearestProfile=index=>{for(let radius=0;radius<binCount;radius++)for(const candidate of [index-radius,index+radius])if(candidate>=0&&candidate<binCount&&profiles[candidate])return profiles[candidate];return null;};
-      for(let at=0;at<mesh.positions.length;at+=3){if((mesh.restPositions[at]<0?-1:1)!==sign)continue;const y=mesh.positions[at+1];if(y<yMin-.04||y>yMax+.04)continue;const position=clamp((y-yMin)/span*(binCount-1),0,binCount-1),low=Math.floor(position),high=Math.ceil(position),a=nearestProfile(low),b=nearestProfile(high);if(!a||!b)continue;const t=position-low,profile={cx:a.cx+(b.cx-a.cx)*t,cz:a.cz+(b.cz-a.cz)*t,rx:a.rx+(b.rx-a.rx)*t,rz:a.rz+(b.rz-a.rz)*t},dx=mesh.positions[at]-profile.cx,dz=mesh.positions[at+2]-profile.cz,radius=Math.hypot(dx/profile.rx,dz/profile.rz),required=1+clearance/Math.max(.035,Math.min(profile.rx,profile.rz));if(radius>=required)continue;let ux=dx,uz=dz;if(Math.hypot(ux,uz)<1e-6){ux=mesh.restPositions[at]-profile.cx;uz=mesh.restPositions[at+2]-profile.cz;}const normalized=Math.max(1e-6,Math.hypot(ux/profile.rx,uz/profile.rz)),factor=Math.min(1.45,required/normalized),x=profile.cx+ux*factor,z=profile.cz+uz*factor;largest=Math.max(largest,Math.abs(x-mesh.positions[at]),Math.abs(z-mesh.positions[at+2]));mesh.positions[at]=x;mesh.positions[at+2]=z;adjusted++;}
-    }
-    if(mesh.fitStats)mesh.fitStats.legShellAdjusted=adjusted;return largest;
-  }
   function poseBottomsPoint(point){
     const side=point[0]<0?'left':'right',sign=point[0]<0?-1:1,hip=[sign*.42,-.30,0],knee=[sign*.42,-1.54,.06],hipWeight=step01(.16,-.52,point[1])*step01(.02,.28,Math.abs(point[0])),kneeWeight=step01(-1.28,-1.86,point[1]);
     const kneeBent=spinX(point,knee,(pose[side+'Knee']||0)*RAD),legLocal=blendPoint(point,kneeBent,kneeWeight),hipMoved=spinZ(legLocal,hip,sign*(pose[side+'Hip']||0)*RAD);
@@ -738,15 +655,18 @@
   function bodyPrimitiveBounds(kind){const values=[];for(let vertex=0;vertex<(importedRig?.vertexCount||0);vertex++)if(importedRig.primitiveKind?.(vertex)===kind)values.push(...importedRig.worldPoint(vertex));return values.length?positionBounds(values):null;}
   function transformAppearancePoint(id, point) {
     let p=point.slice(), x=p[0], y=p[1], z=p[2], side=x<0?-1:1, ax=Math.abs(x), isShirt=id.startsWith('shirt_');
-    const female=bodySettings.modelType==='female',base=female?{chest:91,waist:74,shoulders:39}:{chest:96,waist:82,shoulders:44},safe=(value,baseline,strength=.64)=>clamp(1+(((Number(value)||baseline)/baseline)-1)*strength,.84,1.19);
+    const female=bodySettings.modelType==='female',base=female?{chest:91,waist:74,shoulders:39}:{chest:96,waist:82,shoulders:44},safe=(value,baseline,strength=.64,maximum=1.19)=>clamp(1+(((Number(value)||baseline)/baseline)-1)*strength,.84,maximum);
     if(isShirt){
-      const chest=safe(bodySettings.chestCm,base.chest),waist=safe(bodySettings.waistCm,base.waist),shoulders=safe(bodySettings.shoulderCm,base.shoulders,.62),chestW=step01(.72,1.12,y)*(1-step01(2.10,2.42,y)),waistW=step01(.10,.42,y)*(1-step01(.92,1.30,y)),shoulderW=step01(1.36,1.72,y)*(1-step01(2.35,2.66,y));
-      p[0]*=1+(chest-1)*chestW+(waist-1)*waistW;p[2]*=1+(chest-1)*chestW*.84+(waist-1)*waistW*.82;p[0]+=side*(shoulders-1)*.56*shoulderW;
+      const chest=safe(bodySettings.chestCm,base.chest,.68,1.22),waist=safe(bodySettings.waistCm,base.waist,.45,1.14),shoulders=safe(bodySettings.shoulderCm,base.shoulders,.62,1.18),chestW=step01(.72,1.12,y)*(1-step01(2.10,2.42,y)),waistW=step01(.10,.42,y)*(1-step01(.92,1.30,y)),shoulderW=step01(1.36,1.72,y)*(1-step01(2.35,2.66,y));
+      p[0]*=1+(chest-1)*chestW+(waist-1)*waistW;p[2]*=1+(chest-1)*chestW*.84+(waist-1)*waistW*.16;p[0]+=side*(shoulders-1)*.56*shoulderW;
       if(female){
-        const rawValue=Number(bodySettings.breastSize),value=Math.max(0,Math.min(400,Number.isFinite(rawValue)?rawValue:50)),amount=value<50?clamp((value-50)/50,-1,0):clamp((value-50)/250,0,1.4),large=Math.max(0,amount),dx=x-side*.285,dy=y-1.76,dz=z-.19,front=step01(.015,.20,z),chestGate=step01(1.30,1.48,y)*(1-step01(2.13,2.31,y)),width=.34+.050*large,height=.38+.070*large,depth=.36+.060*large,breast=Math.exp(-Math.pow(dx/width,2)-Math.pow(dy/height,2)-Math.pow(dz/depth,2))*front*chestGate,radial=amount*breast*(.52+.18*large);
-        p[0]+=dx*.42*radial;p[1]+=dy*.58*radial-large*large*.035*breast;p[2]+=dz*.45*radial+amount*(.16+.12*large)*breast;
+        const volume=Number(bodySettings.breastSize);
+        const value=Number.isFinite(volume)?volume:50;
+        const amount=value<50?clamp((value-50)/50,-1,0):clamp((value-50)/250,0,1.4);
+        const offsets=breastVolumeOffset(x,y,z,amount);
+        for(let axis=0;axis<3;axis++)p[axis]+=offsets[axis];
       }else{
-        const amount=clamp(((Number(bodySettings.pecSize)||50)-50)/170,-.30,1.18),large=Math.max(0,amount),dx=x-side*.25,dy=y-1.82,front=step01(-.16,.015,z),chestGate=step01(1.28,1.46,y)*(1-step01(2.19,2.36,y)),sternumGate=step01(.015,.040,ax),outerGate=1-step01(.78,.98,ax),width=.49+.055*large,height=.29+.018*large,field=Math.exp(-Math.pow(dx/width,4)-Math.pow(dy/height,4))*front*chestGate*sternumGate*outerGate,plate=amount*field;p[0]+=dx*plate*.024;p[1]+=dy*plate*.006;p[2]+=plate*(.074+.018*large);
+        const amount=clamp(((finiteNumber(bodySettings.pecSize,50))-50)/170,-.30,1.18),large=Math.max(0,amount),dx=x-side*.34,dy=y-1.68,dz=z-.18,front=step01(-.16,.015,z),outerGate=1-step01(.75,.97,ax),cleft=step01(.018,.066,ax),width=.46+.030*large,height=.36+.020*large,depth=.32+.020*large,field=Math.exp(-Math.pow(dx/width,2)-Math.pow(dy/height,2)-Math.pow(dz/depth,2))*front*outerGate*cleft,plate=amount*field;p[0]+=dx*plate*.38+side*Math.max(0,plate)*.035;p[1]+=dy*plate*.14;p[2]+=dz*plate*.22+plate*(.62+.20*large);
       }
       const sleeve=step01(.54,.94,ax)*step01(.55,1.10,y),shoulder=[side*.86,2.29,0],sideName=side<0?'left':'right';
       let posed=spinX(p,shoulder,-(pose[sideName+'ShoulderForward']||0)*RAD*.72);posed=spinZ(posed,shoulder,side*(pose[sideName+'Shoulder']||0)*RAD*.48);
@@ -766,13 +686,19 @@
     // Use the asset's authored MakeHuman proxy equation whenever it exists.
     // This preserves shoe soles, boot shafts and glove finger topology; the
     // former nearest-surface/AABB fallback distorted those disconnected forms.
-    // Trouser proxies from several community packs target a different hm08
-    // vertex ordering than the bundled body.  Replaying those numeric vertex
-    // ids maps front shin panels onto the side or back of the leg.  Bottoms
-    // therefore use the geometry-based surface binding below, which resolves
-    // the authored proxy guides against the actual neutral body surface.
     if(rigidHeadCategories.has(mesh.catalog?.category))return false;
-    const compatibility=mesh.catalog?.category==='Bottoms'?makeHumanProxyCompatibility(mesh):null;if(compatibility&&!compatibility.ok)return false;
+    // The current trouser proxies are the source of the large waist, thigh and
+    // ankle tears: coincident authored vertices carry incompatible proxy
+    // anchors.  The older topology-preserving body-displacement path below
+    // keeps the actual garment surface connected, so route only Bottoms back
+    // through that path instead of layering another corrective shell on top.
+    if(mesh.catalog?.category==='Bottoms')return false;
+    // The compatibility score measures the neutral distance between the
+    // garment and this particular body export.  It is useful diagnostics, but
+    // rejecting a valid MakeHuman proxy on that score sends trousers through
+    // a nearest-surface fallback that tears their crotch and inseams.  When a
+    // supplied proxy is complete, keep it as the deformation source of truth.
+    const compatibility=null;
     const map=baseVertexMap();if(!importedRig?.worldPoint||!map||!mesh.bindIndices||!mesh.bindWeights||!mesh.bindOffsets)return false;
     const pointAt=baseVertex=>{const mapped=map[baseVertex];return mapped===undefined?null:importedRig.worldPoint(mapped);},scales=meshProxyScales(mesh,map,index=>importedRig.worldPoint(index));
     let invalid=0,maxMotion=0,maxOffset=0;
@@ -831,6 +757,157 @@
     let largest=0;for(let at=0;at<mesh.restPositions.length;at+=3){const rest=[mesh.restPositions[at],mesh.restPositions[at+1],mesh.restPositions[at+2]],side=rest[0]<0?'left':'right',frame=frames[side];if(!frame.distal||!frame.middle||!frame.proximal)continue;const distal=pointThroughAnatomicalFrame(rest,frame.distal),middle=pointThroughAnatomicalFrame(rest,frame.middle),proximal=pointThroughAnatomicalFrame(rest,frame.proximal);let point;if(lower){const footWeight=step01(-2.94,-3.14,rest[1]),thighWeight=step01(-1.68,-1.40,rest[1]);point=blendPoint(blendPoint(middle,distal,footWeight),proximal,thighWeight);}else{const distance=Math.abs(rest[0]),handWeight=step01(1.43,1.66,distance),upperWeight=step01(1.12,.88,distance);point=blendPoint(blendPoint(middle,distal,handWeight),proximal,upperWeight);}for(let axis=0;axis<3;axis++){largest=Math.max(largest,Math.abs(point[axis]-mesh.positions[at+axis]));mesh.positions[at+axis]=point[axis];}}
     return largest;
   }
+  function hosierySurfaceBindings(mesh) {
+    if(mesh.hosieryBindings?.rig===importedRig)return mesh.hosieryBindings.vertices;
+    const spread=(points,axis,coord,halfWidth)=>{
+      const section=points.filter(point=>Math.abs(point[axis]-coord)<halfWidth);
+      return positionBounds((section.length>5?section:points).flat());
+    };
+    const vertices=[],positions=mesh.restPositions,normalAt=ensureDecalSpatial()?.vertexNormals;
+    for(const side of ['left','right']){
+      const sign=side==='left'?-1:1,source=[],body=[],foot=[],sourceFoot=[];
+      for(let at=0;at<positions.length;at+=3){
+        if(positions[at]*sign<0)continue;
+        const point=Array.from(positions.subarray(at,at+3));
+        source.push(point);
+        if(point[1]<-2.95)sourceFoot.push(point);
+      }
+      for(const id of ['foot','calf','thigh']){
+        const part=partById[side+'_'+id];
+        for(let at=0;at<(part?.restPositions.length||0);at+=3){
+          const point=Array.from(part.restPositions.subarray(at,at+3));
+          if(id==='foot')foot.push(point);
+          body.push(point);
+        }
+      }
+      if(!source.length||!foot.length)continue;
+      const shoeBounds=positionBounds(sourceFoot.flat()),footBounds=positionBounds(foot.flat());
+      const deltaHeight=footBounds.min[1]-shoeBounds.min[1];
+      const range=(values,min,max)=>min+clamp(values,0,1)*(max-min);
+      const cache=new Map();
+      for(let at=0;at<positions.length;at+=3){
+        if(positions[at]*sign<0)continue;
+        const point=Array.from(positions.subarray(at,at+3)),[x,y,z]=point;
+        const footWeight=1-step01(-3.13,-2.91,y);
+        const key=Math.round(y/.035);
+        if(!cache.has(key)){
+          const height=key*.035,adjusted=height+deltaHeight*(1-step01(-3.02,-1.80,height));
+          cache.set(key,[spread(source,1,height,.12),spread(body,1,adjusted,.095)]);
+        }
+        const [from,to]=cache.get(key);
+        const phase=(value,min,max)=>(value-min)/Math.max(.001,max-min);
+        const legPoint=[range(phase(x,from.min[0],from.max[0]),to.min[0],to.max[0]),
+          y+deltaHeight*(1-step01(-3.02,-1.80,y)),
+          range(phase(z,from.min[2],from.max[2]),to.min[2],to.max[2])];
+        const footZ=range(phase(z,shoeBounds.min[2],shoeBounds.max[2]),footBounds.min[2],footBounds.max[2]);
+        const shoeSection=spread(sourceFoot,2,z,.085),footSection=spread(foot,2,footZ,.060);
+        const footPoint=[range(phase(x,shoeSection.min[0],shoeSection.max[0]),footSection.min[0],footSection.max[0]),
+          range(phase(y,shoeSection.min[1],shoeSection.max[1]),footSection.min[1],footSection.max[1]),footZ];
+        const guide=blendPoint(legPoint,footPoint,footWeight);
+        const attachment=importedRig.surfaceAttachment(guide);
+        if(!attachment)continue;
+        const normal=normalAt&&attachment.ids.reduce((value,id,corner)=>{
+          for(let axis=0;axis<3;axis++)value[axis]+=normalAt[id*3+axis]*attachment.weights[corner];
+          return value;
+        },[0,0,0]);
+        vertices[at/3]={...attachment,normal,clearance:.039+.019*footWeight};
+      }
+    }
+    mesh.hosieryBindings={rig:importedRig,vertices};
+    return vertices;
+  }
+  function fitHosiery(mesh) {
+    const bindings=hosierySurfaceBindings(mesh);
+    let largest=0;
+    for(let vertex=0;vertex<bindings.length;vertex++){
+      const binding=bindings[vertex];
+      if(!binding)continue;
+      const posed=binding.ids.map(id=>importedRig.worldPoint(id));
+      const center=posed.reduce((mean,point,i)=>add(mean,scale(point,binding.weights[i])),[0,0,0]);
+      const neutralFrame=attachmentFrame(binding.ids.map(id=>importedRig.neutralPoint(id))),posedFrame=attachmentFrame(posed);
+      const direction=normal(add(add(scale(posedFrame.x,dot(binding.normal,neutralFrame.x)),scale(posedFrame.y,dot(binding.normal,neutralFrame.y))),scale(posedFrame.n,dot(binding.normal,neutralFrame.n))));
+      const position=add(center,scale(direction,binding.clearance)),at=vertex*3;
+      largest=Math.max(largest,Math.hypot(...sub(position,mesh.positions.subarray(at,at+3))));
+      mesh.positions.set(position,at);
+    }
+    return largest;
+  }
+
+  function fitFittedSleeve(mesh,closeFit=true) {
+    if(!mesh.sleeveBindings||mesh.sleeveBindings.rig!==importedRig){
+      const vertices=[],positions=mesh.restPositions,normalAt=ensureDecalSpatial()?.vertexNormals;
+      for(const side of ['left','right']){
+        const sign=side==='left'?-1:1,body=[],source=[];
+        for(const suffix of ['upper_arm','forearm','hand']){
+          const part=partById[side+'_'+suffix];
+          for(let at=0;at<(part?.restPositions.length||0);at+=3)body.push(Array.from(part.restPositions.subarray(at,at+3)));
+        }
+        for(let at=0;at<positions.length;at+=3){
+          if(positions[at]*sign>=.70)source.push(Array.from(positions.subarray(at,at+3)));
+        }
+        if(!body.length||!source.length)continue;
+        const sections=new Map(),sample=(points,x,window)=>{
+          const inSection=points.filter(point=>Math.abs(point[0]-x)<window);
+          return positionBounds((inSection.length>5?inSection:points).flat());
+        };
+        for(let at=0;at<positions.length;at+=3){
+          const x=positions[at],weight=closeFit?step01(.72,.96,x*sign):step01(1.13,1.37,x*sign)*.68;
+          if(!weight)continue;
+          const key=Math.round(x/.032);
+          if(!sections.has(key))sections.set(key,[sample(source,key*.032,.11),sample(body,key*.032,.09)]);
+          const [original,target]=sections.get(key);
+          const y=positions[at+1];
+          if(y<target.min[1]-.24||y>target.max[1]+.24)continue;
+          const guide=[x,0,0];
+          for(let axis=1;axis<3;axis++){
+            const phase=clamp((positions[at+axis]-original.min[axis])/Math.max(.001,original.max[axis]-original.min[axis]),0,1);
+            guide[axis]=target.min[axis]+phase*(target.max[axis]-target.min[axis]);
+          }
+          const anchor=importedRig.surfaceAttachment(guide);
+          if(!anchor)continue;
+          const normal=anchor.ids.reduce((value,id,corner)=>{
+            for(let axis=0;axis<3;axis++)value[axis]+=normalAt[id*3+axis]*anchor.weights[corner];
+            return value;
+          },[0,0,0]);
+          vertices[at/3]={anchor,normal,weight};
+        }
+      }
+      mesh.sleeveBindings={rig:importedRig,vertices};
+    }
+    let largest=0;
+    for(let vertex=0;vertex<mesh.sleeveBindings.vertices.length;vertex++){
+      const binding=mesh.sleeveBindings.vertices[vertex];
+      if(!binding)continue;
+      const {anchor,normal:restNormal,weight}=binding,posed=anchor.ids.map(id=>importedRig.worldPoint(id));
+      const center=posed.reduce((mean,point,i)=>add(mean,scale(point,anchor.weights[i])),[0,0,0]);
+      const restFrame=attachmentFrame(anchor.ids.map(id=>importedRig.neutralPoint(id))),currentFrame=attachmentFrame(posed);
+      const direction=normal(add(add(scale(currentFrame.x,dot(restNormal,restFrame.x)),scale(currentFrame.y,dot(restNormal,restFrame.y))),scale(currentFrame.n,dot(restNormal,restFrame.n))));
+      const position=add(center,scale(direction,.052)),at=vertex*3;
+      for(let axis=0;axis<3;axis++){
+        const change=(position[axis]-mesh.positions[at+axis])*weight;
+        largest=Math.max(largest,Math.abs(change));
+        mesh.positions[at+axis]+=change;
+      }
+    }
+    return largest;
+  }
+
+  function reserveSweaterElbowRoom(mesh) {
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const x=mesh.restPositions[at],y=mesh.restPositions[at+1],ax=Math.abs(x);
+      const aboveHem=step01(.84,1.30,y);
+      const elbow=step01(.79,.99,ax)*(1-step01(1.43,1.75,ax))*aboveHem;
+      const z=mesh.restPositions[at+2];
+      const chest=step01(-.23,-.04,z)*step01(1.28,1.56,y)*(1-step01(1.91,2.18,y))
+        *step01(.10,.25,ax)*(1-step01(.57,.74,ax));
+      mesh.positions[at+2]+=.018*chest;
+      if(elbow<=0)continue;
+      const direction=sleeveOutward(mesh.positions.subarray(at,at+3),x<0?'left':'right');
+      if(!direction)continue;
+      for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=direction[axis]*elbow*.083;
+    }
+  }
+
   function fitGeometryBoundGlove(mesh){
     // Rebuild the attachment from the glove's own neutral-space geometry.
     // Imported proxy indices in several community gloves point across the
@@ -839,14 +916,6 @@
     mesh.bindRig=null;mesh.bindSurfaceIndices=null;if(!prepareSurfaceBindings(mesh))return fitAuthoredExtremity(mesh);let largest=0,invalid=0;
     for(let vertex=0;vertex<mesh.restPositions.length/3;vertex++){const at=vertex*3,anchor=currentSurfaceAnchor(mesh,at),neutral=[mesh.bindNeutralAnchors[at],mesh.bindNeutralAnchors[at+1],mesh.bindNeutralAnchors[at+2]],motion=sub(anchor,neutral),position=[mesh.restPositions[at]+motion[0],mesh.restPositions[at+1]+motion[1],mesh.restPositions[at+2]+motion[2]],points=[0,1,2].map(corner=>importedRig.worldPoint(mesh.bindSurfaceIndices[at+corner])),frame=outwardAttachmentFrame(points,anchor),distance=dot(sub(position,anchor),frame.n),correction=clamp(appearanceClearance('Gloves')-distance,0,.12);for(let axis=0;axis<3;axis++){const value=position[axis]+frame.n[axis]*correction;largest=Math.max(largest,Math.abs(value-mesh.positions[at+axis]));mesh.positions[at+axis]=value;if(!Number.isFinite(value))invalid++;}}
     largest=Math.max(largest,fitCloseFittingLimbEnvelope(mesh));mesh.fitStats={bound:true,deformationMode:'geometry-derived hand and forearm surface attachment + anatomical glove envelope',maxMotion:largest,maxOffset:0,maxClearanceCorrection:largest,invalidVertices:invalid/3,sourceError:mesh.bindSourceError};return largest;
-  }
-  function rebuildClosedGloveGeometry(mesh){
-    const name=`${mesh.id} ${mesh.catalog?.name||''}`;if(/mma|fingerless|open/i.test(name))return false;
-    if(!mesh.authoredGloveRest){mesh.authoredGloveRest=mesh.restPositions.slice();mesh.authoredGloveTextureReady=mesh.textureReady;}
-    const source=mesh.authoredGloveRest,minAbs=Math.min(...Array.from({length:source.length/3},(_,vertex)=>Math.abs(source[vertex*3]))),partIds=[];for(const side of ['left','right']){partIds.push(`${side}_hand`,`${side}_forearm`);if(minAbs<1.22)partIds.push(`${side}_upper_arm`);}
-    const positions=[],restPositions=[],normals=[],uvs=[],indices=[];let offset=0;
-    for(const partId of partIds){const part=partById[partId];if(!part)continue;const baseIndices=part.appearanceBaseIndices||part.indices;for(let vertex=0;vertex<part.positions.length/3;vertex++){const at=vertex*3,n=[part.normals[at]||0,part.normals[at+1]||0,part.normals[at+2]||1],rn=[part.restNormals?.[at]??n[0],part.restNormals?.[at+1]??n[1],part.restNormals?.[at+2]??n[2]];positions.push(part.positions[at]+n[0]*.012,part.positions[at+1]+n[1]*.012,part.positions[at+2]+n[2]*.012);restPositions.push(part.restPositions[at]+rn[0]*.012,part.restPositions[at+1]+rn[1]*.012,part.restPositions[at+2]+rn[2]*.012);normals.push(...n);uvs.push(part.uvs?.[vertex*2]??0,part.uvs?.[vertex*2+1]??0);}for(const index of baseIndices)indices.push(index+offset);offset+=part.positions.length/3;}
-    mesh.positions=new Float32Array(positions);mesh.restPositions=new Float32Array(restPositions);mesh.normals=new Float32Array(normals);mesh.uvs=new Float32Array(uvs);mesh.indices=offset>65535?new Uint32Array(indices):new Uint16Array(indices);mesh.count=mesh.indices.length;mesh.indexType=mesh.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;mesh.generatedClosedGlove=true;mesh.textureReady=false;if(mesh.textureAverage)mesh.material.diffuseColor=[...mesh.textureAverage.slice(0,3),1];mesh.fitStats={bound:true,deformationMode:'anatomical closed-glove replacement geometry + anatomical glove envelope',maxMotion:0,maxOffset:.012,maxClearanceCorrection:.012,invalidVertices:0,sourceError:null};gl.bindBuffer(gl.ARRAY_BUFFER,mesh.ub);gl.bufferData(gl.ARRAY_BUFFER,mesh.uvs,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);return true;
   }
   function expandPairedRigidAccessory(mesh,partName,amount){
     let largest=0;for(const side of ['left','right']){const sign=side==='left'?-1:1,frame=anatomicalPartFrame(`${side}_${partName}`);if(!frame)continue;const selected=[];for(let at=0;at<mesh.positions.length;at+=3)if((mesh.restPositions[at]<0?-1:1)===sign)selected.push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);if(!selected.length)continue;const center=positionBounds(selected).center,axis=frame.current.axes[0];for(let at=0;at<mesh.positions.length;at+=3){if((mesh.restPositions[at]<0?-1:1)!==sign)continue;const delta=sub([mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]],center),longitudinal=scale(axis,dot(delta,axis)),radial=sub(delta,longitudinal),next=add(add(center,longitudinal),scale(radial,1+amount));for(let world=0;world<3;world++){largest=Math.max(largest,Math.abs(next[world]-mesh.positions[at+world]));mesh.positions[at+world]=next[world];}}}return largest;
@@ -863,16 +932,99 @@
     if(face){const faceCenter=add(center,scale(outward,outer+face.depth*.5)),halfAxis=face.length*.5,halfTangent=face.width*.5,halfDepth=face.depth*.5,corner=(longitudinal,lateral,depth)=>add(add(add(faceCenter,scale(axis,longitudinal)),scale(tangent,lateral)),scale(outward,depth));const p=[corner(-halfAxis,-halfTangent,-halfDepth),corner(halfAxis,-halfTangent,-halfDepth),corner(halfAxis,halfTangent,-halfDepth),corner(-halfAxis,halfTangent,-halfDepth),corner(-halfAxis,-halfTangent,halfDepth),corner(halfAxis,-halfTangent,halfDepth),corner(halfAxis,halfTangent,halfDepth),corner(-halfAxis,halfTangent,halfDepth)];quad(p[4],p[5],p[6],p[7],outward);quad(p[1],p[0],p[3],p[2],scale(outward,-1));quad(p[0],p[1],p[5],p[4],scale(tangent,-1));quad(p[2],p[3],p[7],p[6],tangent);quad(p[1],p[2],p[6],p[5],axis);quad(p[3],p[0],p[4],p[7],scale(axis,-1));}
     return {positions,normals,uvs,indices};
   }
-  function fitStandaloneWatch(mesh){
-    const side=/right$/i.test(mesh.catalog?.placement||'')?'right':'left',landmark=wristLandmark(side);if(!landmark)return 0;let outward=sub([0,0,1],scale(landmark.axis,dot([0,0,1],landmark.axis)));if(Math.hypot(...outward)<.1)outward=sub([0,1,0],scale(landmark.axis,dot([0,1,0],landmark.axis)));const band=landmark.points.filter(point=>Math.abs(dot(sub(point,landmark.center),landmark.axis))<.065),radii=band.map(point=>{const delta=sub(point,landmark.center);return Math.hypot(...sub(delta,scale(landmark.axis,dot(delta,landmark.axis))));}),radius=clamp(percentile(radii,.92)+.010,.045,.090),geometry=closedBandGeometry(landmark.center,landmark.axis,outward,radius,.048,.012,{length:.052,width:.060,depth:.018});installGeneratedAccessoryGeometry(mesh,geometry);return radius;
+  function fitAuthoredBandToLandmark(mesh,landmark,minimumRadius,sourcePositions=mesh.restPositions){
+    const band=[];
+    for(let at=0;at<sourcePositions.length;at+=3){
+      if(!mesh.watchParts||mesh.watchParts[at/3]===1)band.push(...sourcePositions.subarray(at,at+3));
+    }
+    const bounds=positionBounds(band),size=boundsSize(bounds);
+    const axisIndex=size.indexOf(Math.min(...size)),remaining=[0,1,2].filter(axis=>axis!==axisIndex);
+    const radialIndex=remaining.includes(2)?2:remaining[1],tangentIndex=remaining.find(axis=>axis!==radialIndex);
+    const {center,axis}=landmark;
+    let outward=sub([0,0,1],scale(axis,axis[2]));
+    if(Math.hypot(...outward)<.1)outward=sub([0,1,0],scale(axis,axis[1]));
+    outward=normal(outward);
+    const tangent=normal(cross(axis,outward)),radii=[];
+    for(let at=0;at<band.length;at+=3)radii.push(Math.hypot(band[at+radialIndex]-bounds.center[radialIndex],band[at+tangentIndex]-bounds.center[tangentIndex]));
+    const opening=Math.max(.001,percentile(radii,mesh.catalog?.category==='Rings'?.30:.20));
+    const uniform=clamp(minimumRadius/opening,.22,6);
+    let largest=0;
+    for(let at=0;at<sourcePositions.length;at+=3){
+      const along=(sourcePositions[at+axisIndex]-bounds.center[axisIndex])*uniform;
+      const out=(sourcePositions[at+radialIndex]-bounds.center[radialIndex])*uniform;
+      const across=(sourcePositions[at+tangentIndex]-bounds.center[tangentIndex])*uniform;
+      for(let i=0;i<3;i++){
+        const point=center[i]+axis[i]*along+outward[i]*out+tangent[i]*across;
+        largest=Math.max(largest,Math.abs(point-mesh.positions[at+i]));
+        mesh.positions[at+i]=point;
+      }
+    }
+    mesh.accessoryRegistration={axisIndex,uniform,targetRadius:minimumRadius,sourceRadius:opening,center:[...center]};
+    return largest;
   }
-  function wristLandmark(side){
-    const forearm=partById[`${side}_forearm`],hand=partById[`${side}_hand`];if(!forearm||!hand)return null;const points=values=>{const result=[];for(let at=0;at<values.length;at+=3)result.push([values[at],values[at+1],values[at+2]]);return result;},average=values=>values.reduce((sum,point)=>sum.map((value,index)=>value+point[index]/values.length),[0,0,0]),forearmPoints=points(forearm.positions),handPoints=points(hand.positions),forearmCenter=positionBounds(forearm.positions).center,handCenter=positionBounds(hand.positions).center,nearest=(values,target)=>values.map(point=>({point,distance:Math.hypot(...sub(point,target))})).sort((a,b)=>a.distance-b.distance).slice(0,Math.max(8,Math.floor(values.length*.035))).map(item=>item.point),forearmWrist=average(nearest(forearmPoints,handCenter)),handWrist=average(nearest(handPoints,forearmCenter));return {center:blendPoint(forearmWrist,handWrist,.70),axis:normal(sub(handWrist,forearmWrist)),points:[...forearmPoints,...handPoints]};
+  function wristLandmark(side) {
+    const forearm=partById[side+'_forearm'],hand=partById[side+'_hand'];
+    if(!forearm||!hand)return null;
+    const handCenter=positionBounds(hand.positions).center,forearmCenter=positionBounds(forearm.positions).center;
+    const wrist=importedRig?.accessoryJoint?.(side,'wrist');
+    const base=importedRig?.accessoryJoint?.(side,'lowerarm02')||forearmCenter;
+    if(!wrist)return null;
+    const axis=normal(sub(wrist,base));
+    const center=add(wrist,scale(axis,-.055)),section=[];
+    for(const part of [forearm,hand]){
+      for(let at=0;at<part.positions.length;at+=3){
+        const point=Array.from(part.positions.subarray(at,at+3)),delta=sub(point,center);
+        if(Math.abs(dot(delta,axis))<.055)section.push(point);
+      }
+    }
+    if(!section.length)return {center:wrist,axis:normal(sub(handCenter,forearmCenter)),points:[],radius:.09};
+    const mean=positionBounds(section.flat()).center;
+    const radialCenter=add(center,sub(sub(mean,center),scale(axis,dot(sub(mean,center),axis))));
+    const radii=section.map(point=>{const delta=sub(point,radialCenter);return Math.hypot(...sub(delta,scale(axis,dot(delta,axis))));});
+    return {center:radialCenter,axis,points:section,radius:clamp(percentile(radii,.94)+.012,.045,.22)};
+  }
+  function fitStandaloneWatch(mesh) {
+    const side=mesh.catalog.placement.slice(6),landmark=wristLandmark(side);
+    if(!landmark||!mesh.watchParts)return 0;
+    const {center,axis,radius}=landmark;
+    let outward=sub([0,0,1],scale(axis,axis[2]));
+    if(Math.hypot(...outward)<.1)outward=sub([0,1,0],scale(axis,axis[1]));
+    outward=normal(outward);
+    const tangent=normal(cross(axis,outward)),source=mesh.restPositions,caseBounds=[],strap=[];
+    for(let at=0;at<source.length;at+=3)(mesh.watchParts[at/3]===0?caseBounds:strap).push(...source.subarray(at,at+3));
+    const face=positionBounds(caseBounds),band=positionBounds(strap),scaleFactor=radius*3/.115,span=face.max[2]-face.min[2];
+    let largest=0;
+    for(let at=0;at<source.length;at+=3){
+      const along=(source[at]-face.center[0])*scaleFactor;
+      const above=(source[at+1]-band.center[1])*scaleFactor;
+      const across=(source[at+2]-face.center[2])*scaleFactor;
+      let out=radius+above,sideways=across;
+      if(mesh.watchParts[at/3]===1){
+        const direction=Math.sign(source[at+2]-face.center[2])||1;
+        const edge=face.center[2]+direction*span*.41;
+        const end=direction>0?band.max[2]:band.min[2];
+        const fraction=clamp((source[at+2]-edge)/(end-edge),0,1);
+        const firstAngle=Math.min(.76,span*.41*scaleFactor/radius);
+        const angle=direction*(firstAngle+(Math.PI-firstAngle)*fraction);
+        out=(radius+above)*Math.cos(angle);
+        sideways=(radius+above)*Math.sin(angle);
+      }
+      for(let i=0;i<3;i++){
+        const point=center[i]+axis[i]*along+outward[i]*out+tangent[i]*sideways;
+        largest=Math.max(largest,Math.abs(point-mesh.positions[at+i]));
+        mesh.positions[at+i]=point;
+      }
+    }
+    mesh.accessoryRegistration={targetRadius:radius,center:[...center]};
+    return largest;
   }
   function fitRigidWristAccessory(mesh){
-    if(!mesh.authoredAccessoryRest)mesh.authoredAccessoryRest=mesh.restPositions.slice();const source=positionBounds(mesh.authoredAccessoryRest),side=source.center[0]<0?'left':'right',landmark=wristLandmark(side);if(!landmark)return 0;let outward=sub([0,0,1],scale(landmark.axis,dot([0,0,1],landmark.axis)));if(Math.hypot(...outward)<.1)outward=sub([0,1,0],scale(landmark.axis,dot([0,1,0],landmark.axis)));const band=landmark.points.filter(point=>Math.abs(dot(sub(point,landmark.center),landmark.axis))<.06),radii=band.map(point=>{const delta=sub(point,landmark.center);return Math.hypot(...sub(delta,scale(landmark.axis,dot(delta,landmark.axis))));}),radius=clamp(percentile(radii,.92)+.009,.044,.090),geometry=closedBandGeometry(landmark.center,landmark.axis,outward,radius,.032,.010);installGeneratedAccessoryGeometry(mesh,geometry);return radius;
+    const watch=mesh.catalog?.placement?.startsWith('watch-');
+    const side=watch?mesh.catalog.placement.slice(6):(positionBounds(mesh.restPositions).center[0]<0?'left':'right');
+    const landmark=wristLandmark(side);
+    return landmark?fitAuthoredBandToLandmark(mesh,landmark,landmark.radius):0;
   }
-  function enforceLimbSurfaceEnvelope(mesh,partIds,clearance=.012){
+  function enforceLimbSurfaceEnvelope(mesh,partIds,clearance=.012,filterByNeutralRegion=false,accept=()=>true){
     let largest=0,adjusted=0;
     for(const partId of partIds){
       const part=partById[partId],frame=anatomicalPartFrame(partId);if(!part?.positions||!frame)continue;const localBody=[],axes=frame.current.axes,origin=frame.current.origin;
@@ -881,9 +1033,60 @@
       for(const point of localBody){const bin=clamp(Math.round((point[0]-minLong)/span*(binCount-1)),0,binCount-1);bins[bin].push(point[1],point[2]);}
       const profiles=bins.map((values,index)=>{if(values.length<8){values=[];for(let radius=1;radius<4&&values.length<8;radius++)for(const neighbour of [index-radius,index+radius])if(neighbour>=0&&neighbour<binCount)values.push(...bins[neighbour]);}if(values.length<4)return null;const a=[],b=[];for(let at=0;at<values.length;at+=2){a.push(values[at]);b.push(values[at+1]);}const minA=Math.min(...a),maxA=Math.max(...a),minB=Math.min(...b),maxB=Math.max(...b);return {ca:(minA+maxA)*.5,cb:(minB+maxB)*.5,ra:Math.max(.018,(maxA-minA)*.5),rb:Math.max(.018,(maxB-minB)*.5)};});
       const nearest=index=>{for(let radius=0;radius<binCount;radius++)for(const candidate of [index-radius,index+radius])if(candidate>=0&&candidate<binCount&&profiles[candidate])return profiles[candidate];return null;};
-      for(let at=0;at<mesh.positions.length;at+=3){const side=partId.startsWith('left_')?-1:partId.startsWith('right_')?1:0;if(side&&(mesh.restPositions[at]<0?-1:1)!==side)continue;const position=[mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]],delta=sub(position,origin),local=axes.map(direction=>dot(delta,direction));if(local[0]<minLong-.035||local[0]>maxLong+.035)continue;const binPosition=clamp((local[0]-minLong)/span*(binCount-1),0,binCount-1),low=Math.floor(binPosition),high=Math.ceil(binPosition),a=nearest(low),b=nearest(high);if(!a||!b)continue;const t=binPosition-low,profile={ca:a.ca+(b.ca-a.ca)*t,cb:a.cb+(b.cb-a.cb)*t,ra:a.ra+(b.ra-a.ra)*t,rb:a.rb+(b.rb-a.rb)*t},da=local[1]-profile.ca,db=local[2]-profile.cb,radius=Math.hypot(da/profile.ra,db/profile.rb),required=1+clearance/Math.max(.018,Math.min(profile.ra,profile.rb));if(radius>=required||radius<.05)continue;const factor=Math.min(1.65,required/radius),nextLocal=[local[0],profile.ca+da*factor,profile.cb+db*factor],next=origin.slice();for(let frameAxis=0;frameAxis<3;frameAxis++)for(let worldAxis=0;worldAxis<3;worldAxis++)next[worldAxis]+=axes[frameAxis][worldAxis]*nextLocal[frameAxis];for(let worldAxis=0;worldAxis<3;worldAxis++){largest=Math.max(largest,Math.abs(next[worldAxis]-mesh.positions[at+worldAxis]));mesh.positions[at+worldAxis]=next[worldAxis];}adjusted++;}
+      for(let at=0;at<mesh.positions.length;at+=3){if(!accept(mesh.restPositions[at+1]))continue;const side=partId.startsWith('left_')?-1:partId.startsWith('right_')?1:0;if(side&&(mesh.restPositions[at]<0?-1:1)!==side)continue;if(filterByNeutralRegion){const group=rigGroupAt(mesh.restPositions[at],mesh.restPositions[at+1],mesh.restPositions[at+2]),partSide=partId.startsWith('left_')?'left':'right',allowed=group===partId||partId.endsWith('_forearm')&&group===`${partSide}_hand`||partId.endsWith('_upper_arm')&&group===`${partSide}_forearm`;if(!allowed)continue;}const position=[mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]],delta=sub(position,origin),local=axes.map(direction=>dot(delta,direction));if(local[0]<minLong-.035||local[0]>maxLong+.035)continue;const binPosition=clamp((local[0]-minLong)/span*(binCount-1),0,binCount-1),low=Math.floor(binPosition),high=Math.ceil(binPosition),a=nearest(low),b=nearest(high);if(!a||!b)continue;const t=binPosition-low,profile={ca:a.ca+(b.ca-a.ca)*t,cb:a.cb+(b.cb-a.cb)*t,ra:a.ra+(b.ra-a.ra)*t,rb:a.rb+(b.rb-a.rb)*t},da=local[1]-profile.ca,db=local[2]-profile.cb,radius=Math.hypot(da/profile.ra,db/profile.rb),required=1+clearance/Math.max(.018,Math.min(profile.ra,profile.rb));if(radius>=required||radius<.05)continue;const factor=Math.min(1.65,required/radius),nextLocal=[local[0],profile.ca+da*factor,profile.cb+db*factor],next=origin.slice();for(let frameAxis=0;frameAxis<3;frameAxis++)for(let worldAxis=0;worldAxis<3;worldAxis++)next[worldAxis]+=axes[frameAxis][worldAxis]*nextLocal[frameAxis];for(let worldAxis=0;worldAxis<3;worldAxis++){largest=Math.max(largest,Math.abs(next[worldAxis]-mesh.positions[at+worldAxis]));mesh.positions[at+worldAxis]=next[worldAxis];}adjusted++;}
     }
     if(mesh.fitStats)mesh.fitStats.limbEnvelopeAdjusted=(mesh.fitStats.limbEnvelopeAdjusted||0)+adjusted;return largest;
+  }
+  function registerAuthoredLimbCrossSections(mesh,partIds,clearance=.012){
+    // Each longitudinal sleeve ring receives one uniform radial scale.  This
+    // keeps front/back panels and UV seam duplicates together; moving vertices
+    // independently along body normals opens the underside of a sleeve.
+    let largest=0,adjusted=0;const binCount=20;
+    for(const partId of partIds){
+      const part=partById[partId],frame=anatomicalPartFrame(partId);if(!part?.positions||!frame)continue;
+      const side=partId.startsWith('left_')?'left':'right',sign=side==='left'?-1:1,axes=frame.current.axes,origin=frame.current.origin,
+        toLocal=point=>{const delta=sub(point,origin);return axes.map(axis=>dot(delta,axis));},
+        fromLocal=local=>{const point=origin.slice();for(let axis=0;axis<3;axis++)for(let world=0;world<3;world++)point[world]+=axes[axis][world]*local[axis];return point;},
+        body=[];
+      for(let at=0;at<part.positions.length;at+=3)body.push(toLocal([part.positions[at],part.positions[at+1],part.positions[at+2]]));
+      const indices=[],source=[];
+      for(let at=0;at<mesh.positions.length;at+=3){
+        if((mesh.restPositions[at]<0?-1:1)!==sign)continue;
+        const anchor=[mesh.bindNeutralAnchors?.[at]??mesh.restPositions[at],mesh.bindNeutralAnchors?.[at+1]??mesh.restPositions[at+1],mesh.bindNeutralAnchors?.[at+2]??mesh.restPositions[at+2]],group=rigGroupAt(...anchor);
+        if(group!==partId&&!(partId.endsWith('_forearm')&&group===`${side}_hand`))continue;
+        indices.push(at);source.push(toLocal([mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]]));
+      }
+      if(indices.length<8)continue;
+      const limits=points=>{const values=points.map(point=>point[0]);return {min:Math.min(...values),max:Math.max(...values),span:Math.max(.001,Math.max(...values)-Math.min(...values))};},bodyLimits=limits(body),sourceLimits=limits(source),
+        makeBins=(points,range)=>{const bins=Array.from({length:binCount},()=>[]);for(const point of points)bins[clamp(Math.round((point[0]-range.min)/range.span*(binCount-1)),0,binCount-1)].push(point);return bins;},
+        profile=values=>{if(values.length<3)return null;const a=values.map(point=>point[1]),b=values.map(point=>point[2]),minA=Math.min(...a),maxA=Math.max(...a),minB=Math.min(...b),maxB=Math.max(...b);return {ca:(minA+maxA)*.5,cb:(minB+maxB)*.5,ra:Math.max(.008,(maxA-minA)*.5),rb:Math.max(.008,(maxB-minB)*.5)};},
+        bodyProfiles=makeBins(body,bodyLimits).map(profile),sourceProfiles=makeBins(source,sourceLimits).map(profile),
+        nearest=(profiles,index)=>{for(let radius=0;radius<binCount;radius++)for(const candidate of [index-radius,index+radius])if(candidate>=0&&candidate<binCount&&profiles[candidate])return profiles[candidate];return null;},
+        sample=(profiles,position)=>{const low=Math.floor(position),high=Math.ceil(position),a=nearest(profiles,low),b=nearest(profiles,high);if(!a||!b)return a||b;const t=position-low;return {ca:a.ca+(b.ca-a.ca)*t,cb:a.cb+(b.cb-a.cb)*t,ra:a.ra+(b.ra-a.ra)*t,rb:a.rb+(b.rb-a.rb)*t};};
+      for(let index=0;index<indices.length;index++){
+        const at=indices[index],local=source[index],sourcePhase=clamp((local[0]-sourceLimits.min)/sourceLimits.span,0,1),sourcePosition=sourcePhase*(binCount-1),bodyPhase=clamp((local[0]-bodyLimits.min)/bodyLimits.span,0,1),bodyPosition=bodyPhase*(binCount-1),bodyProfile=sample(bodyProfiles,bodyPosition),sourceProfile=sample(sourceProfiles,sourcePosition);if(!bodyProfile||!sourceProfile)continue;
+        // The proxy fit already puts both surfaces in the same anatomical
+        // frame, so the body section must be sampled at the garment vertex's
+        // actual longitudinal coordinate.  Mapping both by their independent
+        // extents shifts the wrist opening toward the elbow and leaves the
+        // underside of the forearm inside the body.
+        const uniform=clamp(Math.max(1,(bodyProfile.ra+clearance)/sourceProfile.ra,(bodyProfile.rb+clearance)/sourceProfile.rb),1,1.32),next=fromLocal([local[0],sourceProfile.ca+clamp(bodyProfile.ca-sourceProfile.ca,-.09,.09)*.70+(local[1]-sourceProfile.ca)*uniform,sourceProfile.cb+clamp(bodyProfile.cb-sourceProfile.cb,-.09,.09)*.70+(local[2]-sourceProfile.cb)*uniform]);
+        for(let world=0;world<3;world++){largest=Math.max(largest,Math.abs(next[world]-mesh.positions[at+world]));mesh.positions[at+world]=next[world];}adjusted++;
+      }
+    }
+    if(mesh.fitStats)mesh.fitStats.limbCrossSectionVertices=(mesh.fitStats.limbCrossSectionVertices||0)+adjusted;return largest;
+  }
+  function registerAuthoredSleeveCuffs(mesh,clearance=.008){
+    // Imported garment proxies often split the open cuff at UV/material seams.
+    // Register that authored boundary to the live wrist plane, then blend the
+    // correction through the final section of the supplied sleeve topology.
+    // No triangles are added and no body-coloured backing is rendered.
+    if(!mesh.boundaryVertices){const edges=new Map(),add=(a,b)=>{const low=Math.min(a,b),high=Math.max(a,b),key=`${low}:${high}`,entry=edges.get(key);if(entry)entry.count++;else edges.set(key,{a:low,b:high,count:1});};for(let at=0;at<mesh.indices.length;at+=3){const a=mesh.indices[at],b=mesh.indices[at+1],c=mesh.indices[at+2];add(a,b);add(b,c);add(c,a);}const boundary=new Uint8Array(mesh.positions.length/3);for(const edge of edges.values())if(edge.count===1){boundary[edge.a]=1;boundary[edge.b]=1;}mesh.boundaryVertices=boundary;}
+    let largest=0,adjusted=0;
+    for(const side of ['left','right']){const sign=side==='left'?-1:1,landmark=wristLandmark(side);if(!landmark)continue;const boundary=[];let maxAx=0;for(let vertex=0;vertex<mesh.boundaryVertices.length;vertex++){if(!mesh.boundaryVertices[vertex])continue;const at=vertex*3;if((mesh.restPositions[at]<0?-1:1)!==sign)continue;const ax=Math.abs(mesh.restPositions[at]);if(ax<1.24)continue;maxAx=Math.max(maxAx,ax);boundary.push(vertex);}if(boundary.length<6||maxAx<1.34)continue;const cuff=boundary.filter(vertex=>Math.abs(mesh.restPositions[vertex*3])>=maxAx-.10);if(cuff.length<6)continue;let outward=sub([0,0,1],scale(landmark.axis,dot([0,0,1],landmark.axis)));if(Math.hypot(...outward)<.1)outward=sub([0,1,0],scale(landmark.axis,dot([0,1,0],landmark.axis)));outward=normal(outward);const tangent=normal(cross(landmark.axis,outward)),coordinates=point=>{const delta=sub(point,landmark.center);return [dot(delta,landmark.axis),dot(delta,outward),dot(delta,tangent)];},source=cuff.map(vertex=>{const at=vertex*3;return coordinates([mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]]);}),target=landmark.points.map(coordinates).filter(point=>Math.abs(point[0])<.075);if(target.length<8)continue;const sourceLong=median(source.map(point=>point[0])),sourceA=median(source.map(point=>point[1])),sourceB=median(source.map(point=>point[2])),targetA=median(target.map(point=>point[1])),targetB=median(target.map(point=>point[2])),sourceRadiusA=Math.max(.006,percentile(source.map(point=>Math.abs(point[1]-sourceA)),.92)),sourceRadiusB=Math.max(.006,percentile(source.map(point=>Math.abs(point[2]-sourceB)),.92)),targetRadiusA=Math.max(.012,percentile(target.map(point=>Math.abs(point[1]-targetA)),.92)+clearance),targetRadiusB=Math.max(.012,percentile(target.map(point=>Math.abs(point[2]-targetB)),.92)+clearance),scaleA=clamp(targetRadiusA/sourceRadiusA,.18,1.45),scaleB=clamp(targetRadiusB/sourceRadiusB,.18,1.45),start=maxAx-.42,end=maxAx-.05;
+      for(let at=0;at<mesh.positions.length;at+=3){if((mesh.restPositions[at]<0?-1:1)!==sign)continue;const ax=Math.abs(mesh.restPositions[at]);if(ax<start)continue;const weight=step01(start,end,ax);if(weight<=0)continue;const point=[mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]],local=coordinates(point),nextLocal=[local[0]-sourceLong*weight,local[1]+(targetA+(local[1]-sourceA)*scaleA-local[1])*weight,local[2]+(targetB+(local[2]-sourceB)*scaleB-local[2])*weight],next=landmark.center.slice();for(let axis=0;axis<3;axis++){next[axis]+=landmark.axis[axis]*nextLocal[0]+outward[axis]*nextLocal[1]+tangent[axis]*nextLocal[2];largest=Math.max(largest,Math.abs(next[axis]-mesh.positions[at+axis]));mesh.positions[at+axis]=next[axis];}adjusted++;}
+    }
+    if(mesh.fitStats)mesh.fitStats.cuffRegisteredVertices=(mesh.fitStats.cuffRegisteredVertices||0)+adjusted;return largest;
   }
   function expandCloseFittingLayer(mesh,partIds,amount=.04){
     const frames=partIds.map(id=>({id,side:id.startsWith('left_')?-1:id.startsWith('right_')?1:0,frame:anatomicalPartFrame(id)})).filter(item=>item.frame);let largest=0,adjusted=0;
@@ -897,9 +1100,61 @@
     const anchor=[mesh.bindNeutralAnchors?.[at]??mesh.restPositions[at],mesh.bindNeutralAnchors?.[at+1]??mesh.restPositions[at+1],mesh.bindNeutralAnchors?.[at+2]??mesh.restPositions[at+2]],ax=Math.abs(anchor[0]),y=anchor[1];
     if(regions.includes('arms')&&ax>.50&&ax<2.15&&y>.34&&y<2.48)return true;
     if(regions.includes('torso')&&ax<.86&&y>.18&&y<2.38)return true;
+    const group=rigGroupAt(...anchor);
+    if(regions.includes('legs')&&/(?:_thigh|_calf|_foot)$/.test(group))return true;
+    if(regions.includes('pelvis')&&group==='pelvis')return true;
     return false;
   }
-  function resolveGarmentSurfacePenetration(mesh,regions=['arms','torso']){
+  let garmentSurfaceSpatial=null;
+  const garmentSurfaceCell=.13;
+  function ensureGarmentSurfaceSpatial(){
+    if(!importedRig?.surfaceTriangles||!importedRig?.worldPoint)return null;
+    if(garmentSurfaceSpatial?.rig===importedRig&&garmentSurfaceSpatial.revision===appearanceFitRevision)return garmentSurfaceSpatial;
+    const triangles=importedRig.surfaceTriangles,positions=new Float32Array(importedRig.surfaceVertexCount*3),neutral=new Float32Array(importedRig.surfaceVertexCount*3),cells=new Map(),normals=new Float32Array(triangles.length),regions=new Array(triangles.length/3),regionCenters=new Map(),vertexCells=new Map(),vertexNormals=new Float32Array(importedRig.surfaceVertexCount*3),vertexRegions=new Array(importedRig.surfaceVertexCount),vertexTriangles=Array.from({length:importedRig.surfaceVertexCount},()=>[]),key=(x,y,z)=>`${x},${y},${z}`;
+    for(let vertex=0;vertex<importedRig.surfaceVertexCount;vertex++){const point=importedRig.worldPoint(vertex),neutralPoint=importedRig.neutralPoint(vertex),at=vertex*3;positions.set(point,at);neutral.set(neutralPoint,at);vertexRegions[vertex]=rigGroupAt(...neutralPoint);const id=key(Math.floor(point[0]/garmentSurfaceCell),Math.floor(point[1]/garmentSurfaceCell),Math.floor(point[2]/garmentSurfaceCell));if(!vertexCells.has(id))vertexCells.set(id,[]);vertexCells.get(id).push(vertex);}
+    for(const [id,part] of Object.entries(partById))if(part?.positions?.length)regionCenters.set(id,positionBounds(part.positions).center);
+    for(let at=0;at<triangles.length;at+=3){const ids=[triangles[at],triangles[at+1],triangles[at+2]],points=ids.map(vertex=>[positions[vertex*3],positions[vertex*3+1],positions[vertex*3+2]]),anchor=points[0].map((value,axis)=>(value+points[1][axis]+points[2][axis])/3),neutralAnchor=ids.map(vertex=>[neutral[vertex*3],neutral[vertex*3+1],neutral[vertex*3+2]]).reduce((sum,point)=>sum.map((value,axis)=>value+point[axis]/3),[0,0,0]),region=rigGroupAt(...neutralAnchor),center=regionCenters.get(region),outward=center?sub(anchor,center):[anchor[0],0,anchor[2]];let frame=attachmentFrame(points);if(dot(frame.n,outward)<0)frame={...frame,y:scale(frame.y,-1),n:scale(frame.n,-1)};normals.set(frame.n,at);regions[at/3]=region;for(const vertex of ids){vertexTriangles[vertex].push(at);for(let axis=0;axis<3;axis++)vertexNormals[vertex*3+axis]+=frame.n[axis];}const low=[0,1,2].map(axis=>Math.floor(Math.min(points[0][axis],points[1][axis],points[2][axis])/garmentSurfaceCell)),high=[0,1,2].map(axis=>Math.floor(Math.max(points[0][axis],points[1][axis],points[2][axis])/garmentSurfaceCell));for(let x=low[0];x<=high[0];x++)for(let y=low[1];y<=high[1];y++)for(let z=low[2];z<=high[2];z++){const id=key(x,y,z);if(!cells.has(id))cells.set(id,[]);cells.get(id).push(at);}}
+    for(let vertex=0;vertex<importedRig.surfaceVertexCount;vertex++){const at=vertex*3,n=normal([vertexNormals[at],vertexNormals[at+1],vertexNormals[at+2]]);vertexNormals.set(n,at);}
+    return garmentSurfaceSpatial={rig:importedRig,revision:appearanceFitRevision,triangles,positions,normals,regions,cells,vertexCells,vertexNormals,vertexRegions,vertexTriangles};
+  }
+  function garmentSurfaceAllowedRegions(region){
+    if(region==='torso')return new Set(['torso','neck','left_upper_arm','right_upper_arm']);
+    if(region==='pelvis')return new Set(['pelvis','torso','left_thigh','right_thigh']);
+    const [side,...parts]=region?.split('_')||[],section=parts.join('_');
+    const adjacent={
+      upper_arm:['forearm'],forearm:['upper_arm','hand'],hand:['forearm'],
+      thigh:['calf','pelvis'],calf:['thigh','foot'],foot:['calf']
+    };
+    return new Set([region,...(adjacent[section]||[]).map(part=>part==='pelvis'?part:side+'_'+part)]);
+  }
+  function nearestCurrentGarmentVertexSurface(point,sourceRegion){
+    const spatial=ensureGarmentSurfaceSpatial();if(!spatial)return null;const base=point.map(value=>Math.floor(value/garmentSurfaceCell)),allowed=garmentSurfaceAllowedRegions(sourceRegion);let best=-1,bestSquared=Infinity;
+    search:for(let radius=0;radius<=3;radius++){for(let x=-radius;x<=radius;x++)for(let y=-radius;y<=radius;y++)for(let z=-radius;z<=radius;z++){if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))!==radius)continue;for(const vertex of spatial.vertexCells.get(`${base[0]+x},${base[1]+y},${base[2]+z}`)||[]){if(sourceRegion&&!allowed.has(spatial.vertexRegions[vertex]))continue;const at=vertex*3,dx=point[0]-spatial.positions[at],dy=point[1]-spatial.positions[at+1],dz=point[2]-spatial.positions[at+2],squared=dx*dx+dy*dy+dz*dz;if(squared<bestSquared){bestSquared=squared;best=vertex;}}}if(best>=0&&radius*garmentSurfaceCell>Math.sqrt(bestSquared)+garmentSurfaceCell*.2)break search;}
+    if(best<0)return null;const at=best*3;return {anchor:[spatial.positions[at],spatial.positions[at+1],spatial.positions[at+2]],normal:[spatial.vertexNormals[at],spatial.vertexNormals[at+1],spatial.vertexNormals[at+2]],distance:Math.sqrt(bestSquared)};
+  }
+  function nearestCurrentGarmentLocalSurface(point,sourceRegion,preferredNormal=null){
+    // Use the vertex grid only as a broad phase. The distance and normal must
+    // come from an actual body triangle: a nearest-vertex normal is not the
+    // signed distance field of a curved breast, shoulder, neck or forearm and
+    // was the source of the remaining view-dependent intersections.
+    const spatial=ensureGarmentSurfaceSpatial();if(!spatial)return null;const base=point.map(value=>Math.floor(value/garmentSurfaceCell)),allowed=garmentSurfaceAllowedRegions(sourceRegion),candidates=[],seenVertices=new Set(),facing=preferredNormal&&Math.hypot(...preferredNormal)>.2?normal(preferredNormal):null;
+    search:for(let radius=0;radius<=4;radius++){
+      for(let x=-radius;x<=radius;x++)for(let y=-radius;y<=radius;y++)for(let z=-radius;z<=radius;z++){
+        if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))!==radius)continue;
+        for(const vertex of spatial.vertexCells.get(`${base[0]+x},${base[1]+y},${base[2]+z}`)||[]){if(seenVertices.has(vertex)||sourceRegion&&!allowed.has(spatial.vertexRegions[vertex]))continue;seenVertices.add(vertex);const at=vertex*3,dx=point[0]-spatial.positions[at],dy=point[1]-spatial.positions[at+1],dz=point[2]-spatial.positions[at+2];candidates.push({vertex,squared:dx*dx+dy*dy+dz*dz});}
+      }
+      if(candidates.length>=16){candidates.sort((a,b)=>a.squared-b.squared);const boundary=(radius+1)*garmentSurfaceCell;if(boundary*boundary>candidates[Math.min(15,candidates.length-1)].squared)break search;}
+    }
+    if(!candidates.length)return null;candidates.sort((a,b)=>a.squared-b.squared);const triangleOffsets=new Set();for(const candidate of candidates.slice(0,16))for(const at of spatial.vertexTriangles[candidate.vertex])if(!sourceRegion||allowed.has(spatial.regions[at/3]))triangleOffsets.add(at);
+    let best=null,bestDistance=Infinity,fallback=null,fallbackDistance=Infinity;for(const at of triangleOffsets){const triangleNormal=[spatial.normals[at],spatial.normals[at+1],spatial.normals[at+2]],ids=[spatial.triangles[at],spatial.triangles[at+1],spatial.triangles[at+2]],points=ids.map(vertex=>[spatial.positions[vertex*3],spatial.positions[vertex*3+1],spatial.positions[vertex*3+2]]),candidate=closestTrianglePoint(point,...points),distance=Math.hypot(...sub(point,candidate.point)),record={anchor:candidate.point,normal:triangleNormal,distance};if(distance<fallbackDistance){fallbackDistance=distance;fallback=record;}if(facing&&dot(triangleNormal,facing)<.12)continue;if(distance<bestDistance){bestDistance=distance;best=record;}}
+    return best||fallback;
+  }
+  function nearestCurrentGarmentSurface(point,sourceRegion){
+    const spatial=ensureGarmentSurfaceSpatial();if(!spatial)return null;const base=point.map(value=>Math.floor(value/garmentSurfaceCell)),allowed=garmentSurfaceAllowedRegions(sourceRegion),visited=new Set();let best=null,bestDistance=Infinity;
+    search:for(let radius=0;radius<=4;radius++){for(let x=-radius;x<=radius;x++)for(let y=-radius;y<=radius;y++)for(let z=-radius;z<=radius;z++){if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))!==radius)continue;for(const at of spatial.cells.get(`${base[0]+x},${base[1]+y},${base[2]+z}`)||[]){if(visited.has(at)||sourceRegion&&!allowed.has(spatial.regions[at/3]))continue;visited.add(at);const ids=[spatial.triangles[at],spatial.triangles[at+1],spatial.triangles[at+2]],points=ids.map(vertex=>[spatial.positions[vertex*3],spatial.positions[vertex*3+1],spatial.positions[vertex*3+2]]),candidate=closestTrianglePoint(point,...points),distance=Math.hypot(...sub(point,candidate.point));if(distance<bestDistance){bestDistance=distance;best={anchor:candidate.point,normal:[spatial.normals[at],spatial.normals[at+1],spatial.normals[at+2]],distance};}}if(best&&radius*garmentSurfaceCell>bestDistance+garmentSurfaceCell)break search;}}
+    return best;
+  }
+  function resolveGarmentSurfacePenetration(mesh,regions=['arms','torso'],options={}){
     // The MakeHuman proxy remains the deformation source of truth.  This pass
     // solves only the residual collision against the *current* anatomical
     // surface.  It replaces the old elliptical arm shell, which could not
@@ -907,79 +1162,259 @@
     // left alternating sleeve panels inside the body.
     if(!prepareSurfaceBindings(mesh))return 0;
     if(!mesh.vertexNeighbours)regularizeProxyDeformation(mesh,0,0);
-    const count=mesh.positions.length/3,eligible=new Uint8Array(count),raw=new Float32Array(count),frames=new Array(count),category=mesh.catalog?.category,name=`${mesh.id} ${mesh.catalog?.name||''}`,underArm=category==='Underlayers'&&/armsleeve/i.test(name),clearance=underArm?.010:category==='Underlayers'?.009:category==='Dresses'?.017:.015,maxCorrection=underArm?.14:.24;
+    const count=mesh.positions.length/3,eligible=new Uint8Array(count),raw=new Float32Array(count),frames=new Array(count),category=mesh.catalog?.category,name=`${mesh.id} ${mesh.catalog?.name||''}`,underArm=category==='Underlayers'&&/armsleeve/i.test(name),torsoOnly=regions.length===1&&regions[0]==='torso'&&['Tops','Dresses'].includes(category),defaultClearance=underArm?.028:category==='Underlayers'?.009:category==='Bottoms'?.020:category==='Dresses'?.019:.017,clearance=Number.isFinite(options.clearance)?options.clearance:defaultClearance,defaultMaximum=torsoOnly?.42:underArm?.18:.24,maxCorrection=Number.isFinite(options.maxCorrection)?options.maxCorrection:defaultMaximum,smoothingPasses=Number.isFinite(options.smoothingPasses)?options.smoothingPasses:3;
+    // Treat coincident UV/material copies as one topological vertex while the
+    // displacement field is smoothed.  Without this adjacency a sleeve can
+    // separate at a supplied panel seam even though every source triangle is
+    // still present.
+    if(!mesh.seamGroups)weldCoincidentAssetSeams(mesh);
+    if(!mesh.seamPeerLists){mesh.seamPeerLists=Array.from({length:count},()=>[]);for(const group of mesh.seamGroups||[])for(const at of group){const vertex=at/3;for(const otherAt of group)if(otherAt!==at)mesh.seamPeerLists[vertex].push(otherAt/3);}}
     let minimumBefore=Infinity,penetratingBefore=0;
     for(let vertex=0;vertex<count;vertex++){
-      const at=vertex*3;if(!garmentCollisionRegion(mesh,at,regions))continue;const anchor=currentSurfaceAnchor(mesh,at),points=[0,1,2].map(corner=>importedRig.worldPoint(mesh.bindSurfaceIndices[at+corner])),frame=outwardAttachmentFrame(points,anchor),position=[mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]],distance=dot(sub(position,anchor),frame.n);eligible[vertex]=1;frames[vertex]={anchor,normal:frame.n,distance};minimumBefore=Math.min(minimumBefore,distance);if(distance<clearance){raw[vertex]=clamp(clearance-distance,0,maxCorrection);penetratingBefore++;}
+      const at=vertex*3;if(!garmentCollisionRegion(mesh,at,regions))continue;const position=[mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]],neutralAnchor=[mesh.bindNeutralAnchors?.[at]??mesh.restPositions[at],mesh.bindNeutralAnchors?.[at+1]??mesh.restPositions[at+1],mesh.bindNeutralAnchors?.[at+2]??mesh.restPositions[at+2]],sourceRegion=rigGroupAt(...neutralAnchor),projection=nearestCurrentGarmentSurface(position,sourceRegion);if(!projection)continue;const distance=dot(sub(position,projection.anchor),projection.normal);eligible[vertex]=1;frames[vertex]={anchor:projection.anchor,normal:projection.normal,distance,sourceRegion};minimumBefore=Math.min(minimumBefore,distance);if(distance<clearance){raw[vertex]=clamp(clearance-distance,0,maxCorrection);penetratingBefore++;}
     }
     // A collision correction must remain continuous across UV/material seam
     // duplicates and adjacent triangles. Smooth the scalar displacement over
     // the authored topology, but never cross from one arm to the other or from
     // a sleeve into the torso.
     let field=raw;
-    for(let pass=0;pass<3;pass++){
-      const next=field.slice();for(let vertex=0;vertex<count;vertex++){if(!eligible[vertex])continue;const at=vertex*3,side=Math.sign(mesh.bindNeutralAnchors?.[at]??mesh.restPositions[at]),neighbours=mesh.vertexNeighbours[vertex].filter(other=>eligible[other]&&Math.sign(mesh.bindNeutralAnchors?.[other*3]??mesh.restPositions[other*3])===side);if(!neighbours.length)continue;let average=field[vertex];for(const other of neighbours)average+=field[other];average/=neighbours.length+1;next[vertex]=Math.max(raw[vertex],field[vertex]+(average-field[vertex])*.48);}field=next;
+    for(let pass=0;pass<smoothingPasses;pass++){
+      const next=field.slice();for(let vertex=0;vertex<count;vertex++){if(!eligible[vertex])continue;const at=vertex*3,side=Math.sign(mesh.bindNeutralAnchors?.[at]??mesh.restPositions[at]),neighbours=[...mesh.vertexNeighbours[vertex],...(mesh.seamPeerLists[vertex]||[])].filter(other=>eligible[other]&&Math.sign(mesh.bindNeutralAnchors?.[other*3]??mesh.restPositions[other*3])===side);if(!neighbours.length)continue;let average=field[vertex];for(const other of neighbours)average+=field[other];average/=neighbours.length+1;next[vertex]=Math.max(raw[vertex],field[vertex]+(average-field[vertex])*.48);}field=next;
     }
     let largest=0,adjusted=0,minimumAfter=Infinity;
     for(let vertex=0;vertex<count;vertex++){if(!eligible[vertex])continue;const correction=clamp(field[vertex],0,maxCorrection),frame=frames[vertex];minimumAfter=Math.min(minimumAfter,frame.distance+correction);if(!correction)continue;const at=vertex*3;for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=frame.normal[axis]*correction;largest=Math.max(largest,correction);adjusted++;}
-    if(mesh.fitStats){mesh.fitStats.surfaceCollision={regions:[...regions],eligible:eligible.reduce((sum,value)=>sum+value,0),penetratingBefore,adjusted,minBefore:Number.isFinite(minimumBefore)?minimumBefore:null,minAfter:Number.isFinite(minimumAfter)?minimumAfter:null,clearance};mesh.fitStats.maxClearanceCorrection=Math.max(mesh.fitStats.maxClearanceCorrection||0,largest);}
+    if(mesh.fitStats){const record={regions:[...regions],eligible:eligible.reduce((sum,value)=>sum+value,0),penetratingBefore,adjusted,minBefore:Number.isFinite(minimumBefore)?minimumBefore:null,minAfter:Number.isFinite(minimumAfter)?minimumAfter:null,clearance};mesh.fitStats.surfaceCollision=record;mesh.fitStats.surfaceCollisions=[...(mesh.fitStats.surfaceCollisions||[]),record];mesh.fitStats.maxClearanceCorrection=Math.max(mesh.fitStats.maxClearanceCorrection||0,largest);}
     return largest;
   }
-  function physicalSleeveTemplate(mesh){
-    const item=mesh.catalog,name=`${item?.id||''} ${item?.name||''}`,armLayer=item?.category==='Underlayers'&&/armsleeve/i.test(name),garment=['Tops','Dresses'].includes(item?.category),includeArms=armLayer||garment&&!/sleeveless|tank|halter|bandeau|apron|strapless/i.test(name);
-    if((!armLayer&&!garment)||appearanceUsesTextureTransparency(mesh))return null;
-    if(!prepareSurfaceBindings(mesh))return null;
-    const model=bodySettings.modelType,key=`${model}:${importedRig?.vertexCount||0}`;if(mesh.physicalSleeveTemplate?.key===key)return mesh.physicalSleeveTemplate;
-    // Build coverage from the garment's actual surface attachments.  This is
-    // deliberately independent of delete_verts: community assets frequently
-    // omit or mis-index that metadata, while every fitted garment vertex has
-    // a body triangle attachment.  The resulting backing is real geometry and
-    // follows the posed/morphed anatomical mesh; it is not a screen-space mask.
-    const coveredSurface=new Uint8Array(importedRig.surfaceVertexCount);for(let at=0;at<mesh.bindSurfaceIndices.length;at++){const vertex=mesh.bindSurfaceIndices[at];if(vertex<coveredSurface.length)coveredSurface[vertex]=1;}
-    const entries=[],ranges=[],cell=.16,triangleGrid=new Map(),triangleData=[],cellKey=(x,y,z)=>`${x},${y},${z}`;
-    const closestTriangleWeights=(point,a,b,c)=>{const ab=sub(b,a),ac=sub(c,a),ap=sub(point,a),d1=dot(ab,ap),d2=dot(ac,ap);if(d1<=0&&d2<=0)return [1,0,0];const bp=sub(point,b),d3=dot(ab,bp),d4=dot(ac,bp);if(d3>=0&&d4<=d3)return [0,1,0];const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0){const v=d1/(d1-d3);return [1-v,v,0];}const cp=sub(point,c),d5=dot(ab,cp),d6=dot(ac,cp);if(d6>=0&&d5<=d6)return [0,0,1];const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0){const w=d2/(d2-d6);return [1-w,0,w];}const va=d3*d6-d5*d4;if(va<=0&&(d4-d3)>=0&&(d5-d6)>=0){const w=(d4-d3)/((d4-d3)+(d5-d6));return [0,1-w,w];}const denominator=1/(va+vb+vc||1),v=vb*denominator,w=vc*denominator;return [1-v-w,v,w];};
-    for(let at=0;at<mesh.indices.length;at+=3){const ids=[mesh.indices[at],mesh.indices[at+1],mesh.indices[at+2]],points=ids.map(vertex=>{const offset=vertex*3;return [mesh.bindNeutralAnchors[offset],mesh.bindNeutralAnchors[offset+1],mesh.bindNeutralAnchors[offset+2]];}),uvs=ids.map(vertex=>[mesh.uvs[vertex*2]||0,mesh.uvs[vertex*2+1]||0]),centroid=[0,1,2].map(axis=>(points[0][axis]+points[1][axis]+points[2][axis])/3),triangle={points,uvs,centroid},index=triangleData.push(triangle)-1,key=cellKey(...centroid.map(value=>Math.floor(value/cell)));if(!triangleGrid.has(key))triangleGrid.set(key,[]);triangleGrid.get(key).push(index);}
-    const projectedUV=point=>{const base=point.map(value=>Math.floor(value/cell));let best=null,bestDistance=Infinity;for(let radius=0;radius<=4&&(best===null||radius*cell<Math.sqrt(bestDistance));radius++){const candidates=new Set();for(let x=-radius;x<=radius;x++)for(let y=-radius;y<=radius;y++)for(let z=-radius;z<=radius;z++){if(Math.max(Math.abs(x),Math.abs(y),Math.abs(z))!==radius)continue;for(const index of triangleGrid.get(cellKey(base[0]+x,base[1]+y,base[2]+z))||[])candidates.add(index);}for(const index of candidates){const triangle=triangleData[index],weights=closestTriangleWeights(point,...triangle.points),closest=[0,1,2].map(axis=>weights[0]*triangle.points[0][axis]+weights[1]*triangle.points[1][axis]+weights[2]*triangle.points[2][axis]),distance=dot(sub(point,closest),sub(point,closest));if(distance<bestDistance){bestDistance=distance;best=[weights[0]*triangle.uvs[0][0]+weights[1]*triangle.uvs[1][0]+weights[2]*triangle.uvs[2][0],weights[0]*triangle.uvs[0][1]+weights[1]*triangle.uvs[1][1]+weights[2]*triangle.uvs[2][1]];}}}return best||[0,0];};
-    const entryFromMask=(partId,mask)=>{const part=partById[partId];if(!part?.restPositions||!part?.positions)return;const triangles=part.appearanceBaseIndices||part.indices,used=new Set(),selected=[];for(let at=0;at<triangles.length;at+=3){const ids=[triangles[at],triangles[at+1],triangles[at+2]];if(!ids.every(vertex=>mask[vertex]))continue;selected.push(...ids);ids.forEach(vertex=>used.add(vertex));}if(!selected.length)return;const vertices=[...used],map=new Map(vertices.map((vertex,index)=>[vertex,index])),uvs=[];for(const vertex of vertices){const at=vertex*3;uvs.push(...projectedUV([part.restPositions[at],part.restPositions[at+1],part.restPositions[at+2]]));}entries.push({partId,vertices,uvs:new Float32Array(uvs),indices:new Uint32Array(selected.map(vertex=>map.get(vertex)))});};
-    const attachedMask=part=>{const mask=new Uint8Array(part.restPositions.length/3);for(let vertex=0;vertex<mask.length;vertex++){const source=part.sourceIndices?.[vertex];if(source!==undefined&&source<coveredSurface.length&&coveredSurface[source])mask[vertex]=1;}return mask;};
-    if(includeArms)for(const side of ['left','right'])for(const segment of ['upper_arm','forearm']){
-      const partId=`${side}_${segment}`,part=partById[partId];if(!part)continue;const attached=attachedMask(part),positions=[];for(let vertex=0;vertex<attached.length;vertex++)if(attached[vertex])positions.push(Math.abs(part.restPositions[vertex*3]));if(positions.length<10)continue;const low=percentile([...positions],.015)-(armLayer?.065:.025),high=percentile([...positions],.985)+(armLayer?.035:.022);if(high-low<.10)continue;const mask=new Uint8Array(attached.length);for(let vertex=0;vertex<mask.length;vertex++){const along=Math.abs(part.restPositions[vertex*3]);if(along>=low&&along<=high)mask[vertex]=1;}ranges.push([low,high]);entryFromMask(partId,mask);
-    }
-    if(garment)for(const partId of ['torso','pelvis']){
-      const part=partById[partId];if(!part)continue;let mask=attachedMask(part);const triangles=part.appearanceBaseIndices||part.indices,neighbours=Array.from({length:mask.length},()=>new Set());for(let at=0;at<triangles.length;at+=3){const ids=[triangles[at],triangles[at+1],triangles[at+2]];for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){neighbours[ids[i]].add(ids[j]);neighbours[ids[j]].add(ids[i]);}}
-      if(partId==='torso'){
-        const attachedY=[];for(let vertex=0;vertex<mask.length;vertex++)if(mask[vertex])attachedY.push(part.restPositions[vertex*3+1]);const chestMorph=bodySettings.modelType==='female'?Number(bodySettings.breastSize)||50:Number(bodySettings.pecSize)||50;
-        // Once the chest is enlarged beyond the neutral asset, the new breast
-        // surface can extend beyond every source triangle even though the top
-        // is correctly registered. Fill the opaque garment's authored vertical
-        // span below the neckline with body-following cloth so the morph cannot
-        // poke through at the nipple, side breast or sternum.
-        if(chestMorph>80&&attachedY.length){const low=percentile([...attachedY],.01)+.008,high=Math.min(1.82,percentile([...attachedY],.99)-.008);for(let vertex=0;vertex<mask.length;vertex++){const y=part.restPositions[vertex*3+1];if(y>=low&&y<=high)mask[vertex]=1;}}
-      }
-      // The torso needs a wider physical backing than the arms because a large
-      // breast morph can move the anatomical surface several topology rings
-      // beyond a garment's neutral attachment. Preserve authored necklines at
-      // the clavicle with only two rings there, while closing the deeper chest
-      // and side-body cracks over eight rings.
-      for(let pass=0;pass<8;pass++){const next=mask.slice();for(let vertex=0;vertex<mask.length;vertex++){if(mask[vertex])continue;const y=part.restPositions[vertex*3+1];if(partId==='torso'&&y>=1.82&&pass>=2)continue;let count=0;for(const other of neighbours[vertex])count+=mask[other];if(count>=2)next[vertex]=1;}mask=next;}entryFromMask(partId,mask);
-    }
-    const minAbs=ranges.length?Math.min(...ranges.map(range=>range[0])):null,maxAbs=ranges.length?Math.max(...ranges.map(range=>range[1])):null;
-    return mesh.physicalSleeveTemplate={key,entries,count:entries.reduce((sum,entry)=>sum+entry.indices.length,0),minAbs,maxAbs};
+  function garmentTriangleRegions(mesh){
+    const category=mesh.catalog?.category,name=`${mesh.id} ${mesh.catalog?.name||''}`;
+    if(['Tops','Dresses'].includes(category))return ['torso','arms'];
+    if(['Bottoms','Skirts'].includes(category))return ['pelvis','legs'];
+    if(category==='Underlayers'&&/armsleeve/i.test(name))return ['arms'];
+    if(category==='Underlayers'&&/sock|stocking|pantyhose|leg.warmer/i.test(name))return ['legs'];
+    if(category==='Underlayers')return ['torso','pelvis'];
+    return [];
   }
-  function updatePhysicalSleeveShell(mesh){
-    const template=physicalSleeveTemplate(mesh);if(!template?.count){if(mesh.physicalSleeveShell)mesh.physicalSleeveShell.count=0;return 0;}const positions=[],normals=[],uvs=[],indices=[];let offset=0;const clearance=mesh.catalog?.category==='Underlayers'?.0065:.008;
-    for(const entry of template.entries){const part=partById[entry.partId];if(!part)continue;for(let local=0;local<entry.vertices.length;local++){const vertex=entry.vertices[local],at=vertex*3,n=[part.normals[at]||0,part.normals[at+1]||0,part.normals[at+2]||1];positions.push(part.positions[at]+n[0]*clearance,part.positions[at+1]+n[1]*clearance,part.positions[at+2]+n[2]*clearance);normals.push(...n);uvs.push(entry.uvs[local*2],entry.uvs[local*2+1]);}for(const index of entry.indices)indices.push(index+offset);offset+=entry.vertices.length;}
-    let shell=mesh.physicalSleeveShell;if(!shell)shell=mesh.physicalSleeveShell={pb:gl.createBuffer(),nb:gl.createBuffer(),ub:gl.createBuffer(),ib:gl.createBuffer()};shell.positions=new Float32Array(positions);shell.normals=new Float32Array(normals);shell.uvs=new Float32Array(uvs);shell.indices=offset>65535?new Uint32Array(indices):new Uint16Array(indices);shell.indexType=shell.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;shell.count=shell.indices.length;gl.bindBuffer(gl.ARRAY_BUFFER,shell.pb);gl.bufferData(gl.ARRAY_BUFFER,shell.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,shell.nb);gl.bufferData(gl.ARRAY_BUFFER,shell.normals,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,shell.ub);gl.bufferData(gl.ARRAY_BUFFER,shell.uvs,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,shell.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,shell.indices,gl.STATIC_DRAW);if(mesh.fitStats)mesh.fitStats.physicalGarmentShell={vertices:offset,triangles:shell.count/3,minAbs:template.minAbs,maxAbs:template.maxAbs,clearance};return shell.count/3;
+  function garmentRegionMatches(region,regions){
+    if(regions.includes('arms')&&/(?:left|right)_(?:upper_arm|forearm|hand)/.test(region))return true;
+    if(regions.includes('torso')&&['torso','neck','left_upper_arm','right_upper_arm'].includes(region))return true;
+    if(regions.includes('legs')&&/(?:left|right)_(?:thigh|calf|foot)/.test(region))return true;
+    if(regions.includes('pelvis')&&['pelvis','torso','left_thigh','right_thigh'].includes(region))return true;
+    return false;
+  }
+  function resolveGarmentTrianglePenetration(mesh,regions=garmentTriangleRegions(mesh),options={}){
+    // Vertex-only collision tests are insufficient for a high-resolution body
+    // under a coarser garment: a triangle can form a chord through a curved
+    // breast, shoulder, forearm, waist or thigh even when all three vertices
+    // lie outside the skin.  Constrain edge midpoints and triangle centroids as
+    // well, distributing only the required displacement back to the supplied
+    // garment vertices.  No faces, backing shell or body-coloured geometry are
+    // created.
+    if(!regions.length||!prepareSurfaceBindings(mesh))return 0;
+    if(!mesh.seamGroups)weldCoincidentAssetSeams(mesh);
+    const category=mesh.catalog?.category,clearance=Number.isFinite(options.clearance)?options.clearance:category==='Dresses'?.020:category==='Bottoms'?.020:category==='Skirts'?.020:category==='Tops'?.018:.014,passes=Number.isFinite(options.passes)?options.passes:6,maxStep=Number.isFinite(options.maxStep)?options.maxStep:.045,count=mesh.positions.length/3;
+    let largest=0,totalAdjusted=0,minimumBefore=Infinity,minimumAfter=Infinity;
+    const sampleDistance=(ids,weights)=>{const point=[0,0,0],neutral=[0,0,0];for(let corner=0;corner<ids.length;corner++){const at=ids[corner]*3,weight=weights[corner];for(let axis=0;axis<3;axis++){point[axis]+=mesh.positions[at+axis]*weight;neutral[axis]+=mesh.bindNeutralAnchors[at+axis]*weight;}}const region=rigGroupAt(...neutral);if(!garmentRegionMatches(region,regions))return null;const projection=nearestCurrentGarmentSurface(point,region);if(!projection)return null;return {distance:dot(sub(point,projection.anchor),projection.normal),normal:projection.normal};};
+    for(let pass=0;pass<passes;pass++){
+      const corrections=new Float32Array(mesh.positions.length),weightsByVertex=new Float32Array(count);let penetrating=0,passMinimum=Infinity;
+      for(let at=0;at<mesh.indices.length;at+=3){const ids=[mesh.indices[at],mesh.indices[at+1],mesh.indices[at+2]],samples=[{ids,weights:[1/3,1/3,1/3],influence:[1,1,1]},{ids:[ids[0],ids[1]],weights:[.5,.5],influence:[1,1]},{ids:[ids[1],ids[2]],weights:[.5,.5],influence:[1,1]},{ids:[ids[2],ids[0]],weights:[.5,.5],influence:[1,1]}];for(const sample of samples){const result=sampleDistance(sample.ids,sample.weights);if(!result)continue;passMinimum=Math.min(passMinimum,result.distance);if(result.distance>=clearance)continue;penetrating++;const correction=clamp(clearance-result.distance,0,maxStep);for(let corner=0;corner<sample.ids.length;corner++){const vertex=sample.ids[corner],weight=sample.influence[corner];weightsByVertex[vertex]+=weight;for(let axis=0;axis<3;axis++)corrections[vertex*3+axis]+=result.normal[axis]*correction*weight;}}}
+      if(pass===0)minimumBefore=passMinimum;if(!penetrating)break;
+      for(let vertex=0;vertex<count;vertex++){const weight=weightsByVertex[vertex];if(!weight)continue;const at=vertex*3;for(let axis=0;axis<3;axis++){const correction=corrections[at+axis]/weight;mesh.positions[at+axis]+=correction;largest=Math.max(largest,Math.abs(correction));}totalAdjusted++;}
+      weldCoincidentAssetSeams(mesh);
+    }
+    // Record the actual post-solve triangle-interior clearance, not only the
+    // displaced vertex values.
+    for(let at=0;at<mesh.indices.length;at+=3){const ids=[mesh.indices[at],mesh.indices[at+1],mesh.indices[at+2]],samples=[{ids,weights:[1/3,1/3,1/3]},{ids:[ids[0],ids[1]],weights:[.5,.5]},{ids:[ids[1],ids[2]],weights:[.5,.5]},{ids:[ids[2],ids[0]],weights:[.5,.5]}];for(const sample of samples){const result=sampleDistance(sample.ids,sample.weights);if(result)minimumAfter=Math.min(minimumAfter,result.distance);}}
+    if(mesh.fitStats){mesh.fitStats.triangleCollision={regions:[...regions],clearance,minBefore:Number.isFinite(minimumBefore)?minimumBefore:null,minAfter:Number.isFinite(minimumAfter)?minimumAfter:null,adjustedVertices:totalAdjusted,passes};mesh.fitStats.maxClearanceCorrection=Math.max(mesh.fitStats.maxClearanceCorrection||0,largest);}
+    return largest;
+  }
+  function garmentRenderClearance(category){return category==='Dresses'?.026:category==='Tops'?.028:['Bottoms','Skirts'].includes(category)?.020:.014;}
+  let armClearanceRevision,armClearancePaths;
+  function sleeveOutward(point,side){
+    if(armClearanceRevision!==appearanceFitRevision){
+      armClearanceRevision=appearanceFitRevision;
+      armClearancePaths={};
+    }
+    const path=armClearancePaths[side]??=['upperarm01','lowerarm01','wrist'].map(name=>importedRig.accessoryJoint(side,name));
+    if(path.some(value=>!value))return null;
+    const projectOnSegment=(first,last)=>{
+      const segment=sub(last,first),phase=clamp(dot(sub(point,first),segment)/dot(segment,segment),0,1);
+      return add(first,scale(segment,phase));
+    };
+    const upper=projectOnSegment(path[0],path[1]),lower=projectOnSegment(path[1],path[2]);
+    const axis=Math.hypot(...sub(point,upper))<Math.hypot(...sub(point,lower))?upper:lower;
+    return normal(sub(point,axis));
+  }
+  function sleeveRayClearance(point,region,clearance){
+    const side=region.startsWith('left_')?'left':'right',direction=sleeveOutward(point,side);
+    if(!direction)return null;
+    const spatial=ensureGarmentSurfaceSpatial(),reach=.24,step=garmentSurfaceCell*.55,seen=new Set();
+    if(!spatial)return null;
+    const origin=add(point,scale(direction,-clearance));
+    let nearest=Infinity;
+    for(let distance=0;distance<reach;distance+=step){
+      const cell=add(origin,scale(direction,distance)).map(value=>Math.floor(value/garmentSurfaceCell)).join(',');
+      for(const at of spatial.cells.get(cell)||[]){
+        if(seen.has(at))continue;
+        seen.add(at);
+        const bodyRegion=spatial.regions[at/3];
+        if(!bodyRegion.startsWith(side+'_')||!/(upper_arm|forearm|hand)$/.test(bodyRegion))continue;
+        if(dot(direction,spatial.normals.subarray(at,at+3))<.2)continue;
+        const hit=rayTriangle(origin,direction,spatial.positions,spatial.triangles[at],spatial.triangles[at+1],spatial.triangles[at+2]);
+        if(hit&&hit.dist<reach)nearest=Math.min(nearest,hit.dist);
+      }
+    }
+    if(!Number.isFinite(nearest))return null;
+    return {point:add(point,scale(direction,nearest)),distance:clearance,correction:nearest};
+  }
+  function projectGarmentRenderPoint(point,neutral,garmentNormal,regions,clearance){
+    const region=rigGroupAt(...neutral);if(!garmentRegionMatches(region,regions))return {point:[...point],distance:null,correction:0};
+    const arm=/(?:upper_arm|forearm|hand)$/.test(region);
+    const rayFit=arm&&sleeveRayClearance(point,region,clearance);
+    if(rayFit)return rayFit;
+    const fitted=[...point];let largest=0,distance=null;
+    // A move can expose a different nearby triangle. Recheck that surface,
+    // allowing for roundoff so a point already at clearance does not oscillate.
+    const tolerance=.00001;
+    for(let pass=0;pass<=10;pass++){
+      const projection=nearestCurrentGarmentLocalSurface(fitted,region,garmentNormal);
+      if(!projection)break;
+      distance=dot(sub(fitted,projection.anchor),projection.normal);
+      if(distance>=clearance-tolerance||pass===10)break;
+      const direction=normal(projection.normal);
+      largest=Math.max(largest,clamp(clearance-distance,0,.18));
+      for(let axis=0;axis<3;axis++)fitted[axis]=projection.anchor[axis]+direction[axis]*clearance;
+    }
+    return {point:fitted,distance,correction:largest};
+  }
+  function* rebuildGarmentRenderSurface(mesh,options={}){
+    const regions=options.regions||garmentTriangleRegions(mesh);if(!regions.length||!mesh.bindNeutralAnchors&&!prepareSurfaceBindings(mesh))return null;
+    // The MakeHuman garment may be much coarser than the anatomical body. A
+    // flat source triangle then forms a chord through a curved body surface,
+    // even when all three source vertices have valid clearance. Uniformly
+    // subdivide the garment's own triangles and fit the new samples to
+    // the live surface. UVs and material remain interpolated from the authored
+    // triangle; no backing, replacement panel or body mask is introduced.
+    // Uniform refinement also avoids T-junction cracks between neighbours.
+    const depth=Number.isFinite(options.depth)?options.depth:1,clearance=Number.isFinite(options.clearance)?options.clearance:garmentRenderClearance(mesh.catalog?.category),positions=[],normals=[],uvs=[],neutralPositions=[],indices=[],sourceCache=new Map(),projectionCache=new Map(),canonicalSources=new Map();let minimum=Infinity,maximumCorrection=0,projectedSamples=0;
+    // The asset builder must duplicate an OBJ vertex whenever a UV or material
+    // seam uses a different texture coordinate.  Those copies have different
+    // array indices and may have different shading normals, but geometrically
+    // they are the same vertex.  Build that identity from the immutable rest
+    // position and average the values used by the collision projection.  The
+    // emitted copy keeps its own UV and authored normal.
+    const sourceGeometryKey=id=>{const at=id*3;return `v:${Math.round(mesh.restPositions[at]*1e5)},${Math.round(mesh.restPositions[at+1]*1e5)},${Math.round(mesh.restPositions[at+2]*1e5)}`;};
+    for(let id=0;id<mesh.positions.length/3;id++){if(id%128===0)yield;const at=id*3,key=sourceGeometryKey(id),entry=canonicalSources.get(key)||{point:[0,0,0],neutral:[0,0,0],normal:[0,0,0],count:0};for(let axis=0;axis<3;axis++){entry.point[axis]+=mesh.positions[at+axis];entry.neutral[axis]+=mesh.bindNeutralAnchors[at+axis];entry.normal[axis]+=mesh.normals[at+axis];}entry.count++;canonicalSources.set(key,entry);}
+    for(const entry of canonicalSources.values()){for(let axis=0;axis<3;axis++){entry.point[axis]/=entry.count;entry.neutral[axis]/=entry.count;}entry.normal=normal(entry.normal);}
+    const sourceVertex=id=>{if(sourceCache.has(id))return sourceCache.get(id);const at=id*3,uv=id*2,geometryKey=sourceGeometryKey(id),canonical=canonicalSources.get(geometryKey),vertex={geometryKey,point:[...canonical.point],projectionNormal:[...canonical.normal],normal:normal([mesh.normals[at],mesh.normals[at+1],mesh.normals[at+2]]),neutral:[...canonical.neutral],uv:[mesh.uvs[uv]||0,mesh.uvs[uv+1]||0]};sourceCache.set(id,vertex);return vertex;};
+    // Projection identity follows topology, not floating-point proximity.  A
+    // shared source vertex and every subdivision point on a shared edge now
+    // receive exactly one fitted position even when the OBJ duplicated the
+    // edge for UVs/materials.  This prevents refinement from reopening sleeve,
+    // shoulder and side seams while preserving the authored texture split.
+    const fittedVertex=vertex=>{const cached=projectionCache.get(vertex.geometryKey);if(cached)return {...vertex,point:cached.point};
+      // A trouser panel can legitimately face inward at the inseam or rear of
+      // the knee. Filtering body candidates by the cloth normal then rejects
+      // the correct anatomical surface and leaves that panel inside the leg.
+      // Side-specific neutral regions already prevent a left/right crossover,
+      // so choose the nearest permitted body face for bottoms.
+      const preferred=mesh.catalog?.category==='Bottoms'?null:(vertex.projectionNormal||vertex.normal),fitted=projectGarmentRenderPoint(vertex.point,vertex.neutral,preferred,regions,clearance);projectionCache.set(vertex.geometryKey,fitted);if(Number.isFinite(fitted.distance))minimum=Math.min(minimum,fitted.distance);if(fitted.correction){maximumCorrection=Math.max(maximumCorrection,fitted.correction);projectedSamples++;}return {...vertex,point:fitted.point};};
+    const midpoint=(first,second)=>{const keys=[first.geometryKey,second.geometryKey].sort(),geometryKey=`e:${keys[0]}|${keys[1]}`;return fittedVertex({geometryKey,point:first.point.map((value,axis)=>(value+second.point[axis])*.5),projectionNormal:normal((first.projectionNormal||first.normal).map((value,axis)=>value+(second.projectionNormal||second.normal)[axis])),normal:normal(first.normal.map((value,axis)=>value+second.normal[axis])),neutral:first.neutral.map((value,axis)=>(value+second.neutral[axis])*.5),uv:first.uv.map((value,axis)=>(value+second.uv[axis])*.5)});};
+    let triangles=[];
+    const split=(a,b,c,level)=>{if(level>0){const ab=midpoint(a,b),bc=midpoint(b,c),ca=midpoint(c,a);split(a,ab,ca,level-1);split(ab,b,bc,level-1);split(ca,bc,c,level-1);split(ab,bc,ca,level-1);return;}triangles.push([a,b,c]);};
+    for(let at=0;at<mesh.indices.length;at+=3){
+      if(at%24===0)yield;
+      split(fittedVertex(sourceVertex(mesh.indices[at])),fittedVertex(sourceVertex(mesh.indices[at+1])),fittedVertex(sourceVertex(mesh.indices[at+2])),depth);
+    }
+    // Refine only triangles whose interiors still form a chord through the
+    // current anatomical surface. A projected face-centre is an interior
+    // vertex, so each affected triangle can be split without changing any
+    // shared boundary edge. This is conforming by construction and avoids the
+    // very long, thin triangles produced when marked-edge propagation forced a
+    // split into an otherwise valid neighbouring face.
+    const triangleProjections=new WeakMap();
+    const triangleProjection=triangle=>{
+      if(triangleProjections.has(triangle))return triangleProjections.get(triangle);
+      const average=key=>[0,1,2].map(axis=>(triangle[0][key][axis]+triangle[1][key][axis]+triangle[2][key][axis])/3);
+      const neutral=average('neutral'),region=rigGroupAt(...neutral);
+      let result=null;
+      if(garmentRegionMatches(region,regions)){
+        const point=average('point'),preferred=normal(average('projectionNormal'));
+        const projection=nearestCurrentGarmentLocalSurface(point,region,preferred);
+        if(projection)result={point,neutral,region,preferred,anchor:projection.anchor,normal:projection.normal,
+          distance:dot(sub(point,projection.anchor),projection.normal)};
+      }
+      triangleProjections.set(triangle,result);
+      return result;
+    };
+    const faceCenter=triangle=>{
+      const keys=triangle.map(vertex=>vertex.geometryKey).sort();
+      const average=name=>[0,1,2].map(axis=>(triangle[0][name][axis]+triangle[1][name][axis]+triangle[2][name][axis])/3);
+      return fittedVertex({geometryKey:`f:${keys.join('|')}`,point:average('point'),projectionNormal:normal(average('projectionNormal')),
+        normal:normal(average('normal')),neutral:average('neutral'),uv:[0,1].map(axis=>(triangle[0].uv[axis]+triangle[1].uv[axis]+triangle[2].uv[axis])/3)});
+    };
+    let adaptivePasses=0,adaptiveSourceTriangles=0,interiorMinimum=Infinity;
+    for(let pass=0;pass<2;pass++){
+      interiorMinimum=Infinity;let penetrating=0;const refined=[];
+      let checked=0;
+      for(const triangle of triangles){if(checked++%24===0)yield;const distance=triangleProjection(triangle)?.distance;if(Number.isFinite(distance))interiorMinimum=Math.min(interiorMinimum,distance);if(!Number.isFinite(distance)||distance>=clearance*.96){refined.push(triangle);continue;}const center=faceCenter(triangle);refined.push([triangle[0],triangle[1],center],[triangle[1],triangle[2],center],[triangle[2],triangle[0],center]);penetrating++;}
+      if(!penetrating)break;adaptivePasses++;adaptiveSourceTriangles+=penetrating;triangles=refined;
+    }
+    let interiorWorst=null;
+    interiorMinimum=Infinity;
+    let checked=0;
+    for(const triangle of triangles){
+      if(checked++%24===0)yield;
+      const projection=triangleProjection(triangle);
+      if(!projection||projection.distance>=interiorMinimum)continue;
+      const points=triangle.map(vertex=>vertex.point);
+      const edgeLengths=points.map((point,index)=>Math.hypot(...sub(point,points[(index+1)%3])));
+      interiorMinimum=projection.distance;
+      interiorWorst={...projection,points,edgeLengths};
+    }
+    for(const triangle of triangles)for(const vertex of triangle){indices.push(indices.length);positions.push(...vertex.point);normals.push(...vertex.normal);uvs.push(...vertex.uv);neutralPositions.push(...vertex.neutral);}
+    const geometry=mesh.renderSurface||{pb:gl.createBuffer(),nb:gl.createBuffer(),ub:gl.createBuffer(),ib:gl.createBuffer()},positionArray=new Float32Array(positions),uvArray=new Float32Array(uvs),normalArray=new Float32Array(normals),indexArray=indices.length>65535?new Uint32Array(indices):new Uint16Array(indices),neutralArray=new Float32Array(neutralPositions);const renderEnvelopeMotion=0;
+    // Do not run a second limb-envelope deformation on the refined render
+    // mesh. Upper arm, forearm and hand are separate anatomical parts, so a
+    // per-part radial pass gives neighbouring sleeve vertices different local
+    // frames. That discontinuity produced the jagged elbow/cuff and apparently
+    // missing panels in close views. The garment proxy remains the continuous
+    // deformation field; refined samples receive only surface projection.
+    geometry.positions=positionArray;geometry.uvs=uvArray;geometry.normals=normalArray;geometry.indices=indexArray;geometry.neutralPositions=neutralArray;geometry.count=indexArray.length;geometry.revision=appearanceFitRevision;geometry.indexType=indexArray instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;
+    gl.bindBuffer(gl.ARRAY_BUFFER,geometry.pb);gl.bufferData(gl.ARRAY_BUFFER,geometry.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.nb);gl.bufferData(gl.ARRAY_BUFFER,geometry.normals,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.ub);gl.bufferData(gl.ARRAY_BUFFER,geometry.uvs,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,geometry.indices,gl.DYNAMIC_DRAW);mesh.renderSurface=geometry;
+    if(mesh.fitStats){mesh.fitStats.refinedTriangles=geometry.count/3;mesh.fitStats.refinedVertices=geometry.positions.length/3;mesh.fitStats.refinedCanonicalVertices=canonicalSources.size;mesh.fitStats.refinedSharedProjectionPoints=projectionCache.size;mesh.fitStats.refinedAdaptivePasses=adaptivePasses;mesh.fitStats.refinedAdaptiveSourceTriangles=adaptiveSourceTriangles;mesh.fitStats.refinedMinimumClearance=Math.min(Number.isFinite(minimum)?minimum:Infinity,Number.isFinite(interiorMinimum)?interiorMinimum:Infinity);if(!Number.isFinite(mesh.fitStats.refinedMinimumClearance))mesh.fitStats.refinedMinimumClearance=null;mesh.fitStats.refinedWorstClearance=interiorWorst;mesh.fitStats.refinedProjectedSamples=projectedSamples;mesh.fitStats.refinedEnvelopeMotion=renderEnvelopeMotion;mesh.fitStats.maxClearanceCorrection=Math.max(mesh.fitStats.maxClearanceCorrection||0,maximumCorrection,renderEnvelopeMotion);}return geometry;
   }
   function fitCloseFittingLimbEnvelope(mesh){
-    const item=mesh.catalog,name=`${item?.id||''} ${item?.name||''}`;let partIds=[],radialIds=[],clearance=.012,radial=.0;
-    if(item?.category==='Bottoms'){partIds=['left_thigh','right_thigh','left_calf','right_calf'];radialIds=['left_calf','right_calf'];clearance=.028;radial=.035;}
-    else if(item?.category==='Shoes'&&/boot|over.?knee|wellington|riding|high|sock/i.test(name)){partIds=['left_foot','right_foot','left_calf','right_calf','left_thigh','right_thigh'];radialIds=['left_calf','right_calf'];clearance=.026;radial=.085;}
+    const item=mesh.catalog,name=`${item?.id||''} ${item?.name||''}`,upperGarment=['Tops','Dresses'].includes(item?.category),sleevedUpper=upperGarment&&!/sleeveless|strap|halter|bandeau|apron|tank/i.test(name);let partIds=[],radialIds=[],clearance=.012,radial=.0;
+    // Upper garments are handled once, after every proxy and seam operation,
+    // by resolveGarmentTrianglePenetration.  Running the older per-vertex
+    // collar/cuff passes first can open the neckline and still miss triangle
+    // interiors, so do not layer those incompatible solvers.
+    if(upperGarment)return 0;
+    if(item?.category==='Underlayers'&&/armsleeve/i.test(name)){
+      return registerAuthoredLimbCrossSections(mesh,['left_forearm','right_forearm','left_upper_arm','right_upper_arm'],.024);
+    }
+    if(item?.category==='Bottoms')return resolveGarmentSurfacePenetration(mesh,['legs','pelvis']);
+    else if(item?.category==='Shoes'&&/boot|over.?knee|wellington|riding|high|sock/i.test(name)){partIds=['left_foot','right_foot','left_calf','right_calf','left_thigh','right_thigh'];radialIds=['left_calf','right_calf'];clearance=.034;radial=.085;}
     else if(item?.category==='Underlayers'&&/sock|stocking|pantyhose|leg.warmer/i.test(name)){partIds=['left_foot','right_foot','left_calf','right_calf','left_thigh','right_thigh'];radialIds=['left_calf','right_calf'];clearance=.014;radial=.045;}
-    else if(item?.category==='Underlayers'&&/armsleeve/i.test(name))return resolveGarmentSurfacePenetration(mesh,['arms']);
-    else if(['Tops','Dresses'].includes(item?.category))return resolveGarmentSurfacePenetration(mesh,/sleeveless|strap|halter|bandeau|apron|tank/i.test(name)?['torso']:['arms','torso']);
+    else if(item?.category==='Underlayers'&&/armsleeve/i.test(name))return 0;
+    else if(upperGarment)return 0;
     else if(item?.category==='Gloves'){partIds=['left_hand','right_hand','left_forearm','right_forearm'];radialIds=['left_forearm','right_forearm'];clearance=.018;radial=.055;}
-    if(!partIds.length)return 0;const envelope=enforceLimbSurfaceEnvelope(mesh,partIds,clearance),expanded=radialIds.length?expandCloseFittingLayer(mesh,radialIds,radial):0;return Math.max(envelope,expanded);
+    if(!partIds.length)return 0;
+    // Sleeves and opaque torso garments must be separated from the *current*
+    // posed/morphed body surface, not scaled from a limb bounding box.  A
+    // section-wise radial scale exaggerated loose sleeves and still left the
+    // breast and forearm intersections view-dependent.  Move only authored
+    // vertices that are actually inside the live anatomical surface; topology,
+    // UVs and supplied material remain untouched.
+    const garmentRegions=radial<0&&upperGarment?['torso']:null,
+      collision=garmentRegions?resolveGarmentSurfacePenetration(mesh,garmentRegions):0,
+      armExpansion=radial<0&&partIds[0]!=='torso'?registerAuthoredLimbCrossSections(mesh,partIds,sleevedUpper?.024:.018):0,
+      cuffs=radial<0&&sleevedUpper?registerAuthoredSleeveCuffs(mesh,.010):0,
+      armCollision=radial<0&&partIds[0]!=='torso'?resolveGarmentSurfacePenetration(mesh,['arms'],{clearance:sleevedUpper?.018:.014,maxCorrection:.10,smoothingPasses:6}):0,
+      envelope=radial<0?0:enforceLimbSurfaceEnvelope(mesh,partIds,clearance),
+      expanded=radialIds.length?expandCloseFittingLayer(mesh,radialIds,radial):0;
+    return Math.max(collision,armExpansion,cuffs,armCollision,envelope,expanded);
   }
   function alignShortGloveToHand(mesh){
     const referenced=new Uint8Array(mesh.positions.length/3);for(const vertex of mesh.indices)referenced[vertex]=1;let largest=0;
@@ -989,13 +1424,52 @@
   function shiftGlovesDistally(mesh,distance=.055){
     let largest=0;for(const side of ['left','right']){const hand=partById[`${side}_hand`],forearm=partById[`${side}_forearm`];if(!hand||!forearm)continue;const handCenter=positionBounds(hand.positions).center,forearmCenter=positionBounds(forearm.positions).center,direction=sub(handCenter,forearmCenter),length=Math.hypot(...direction)||1,delta=direction.map(value=>value/length*distance),sign=side==='left'?-1:1;for(let at=0;at<mesh.positions.length;at+=3){if((mesh.restPositions[at]<0?-1:1)!==sign)continue;for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=delta[axis];}largest=Math.max(largest,...delta.map(Math.abs));}return largest;
   }
+  function centerGloveAtWrist(mesh) {
+    let motion=0;
+    for(const side of ['left','right']){
+      const landmark=wristLandmark(side);
+      if(!landmark)continue;
+      const sign=side==='left'?-1:1,section=[];
+      for(let at=0;at<mesh.positions.length;at+=3){
+        if(mesh.restPositions[at]*sign<0)continue;
+        const point=Array.from(mesh.positions.subarray(at,at+3));
+        if(Math.abs(dot(sub(point,landmark.center),landmark.axis))<.055)section.push(...point);
+      }
+      if(section.length<24)continue;
+      const difference=sub(landmark.center,positionBounds(section).center);
+      const radial=sub(difference,scale(landmark.axis,dot(difference,landmark.axis)));
+      if(Math.hypot(...radial)>.19)continue;
+      for(let at=0;at<mesh.positions.length;at+=3){
+        if(mesh.restPositions[at]*sign<0)continue;
+        for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=radial[axis]*.78;
+      }
+      motion=Math.max(motion,Math.hypot(...radial)*.78);
+    }
+    return motion;
+  }
+  function clearClosedGloveSkin(mesh) {
+    if(!prepareSurfaceBindings(mesh))return 0;
+    let motion=0;
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const region=rigGroupAt(...mesh.bindNeutralAnchors.subarray(at,at+3));
+      if(!/(?:hand|forearm)$/.test(region))continue;
+      const point=Array.from(mesh.positions.subarray(at,at+3));
+      const surface=nearestCurrentGarmentLocalSurface(point,region);
+      if(!surface||surface.distance>.10)continue;
+      const signed=dot(sub(point,surface.anchor),surface.normal);
+      const offset=clamp(.043-signed,0,.070);
+      for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=surface.normal[axis]*offset;
+      motion=Math.max(motion,offset);
+    }
+    return motion;
+  }
   function fitAuthoredExtremity(mesh){
     const shoes=mesh.catalog?.category==='Shoes',shortGlove=!shoes&&/mma|fingerless|open/i.test(`${mesh.id} ${mesh.catalog?.name||''}`),frames={};for(const side of ['left','right']){frames[side]={distal:anatomicalPartFrame(`${side}_${shoes?'foot':'hand'}`),proximal:anatomicalPartFrame(`${side}_${shoes?'calf':'forearm'}`)};}
     const gloveFits={};
     if(!shoes&&!shortGlove){const referenced=new Uint8Array(mesh.restPositions.length/3);for(const index of mesh.indices)referenced[index]=1;for(const side of ['left','right']){const sign=side==='left'?-1:1,sourceValues=[],targetValues=[],hand=partById[`${side}_hand`],forearm=partById[`${side}_forearm`];for(let vertex=0;vertex<referenced.length;vertex++){const at=vertex*3;if(referenced[vertex]&&(mesh.restPositions[at]<0?-1:1)===sign)sourceValues.push(mesh.restPositions[at],mesh.restPositions[at+1],mesh.restPositions[at+2]);}if(hand)targetValues.push(...hand.restPositions);if(forearm){const absolute=[];for(let at=0;at<forearm.restPositions.length;at+=3)absolute.push(Math.abs(forearm.restPositions[at]));const threshold=percentile(absolute,.72);for(let at=0;at<forearm.restPositions.length;at+=3)if(Math.abs(forearm.restPositions[at])>=threshold)targetValues.push(forearm.restPositions[at],forearm.restPositions[at+1],forearm.restPositions[at+2]);}if(sourceValues.length&&targetValues.length){const source=positionBounds(sourceValues),target=positionBounds(targetValues),sourceSize=boundsSize(source),targetSize=boundsSize(target),scaleByAxis=targetSize.map((value,axis)=>clamp((value+(axis===0?.025:.018))/sourceSize[axis],.25,1.35));gloveFits[side]={source,target,scaleByAxis};}}}
     let largest=0;
     for(let at=0;at<mesh.restPositions.length;at+=3){const rest=[mesh.restPositions[at],mesh.restPositions[at+1],mesh.restPositions[at+2]],side=rest[0]<0?'left':'right',fit=gloveFits[side],point=fit?fit.target.center.map((value,axis)=>value+(rest[axis]-fit.source.center[axis])*fit.scaleByAxis[axis]):rest,distal=pointThroughAnatomicalFrame(point,frames[side].distal),proximal=pointThroughAnatomicalFrame(point,frames[side].proximal),weight=shoes?1-step01(-3.18,-2.92,point[1]):step01(1.05,1.24,Math.abs(point[0])),value=blendPoint(proximal,distal,weight);for(let axis=0;axis<3;axis++){largest=Math.max(largest,Math.abs(value[axis]-rest[axis]));mesh.positions[at+axis]=value[axis];}}
-    if(shoes)largest=Math.max(largest,fitCloseFittingLimbEnvelope(mesh),alignShoesToFeet(mesh));else {if(shortGlove)largest=Math.max(largest,alignShortGloveToHand(mesh));largest=Math.max(largest,shiftGlovesDistally(mesh,shortGlove?.135:.070),fitCloseFittingLimbEnvelope(mesh));}return largest;
+    if(shoes)largest=Math.max(largest,alignShoesToFeet(mesh),fitCloseFittingLimbEnvelope(mesh));else {if(shortGlove)largest=Math.max(largest,alignShortGloveToHand(mesh));largest=Math.max(largest,shiftGlovesDistally(mesh,shortGlove?.135:.049),centerGloveAtWrist(mesh),fitCloseFittingLimbEnvelope(mesh));if(!shortGlove)largest=Math.max(largest,clearClosedGloveSkin(mesh));}return largest;
   }
   const nativeDetailComponentCache=new Map();
   function nativeDetailComponents(kind){
@@ -1011,11 +1485,23 @@
     return components.map(vertices=>{const neutralFrame=detailComponentFrame(vertices,index=>importedRig.neutralPoint(index)),currentFrame=detailComponentFrame(vertices,index=>importedRig.worldPoint(index),neutralFrame.basis);return {vertices,neutralFrame,currentFrame};});
   }
   function fitRingToRingFinger(mesh){
-    if(!mesh.authoredRingRest)mesh.authoredRingRest=mesh.restPositions.slice();const source=positionBounds(mesh.authoredRingRest),authoredLeft=source.center[0]<0,side=authoredLeft?'left':'right',sign=side==='left'?-1:1,hand=partById[`${side}_hand`],targets=nativeDetailComponents('fingerNails').filter(target=>(target.currentFrame.origin[0]<0?-1:1)===sign);if(!hand||targets.length<5)return 0;
-    // The thumb is the only nail substantially nearer the wrist in neutral
-    // space. Of the four remaining nails, the ring finger is second from the
-    // little-finger edge. This remains stable for either hand and through pose.
-    const thumb=targets.reduce((best,target)=>target.neutralFrame.origin[1]>best.neutralFrame.origin[1]?target:best,targets[0]),fingers=targets.filter(target=>target!==thumb).sort((a,b)=>Math.hypot(...sub(a.neutralFrame.origin,thumb.neutralFrame.origin))-Math.hypot(...sub(b.neutralFrame.origin,thumb.neutralFrame.origin))),landmark=fingers[Math.min(2,fingers.length-1)],handCenter=positionBounds(hand.positions).center,longitudinal=normal(sub(handCenter,landmark.currentFrame.origin)),targetCenter=blendPoint(landmark.currentFrame.origin,handCenter,.66),guide=landmark.currentFrame.axes.reduce((best,axis)=>Math.abs(dot(axis,longitudinal))<Math.abs(dot(best,longitudinal))?axis:best,landmark.currentFrame.axes[0]),across=normal(sub(guide,scale(longitudinal,dot(guide,longitudinal)))),radius=clamp(Math.max(...landmark.currentFrame.extent)*.46,.012,.023),geometry=closedBandGeometry(targetCenter,longitudinal,across,radius,.010,.004);installGeneratedAccessoryGeometry(mesh,geometry);return Math.hypot(...sub(targetCenter,source.center));
+    const side=positionBounds(mesh.restPositions).center[0]<0?'left':'right';
+    const hand=partById[side+'_hand'];
+    const proximal=importedRig?.accessoryJoint?.(side,'finger41');
+    const next=importedRig?.accessoryJoint?.(side,'finger42');
+    if(!hand||!proximal||!next)return 0;
+    const axis=normal(sub(next,proximal)),center=blendPoint(proximal,next,.30),points=[];
+    for(let at=0;at<hand.positions.length;at+=3){
+      const point=Array.from(hand.positions.subarray(at,at+3));
+      const delta=sub(point,center),along=dot(delta,axis);
+      const distance=Math.hypot(...sub(delta,scale(axis,along)));
+      if(Math.abs(along)<.020&&distance<.050)points.push(point);
+    }
+    const mean=points.length?positionBounds(points.flat()).center:center;
+    const correction=sub(mean,center),radial=add(center,sub(correction,scale(axis,dot(correction,axis))));
+    const radii=points.map(point=>{const delta=sub(point,radial);return Math.hypot(...sub(delta,scale(axis,dot(delta,axis))));});
+    const radius=clamp((radii.length?percentile(radii,.80):.028)+.003,.022,.041);
+    return fitAuthoredBandToLandmark(mesh,{center:radial,axis},radius);
   }
   function alignDetailToNative(mesh,kind){
     const sourceComponents=meshTopologyComponents(mesh),allTargets=nativeDetailComponents(kind);if(!sourceComponents.length||!allTargets.length)return 0;
@@ -1055,8 +1541,25 @@
     if(seedCount<4)return 0;let frontier=seeds;
     for(let ring=1;ring<=3;ring++){const next=new Uint8Array(count),weight=1-ring*.22;for(let vertex=0;vertex<count;vertex++)if(frontier[vertex])for(const neighbour of mesh.vertexNeighbours[vertex])if(!influence[neighbour]){next[neighbour]=1;influence[neighbour]=Math.max(influence[neighbour],weight);}frontier=next;}
     const sourceValues=[];for(let vertex=0;vertex<count;vertex++)if(seeds[vertex]){const at=vertex*3;sourceValues.push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);}if(sourceValues.length<12)return 0;
-    const source=positionBounds(sourceValues),sourceSize=boundsSize(source),mouthSize=boundsSize(mouth),beard=/beard/i.test(mesh.id),desiredWidth=mouthSize[0]*(beard?1.64:1.48)+.008,desiredHeight=mouthSize[1]*(beard?1.62:.72)+.008,scaleX=clamp(desiredWidth/sourceSize[0],.88,1.18),scaleY=clamp(desiredHeight/sourceSize[1],.86,1.16),targetY=mouth.center[1]+(beard ? .006 : mouthSize[1]*.58),targetFront=mouth.max[2]+.012,moveX=clamp(mouth.center[0]-source.center[0],-.035,.035),moveY=clamp(targetY-source.center[1],-.045,.045),scaledFront=source.center[2]+(source.max[2]-source.center[2]),moveZ=clamp(targetFront-scaledFront,-.018,.035);let largest=0;
+    const source=positionBounds(sourceValues),sourceSize=boundsSize(source),mouthSize=boundsSize(mouth),beard=/beard/i.test(mesh.id),desiredWidth=mouthSize[0]*(beard?1.64:1.48)+.008,desiredHeight=mouthSize[1]*(beard?1.62:.72)+.008,scaleX=clamp(desiredWidth/sourceSize[0],.88,1.18),scaleY=clamp(desiredHeight/sourceSize[1],.86,1.16),targetY=mouth.center[1]+(beard ? .006 : mouthSize[1]*.58),targetFront=mouth.max[2]+.004,moveX=clamp(mouth.center[0]-source.center[0],-.035,.035),moveY=clamp(targetY-source.center[1],-.045,.045),scaledFront=source.center[2]+(source.max[2]-source.center[2]),moveZ=clamp(targetFront-scaledFront,-.024,.025);let largest=0;
     for(let vertex=0;vertex<count;vertex++){const weight=influence[vertex];if(!weight)continue;const at=vertex*3,desired=[source.center[0]+(mesh.positions[at]-source.center[0])*scaleX+moveX,source.center[1]+(mesh.positions[at+1]-source.center[1])*scaleY+moveY,mesh.positions[at+2]+moveZ];for(let axis=0;axis<3;axis++){const change=(desired[axis]-mesh.positions[at+axis])*weight;mesh.positions[at+axis]+=change;largest=Math.max(largest,Math.abs(change));}}
+    return largest;
+  }
+  function clearBeardLipContour(mesh) {
+    if(!/beard/i.test(mesh.id))return 0;
+    const mouth=bodyPrimitiveBounds('mouth');
+    if(!mouth)return 0;
+    const [width,height]=boundsSize(mouth);
+    const halfWidth=width*.53,halfHeight=height*.55;
+    let largest=0;
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const x=mesh.positions[at]-mouth.center[0],y=mesh.positions[at+1]-mouth.center[1];
+      if(mesh.positions[at+2]<mouth.min[2]-.028||Math.abs(y)>=halfHeight||Math.abs(x)<halfWidth*.30)continue;
+      const lipEdge=halfWidth*Math.sqrt(1-(y/halfHeight)**2);
+      const shift=clamp(lipEdge+.006-Math.abs(x),0,.032);
+      mesh.positions[at]+=Math.sign(x)*shift;
+      largest=Math.max(largest,shift);
+    }
     return largest;
   }
   function sealCenteredGarment(mesh){
@@ -1081,6 +1584,38 @@
     for(let at=1;at<mesh.positions.length;at+=3){const value=bounds.max[1]-(bounds.max[1]-mesh.positions[at])*scale;largest=Math.max(largest,Math.abs(value-mesh.positions[at]));mesh.positions[at]=value;}
     if(mesh.fitStats){mesh.fitStats.bodyHeightScale=scale;mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion||0,largest);}return largest;
   }
+  function shouldRefineBottoms(mesh){
+    // Full drapes already carry their own folds and dense authored geometry.
+    // Refining them spends most of its time searching open space around the legs.
+    return mesh.count<18000&&!/ruffle|harem|gored|flared|wide.leg/i.test(mesh.id);
+  }
+
+  const garmentRefinements=new Map();
+  let garmentRefinementFrame=0;
+  function scheduleGarmentRefinement(mesh,options){
+    garmentRefinements.set(mesh.id,{mesh,revision:appearanceFitRevision,work:rebuildGarmentRenderSurface(mesh,options)});
+    if(!garmentRefinementFrame)garmentRefinementFrame=requestAnimationFrame(runGarmentRefinements);
+  }
+
+  function runGarmentRefinements(){
+    garmentRefinementFrame=0;
+    const deadline=performance.now()+7;
+    for(const [id,job] of garmentRefinements){
+      if(job.revision!==appearanceFitRevision||!bodySettings.equippedAssets.includes(id)||meshAppearanceCache.get(id)!==job.mesh){
+        garmentRefinements.delete(id);
+        continue;
+      }
+      try{
+        let complete=false;
+        while(!complete&&performance.now()<deadline)complete=job.work.next().done;
+        if(!complete)break;
+        requestDraw();
+      }catch(error){console.warn('Could not refine garment',id,error);}
+      garmentRefinements.delete(id);
+    }
+    if(garmentRefinements.size)garmentRefinementFrame=requestAnimationFrame(runGarmentRefinements);
+  }
+
   function updateMeshAppearanceAsset(mesh) {
     if(mesh.catalog?.category==='Hats'){
       // Hats are manufactured rigid objects. Never replay a per-vertex
@@ -1095,7 +1630,12 @@
       mesh.positions.set(mesh.restPositions);const motion=fitAuthoredExtremity(mesh);mesh.fitStats={bound:true,deformationMode:'authored per-foot frame transfer + anatomical footwear envelope',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
     }
     if(mesh.catalog?.category==='Gloves'){
-      if(rebuildClosedGloveGeometry(mesh)){gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;}mesh.positions.set(mesh.restPositions);const bound=updateMakeHumanBoundAsset(mesh);let motion=bound?regularizeProxyDeformation(mesh,8,.52):fitAuthoredExtremity(mesh);motion=Math.max(motion,fitCloseFittingLimbEnvelope(mesh));if(bound){mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,motion);mesh.fitStats.deformationMode+=' + topology-regularized anatomical glove envelope';}else mesh.fitStats={bound:true,deformationMode:'authored per-hand frame transfer + anatomical glove envelope',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
+      // Several glove proxies in the community packs reference unrelated torso
+      // or opposite-arm vertices. Smoothing that bad displacement merely turns
+      // the glove into a coloured smear. Register the authored glove itself to
+      // the current hand/forearm frames, preserving every cuff and finger shell.
+      mesh.positions.set(mesh.restPositions);const motion=fitAuthoredExtremity(mesh);
+      mesh.fitStats={bound:true,deformationMode:'authored per-hand and forearm frame transfer + anatomical glove envelope',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
     }
     if(mesh.catalog?.placement?.startsWith('watch-')){
       mesh.positions.set(mesh.restPositions);const motion=fitStandaloneWatch(mesh);mesh.fitStats={bound:true,deformationMode:'rigid articulated wristwatch fit',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
@@ -1111,7 +1651,13 @@
       mesh.positions.set(mesh.restPositions);const motion=fitRigidWristAccessory(mesh);mesh.fitStats={bound:true,deformationMode:'rigid anatomical wrist registration',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
     }
     if(mesh.catalog?.category==='Underlayers'&&/sock|stocking|pantyhose|leg.warmer/i.test(`${mesh.id} ${mesh.catalog?.name||''}`)){
-      mesh.positions.set(mesh.restPositions);let motion=fitContinuousLimbLayer(mesh,'lower');motion=Math.max(motion,fitCloseFittingLimbEnvelope(mesh));mesh.fitStats={bound:true,deformationMode:'continuous authored foot-calf-thigh frame transfer + anatomical hosiery envelope',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
+      mesh.positions.set(mesh.restPositions);let motion=0,bound=updateMakeHumanBoundAsset(mesh);
+      const closed=!/pantyhose|leg.warmer/i.test(mesh.id)&&mesh.restPositions.some((value,at)=>at%3===1&&value<-3.10);
+      if(closed)motion=fitHosiery(mesh);
+      else {
+        motion=bound?mesh.fitStats.maxMotion||0:fitContinuousLimbLayer(mesh,'lower');
+        motion=Math.max(motion,fitCloseFittingLimbEnvelope(mesh));
+      }mesh.fitStats={...(mesh.fitStats||{}),bound:!!bound,deformationMode:bound?'MakeHuman hosiery proxy binding + anatomical limb envelope':'continuous authored foot-calf-thigh frame transfer + anatomical limb envelope',maxMotion:motion,maxOffset:mesh.fitStats?.maxOffset||0,maxClearanceCorrection:motion,invalidVertices:mesh.fitStats?.invalidVertices||0,sourceError:mesh.fitStats?.sourceError||null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
     }
     if(updateMakeHumanBoundAsset(mesh)){
       // MakeHuman's authored proxy equation is the source of truth. It fits
@@ -1126,13 +1672,13 @@
         // remain bounded by the head.
         mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,alignEyewearToFace(mesh));mesh.fitStats.deformationMode+=' + anatomical head frame registration';
       }
-      else if(mesh.catalog?.category==='Hair'){mesh.fitStats.deformationMode+=' + authored scalp fit';}
+      else if(mesh.catalog?.category==='Hair'){mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,alignHairToScalp(mesh));mesh.fitStats.deformationMode+=' + authored scalp fit';}
       else if(mesh.catalog?.category==='Facial hair'){
         // MakeHuman facial hair already carries the same proxy binding as the
         // face. Preserve that authored mouth opening, and only prevent the mesh
         // from sinking through the skin. Radially reshaping the opening creates
         // broken moustache ends and angular holes on full beards.
-        prepareSurfaceBindings(mesh);mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,regularizeProxyDeformation(mesh,4,.55),fitFacialHairToMouth(mesh),enforceSurfaceClearance(mesh,.014,.075,anchor=>anchor[1]>2.08),enforceFaceForwardClearance(mesh));mesh.fitStats.deformationMode+=' + topology-regularized landmark face fit';
+        prepareSurfaceBindings(mesh);mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,regularizeProxyDeformation(mesh,4,.55),fitFacialHairToMouth(mesh),clearBeardLipContour(mesh),enforceSurfaceClearance(mesh,.005,.045,anchor=>anchor[1]>2.08),enforceFaceForwardClearance(mesh,.003,.035));mesh.fitStats.deformationMode+=' + topology-regularized landmark face fit';
       }
       else if(['Eyebrows','Eyelashes'].includes(mesh.catalog?.category)){prepareSurfaceBindings(mesh);mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,enforceSurfaceClearance(mesh,.003,.025,anchor=>anchor[1]>2.42));mesh.fitStats.deformationMode+=' + face-shape transfer';}
       else if(['Finger nails','Toe nails'].includes(mesh.catalog?.category)){prepareSurfaceBindings(mesh);const kind=mesh.catalog.category==='Finger nails'?'fingerNails':'toeNails';mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,alignDetailToNative(mesh,kind));mesh.fitStats.deformationMode+=' + native nail-surface registration';}
@@ -1144,7 +1690,28 @@
         // applied after that mapping pulled disconnected panels across the
         // crotch, shoulder, forearm and ankle.  Preserve the authored field;
         // only reunite export duplicates in weldCoincidentAssetSeams below.
-        mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,fitCloseFittingLimbEnvelope(mesh));if(mesh.catalog?.category==='Dresses')constrainDressToBodyHeight(mesh);mesh.fitStats.deformationMode+=' + authored garment fit + anatomical sleeve envelope';
+        // The authored proxy already provides a closed, continuous garment.
+        // A second nearest-surface correction displaced UV/material duplicates
+        // along different body normals, opening the forearms, waist, crotch
+        // and inseams. Preserve the proxy deformation and reunite duplicates
+        // once in weldCoincidentAssetSeams below.
+        const category=mesh.catalog?.category,sleeveLayer=category==='Underlayers'&&/armsleeve/i.test(`${mesh.id} ${mesh.catalog?.name||''}`)||['Tops','Dresses'].includes(category);
+        if(category==='Bottoms'){
+          mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,regularizeProxyDeformation(mesh,2,.28));
+          mesh.fitStats.deformationMode+=' + topology-regularized proxy field';
+        }
+        if(sleeveLayer){
+          if(/armsleeve|knitted_sweater/.test(mesh.id)){
+            mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,fitFittedSleeve(mesh,category==='Underlayers'));
+            if(/knitted_sweater/.test(mesh.id))reserveSweaterElbowRoom(mesh);
+          }
+        }
+        if(category==='Dresses')constrainDressToBodyHeight(mesh);
+        mesh.fitStats.deformationMode+=sleeveLayer?' + authored garment topology preserved + anatomical sleeve envelope':' + authored garment topology preserved';
+        // Solve after the proxy field, topology regularisation and any height
+        // constraint have reached their final state.  This ordering prevents a
+        // later seam weld from pulling corrected vertices back through skin.
+        weldCoincidentAssetSeams(mesh);mesh.fitStats.deformationMode+=' + coincident export seams welded';
       }
     }else if(rigidHeadCategories.has(mesh.catalog?.category)&&prepareSurfaceBindings(mesh)){
       const paired=pairedHeadCategories.has(mesh.catalog.category),groups={all:[[],[],[]],left:[[],[],[]],right:[[],[],[]]},count=mesh.restPositions.length/3,stride=Math.max(1,Math.floor(count/900));let invalid=0,maxMotion=0;
@@ -1176,12 +1743,49 @@
       else if(mesh.catalog?.category==='Gloves')maxMotion=Math.max(maxMotion,alignGlovesToHands(mesh),enforceSurfaceClearance(mesh,appearanceClearance('Gloves'),.080));
       else if(mesh.catalog?.category==='Bottoms'){
         const legPose=Math.max(Math.abs(pose.leftHip||0),Math.abs(pose.rightHip||0),Math.abs(pose.leftKnee||0),Math.abs(pose.rightKnee||0));
-        maxMotion=Math.max(maxMotion,regularizeProxyDeformation(mesh,legPose>5?8:2,legPose>5?.58:.26),fitLowerLegLayer(mesh),fitBottomsOutsideLegSurface(mesh),enforceSurfaceClearance(mesh,appearanceClearance('Bottoms'),.12),sealCenteredGarment(mesh));
+        // Preserve the authored two-leg topology. The retired radial
+        // `fitBottomsOutsideLegSurface` pass treated the crotch as two
+        // independent cylindrical shells and pulled the inner panels apart,
+        // producing the long triangular holes visible from close camera
+        // positions. Surface clearance and seam welding are sufficient once
+        // the continuous garment displacement field has been regularized.
+        maxMotion=Math.max(maxMotion,shouldRefineBottoms(mesh)?resolveGarmentSurfacePenetration(mesh,['legs','pelvis']):0,sealCenteredGarment(mesh));
       }
       else maxMotion=Math.max(maxMotion,sealCenteredGarment(mesh));
       mesh.fitStats={bound:true,deformationMode:mesh.catalog?.category==='Shoes'?'topology-preserving body displacement field + per-foot contact alignment':mesh.catalog?.category==='Gloves'?'topology-preserving body displacement field + per-hand contact alignment':preserveAuthoredShape?'topology-preserving body displacement field':'surface-fitted detail displacement field',maxMotion,maxOffset,maxClearanceCorrection,invalidVertices:invalid/3,sourceError:mesh.bindSourceError,proxyCompatibility:mesh.proxyCompatibility||null};
     }else {for(let i=0;i<mesh.restPositions.length;i+=3){const transformed=transformAppearancePoint(mesh.id,[mesh.restPositions[i],mesh.restPositions[i+1],mesh.restPositions[i+2]]);mesh.positions.set(transformed,i);}if(mesh.catalog?.category==='Eyewear'){const correction=alignEyewearToFace(mesh);mesh.fitStats={bound:true,deformationMode:'fallback rigid anatomical head frame',maxMotion:correction,minScale:1,maxScale:1,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};}else mesh.fitStats={bound:false,minScale:1,maxScale:1,maxOffset:0,invalidVertices:0,sourceError:null};}
-    updatePhysicalSleeveShell(mesh);weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);
+    if(mesh.catalog?.category==='Bottoms'){
+      const knees=Object.fromEntries(['left','right'].map(side=>[side,importedRig.accessoryJoint(side,'lowerleg01')]));
+      const kneeClearance=.040;
+      for(let at=0;at<mesh.positions.length;at+=3){
+        const y=mesh.restPositions[at+1],x=mesh.positions[at],z=mesh.positions[at+2];
+        const seat=step01(-1.38,-.50,y);
+        const side=step01(.10,.39,Math.abs(x));
+        mesh.positions[at]+=Math.sign(x)*seat*side*.075;
+        mesh.positions[at+2]+=(z+.32)*seat*.12;
+        const knee=knees[mesh.restPositions[at]<0?'left':'right'];
+        const weight=step01(-1.94,-1.62,y)*(1-step01(-1.37,-1.13,y));
+        if(!knee||!weight)continue;
+        const outward=normal([x-knee[0],0,z-knee[2]]);
+        mesh.positions[at]+=outward[0]*weight*kneeClearance;
+        mesh.positions[at+2]+=outward[2]*weight*kneeClearance;
+      }
+      if(!shouldRefineBottoms(mesh)){
+        const legs=['left_thigh','right_thigh','left_calf','right_calf'];
+        enforceLimbSurfaceEnvelope(mesh,legs,.046,true,y=>y<-.52&&y>-3.0);
+      }
+    }
+    weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);
+    // The refined render mesh samples the interiors of broad authored faces.
+    // Trousers need this just as much as torso garments: their coarse thigh,
+    // knee and seat triangles can form chords through the curved body even
+    // when every original vertex is outside it.  garmentTriangleRegions keeps
+    // each sample on its own pelvis/leg surface, so this remains the supplied
+    // garment (with interpolated UVs and material), not a generated cover.
+    if(['Tops','Dresses'].includes(mesh.catalog?.category))scheduleGarmentRefinement(mesh,{clearance:.028});
+    else if(mesh.catalog?.category==='Bottoms'&&shouldRefineBottoms(mesh))scheduleGarmentRefinement(mesh,{depth:1,clearance:.036});
+    else delete mesh.renderSurface;
+    gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);
   }
   function hatRequiresBareScalp(item){return item?.category==='Hats'&&/(?:swim|patrol|flat).?cap|beanie|knitted|sherpa|close.?fit/i.test(`${item.id} ${item.name||''}`);}
   function activeMeshAppearanceAssets(){
@@ -1190,40 +1794,15 @@
     const layer={'Finger nails':5,'Toe nails':5,Underlayers:10,Tops:20,Dresses:20,Bottoms:30,Skirts:30,Shoes:40,Gloves:40,'Body accessories':45,'Wrist accessories':46,Rings:47,Necklaces:48,Eyes:50,Eyebrows:51,Eyelashes:52,'Facial hair':53,Hair:54,Hats:55,Eyewear:56};return result.sort((a,b)=>(layer[a.category]||0)-(layer[b.category]||0));
   }
   let appearanceBodyMaskState={hiddenVertices:0,hiddenTriangles:0,totalTriangles:0};
-  function authoredAppearanceCoverage(mesh){
-    if(!mesh?.deleteVerts?.length||!importedRig)return null;
-    const covered=new Uint8Array(importedRig.surfaceVertexCount),map=baseVertexMap(),positionKeys=new Set(),key=point=>`${Math.round(point[0]*1e5)},${Math.round(point[1]*1e5)},${Math.round(point[2]*1e5)}`;
-    // A glTF export commonly splits one MakeHuman vertex at UV/material seams.
-    // The generated map stores one representative only, so mark every exported
-    // duplicate at the same neutral position or narrow seam slivers survive.
-    for(const vertex of mesh.deleteVerts){const mapped=map?.[vertex];if(mapped!==undefined&&mapped<covered.length){covered[mapped]=1;positionKeys.add(key(importedRig.neutralPoint(mapped)));}}
-    for(let vertex=0;vertex<covered.length;vertex++)if(positionKeys.has(key(importedRig.neutralPoint(vertex))))covered[vertex]=1;
-    return covered;
-  }
-  function boundsAppearanceCoverage(mesh){
-    const split=['Shoes','Gloves'].includes(mesh.catalog?.category),groups=split?[[],[]]:[[]];
-    for(let at=0;at<mesh.positions.length;at+=3){const group=split&&mesh.restPositions[at]>=0?1:0;groups[group].push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);}
-    const regions=groups.filter(values=>values.length).map(values=>{const bounds=positionBounds(values),size=boundsSize(bounds),margin=[Math.min(.025,size[0]*.04),Math.min(.025,size[1]*.025),Math.min(.025,size[2]*.04)];return {bounds,margin};}),covered=new Uint8Array(importedRig.surfaceVertexCount);
-    for(let vertex=0;vertex<covered.length;vertex++){const point=importedRig.worldPoint(vertex);if(regions.some(({bounds,margin})=>point[0]>bounds.min[0]+margin[0]&&point[0]<bounds.max[0]-margin[0]&&point[1]>bounds.min[1]+margin[1]&&point[1]<bounds.max[1]-margin[1]&&point[2]>bounds.min[2]+margin[2]&&point[2]<bounds.max[2]-margin[2]))covered[vertex]=1;}
-    return covered;
-  }
+  let bodyMaskRig;
   function updateAppearanceBodyMask(){
-    if(software||!importedRig)return;
-    const hidden=new Uint8Array(importedRig.vertexCount),explicitAssets=[];
-    for(const id of bodySettings.equippedAssets||[]){
-      const mesh=ensureMeshAppearanceAsset(id),category=mesh?.catalog?.category;if(!mesh||!bodyOcclusionCategories.has(category))continue;
-      if(mesh.fitRevision!==appearanceFitRevision){updateMeshAppearanceAsset(mesh);mesh.fitRevision=appearanceFitRevision;appearanceRefits++;}
-      const coverage=authoredAppearanceCoverage(mesh);if(!coverage)continue;explicitAssets.push(id);for(let vertex=0;vertex<coverage.length;vertex++)if(coverage[vertex])hidden[vertex]=1;
-    }
-    let hiddenTriangles=0,totalTriangles=0;
-    for(const part of parts){
-      if(!part.sourceIndices)continue;
-      if(!part.appearanceBaseIndices)part.appearanceBaseIndices=part.indices;
-      const source=part.appearanceBaseIndices,visible=[];totalTriangles+=source.length/3;
-      for(let at=0;at<source.length;at+=3){const a=part.sourceIndices[source[at]],b=part.sourceIndices[source[at+1]],c=part.sourceIndices[source[at+2]],covered=a<hidden.length&&b<hidden.length&&c<hidden.length&&hidden[a]+hidden[b]+hidden[c]===3;if(covered){hiddenTriangles++;continue;}visible.push(source[at],source[at+1],source[at+2]);}
-      part.indices=new source.constructor(visible);part.count=part.indices.length;gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,part.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,part.indices,gl.DYNAMIC_DRAW);
-    }
-    appearanceBodyMaskState={hiddenVertices:hidden.reduce((sum,value)=>sum+value,0),hiddenTriangles,totalTriangles,explicitAssets:explicitAssets.length,derivedAssets:0,replacedPrimitives:[]};
+    if(software||!importedRig||bodyMaskRig===importedRig)return;
+    bodyMaskRig=importedRig;
+    appearanceBodyMaskState={
+      hiddenVertices:0,hiddenTriangles:0,
+      totalTriangles:parts.reduce((sum,part)=>sum+part.indices.length/3,0),
+      explicitAssets:0,derivedAssets:0,replacedPrimitives:[]
+    };
   }
   // Never delete body triangles to make a garment appear opaque. MakeHuman's
   // delete_verts metadata belongs to its source mesh and is not reliable after
@@ -1231,30 +1810,108 @@
   // hems and waistbands it can remove skin beyond the garment and reveal the
   // scene background. Physical depth plus fitted garment clearance is the
   // source of truth here, so the anatomical surface always remains continuous.
-  const bodyOcclusionCategories=new Set();
   const opaqueAppearanceCategories=new Set(['Tops','Dresses','Bottoms','Skirts','Underlayers','Shoes','Gloves']);
   function appearanceUsesTextureTransparency(mesh){const opacity=Number(mesh?.material?.opacity);if(Number.isFinite(opacity)&&opacity<.985)return true;return /fishnet|transparent|sheer|lace|mesh|netting|tulle|veil/i.test(`${mesh?.id||''} ${mesh?.catalog?.name||''}`);}
-  function sampledAppearanceColour(mesh){
-    if(mesh.sampledAppearanceColour)return mesh.sampledAppearanceColour;if(!mesh.texturePixels?.data||!mesh.uvs?.length||!mesh.indices?.length)return null;const {data,size}=mesh.texturePixels,stride=Math.max(1,Math.floor(mesh.indices.length/3/2800));let red=0,green=0,blue=0,weight=0;
-    for(let tri=0;tri<mesh.indices.length/3;tri+=stride){const ids=[mesh.indices[tri*3],mesh.indices[tri*3+1],mesh.indices[tri*3+2]],u=(mesh.uvs[ids[0]*2]+mesh.uvs[ids[1]*2]+mesh.uvs[ids[2]*2])/3,v=(mesh.uvs[ids[0]*2+1]+mesh.uvs[ids[1]*2+1]+mesh.uvs[ids[2]*2+1])/3,x=Math.min(size-1,Math.max(0,Math.round(u*(size-1)))),y=Math.min(size-1,Math.max(0,Math.round((1-v)*(size-1)))),pixel=(y*size+x)*4,a=data[pixel+3]/255;if(a<.25)continue;red+=data[pixel]*a;green+=data[pixel+1]*a;blue+=data[pixel+2]*a;weight+=a;}
-    return mesh.sampledAppearanceColour=weight?[red/(255*weight),green/(255*weight),blue/(255*weight),1]:null;
-  }
   function renderMeshAppearanceAssets(){
-    if(software)return;const active=activeMeshAppearanceAssets();if(!active.length)return;ensureMeshAppearanceProgram();const pgr=meshAppearanceProgram;gl.useProgram(pgr.instance);gl.uniformMatrix4fv(pgr.vp,false,viewProjection);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    if(software||!importedRig)return;const active=activeMeshAppearanceAssets();if(!active.length)return;ensureMeshAppearanceProgram();const pgr=meshAppearanceProgram;gl.useProgram(pgr.instance);gl.uniformMatrix4fv(pgr.vp,false,viewProjection);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     for(const entry of active){
-      const mesh=ensureMeshAppearanceAsset(entry.id);if(!mesh)continue;if(mesh.generatedClosedGlove&&mesh.textureAverage)mesh.material.diffuseColor=mesh.textureAverage.slice();if(mesh.fitRevision!==appearanceFitRevision){updateMeshAppearanceAsset(mesh);mesh.fitRevision=appearanceFitRevision;appearanceRefits++;}
-      const eyes=entry.category==='Eyes',grooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category),tintedGrooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category),source=eyes||grooming&&mesh.textureReady?(tintedGrooming?colour4(entry.colour||'#3b2a22'):[1,1,1,1]):grooming?colour4(entry.colour||'#35261f'):mesh.material.diffuseColor,colour=source?.length>=3?[source[0],source[1],source[2],Number.isFinite(mesh.material.opacity)?mesh.material.opacity:1]:colour4(entry.colour||'#2e4551'),accent=eyes?colour4(bodySettings.eyeColor||'#514c48'):colour4('#d0a36f'),fallback=mesh.textureAverage||colour,forceOpaque=opaqueAppearanceCategories.has(entry.category)&&!appearanceUsesTextureTransparency(mesh),depthBias={Underlayers:.0012,Tops:.0014,Dresses:.0014,Bottoms:.0015,Skirts:.0014,Shoes:.0016,Gloves:.0016,'Finger nails':.00016,'Toe nails':.00016,Hair:.00004,'Facial hair':.00005,Eyebrows:.00006,Eyelashes:.00007,Eyewear:.00004}[entry.category]||0;
-      gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,accent.slice(0,3));gl.uniform3fv(pgr.atlasFallback,fallback.slice(0,3));gl.uniform1f(pgr.fabric,entry.fabric);gl.uniform1f(pgr.useTexture,mesh.textureReady?1:0);gl.uniform1f(pgr.forceOpaque,forceOpaque?1:0);gl.uniform1f(pgr.depthBias,depthBias);gl.uniform1f(pgr.shininess,clamp(Number(mesh.material.shininess)||0,0,1));gl.uniform1f(pgr.eye,eyes?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform1i(pgr.texture,0);const draw=geometry=>{gl.bindBuffer(gl.ARRAY_BUFFER,geometry.pb);gl.vertexAttribPointer(pgr.pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.pos);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.nb);gl.vertexAttribPointer(pgr.norm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.norm);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.ub);gl.vertexAttribPointer(pgr.uv,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.uv);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);gl.drawElements(gl.TRIANGLES,geometry.count,geometry.indexType,0);};
-      if(mesh.physicalSleeveShell?.count){
-        // The physical shell is an opaque fabric underlay. Keeping its colour independent
-        // of atlas UVs prevents transparent/skin-coloured atlas islands from reopening the
-        // forearm, shoulder, neckline or bust after body morphs. The authored textured mesh
-        // is drawn immediately afterwards and retains every supplied pattern and material.
-        const sampled=sampledAppearanceColour(mesh),shellColour=sampled?sampled.map((value,index)=>index<3?value*colour[index]:1):(mesh.textureAverage||colour);
-        gl.uniform4fv(pgr.colour,[shellColour[0],shellColour[1],shellColour[2],1]);gl.uniform3fv(pgr.accent,shellColour.slice(0,3));gl.uniform1f(pgr.useTexture,0);draw(mesh.physicalSleeveShell);gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,accent.slice(0,3));gl.uniform1f(pgr.useTexture,mesh.textureReady?1:0);
-      }
-      draw(mesh);
+      const mesh=ensureMeshAppearanceAsset(entry.id);if(!mesh)continue;if(mesh.fitRevision!==appearanceFitRevision){updateMeshAppearanceAsset(mesh);mesh.fitRevision=appearanceFitRevision;appearanceRefits++;}
+      const eyes=entry.category==='Eyes',grooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category),tintedGrooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category),source=eyes||grooming&&mesh.textureReady?(tintedGrooming?colour4(entry.colour||'#3b2a22'):[1,1,1,1]):grooming?colour4(entry.colour||'#35261f'):mesh.material.diffuseColor,colour=source?.length>=3?[source[0],source[1],source[2],Number.isFinite(mesh.material.opacity)?mesh.material.opacity:1]:colour4(entry.colour||'#2e4551'),accent=eyes?colour4(bodySettings.eyeColor||'#514c48'):colour4('#d0a36f'),fallback=mesh.textureAverage||colour,forceOpaque=opaqueAppearanceCategories.has(entry.category)&&!appearanceUsesTextureTransparency(mesh),depthBias={'Finger nails':.00016,'Toe nails':.00016,Hair:.00008,'Facial hair':.00005,Eyebrows:.00006,Eyelashes:.00007,Eyewear:.00004}[entry.category]||0;
+      gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,accent.slice(0,3));gl.uniform3fv(pgr.atlasFallback,fallback.slice(0,3));gl.uniform1f(pgr.fabric,entry.fabric);gl.uniform1f(pgr.useTexture,mesh.textureReady?1:0);gl.uniform1f(pgr.forceOpaque,forceOpaque?1:0);gl.uniform1f(pgr.alphaCutout,grooming&&!eyes?1:0);gl.uniform1f(pgr.depthBias,depthBias);gl.uniform1f(pgr.shininess,clamp(Number(mesh.material.shininess)||0,0,1));gl.uniform1f(pgr.eye,eyes?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform1i(pgr.texture,0);const draw=geometry=>{gl.bindBuffer(gl.ARRAY_BUFFER,geometry.pb);gl.vertexAttribPointer(pgr.pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.pos);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.nb);gl.vertexAttribPointer(pgr.norm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.norm);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.ub);gl.vertexAttribPointer(pgr.uv,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.uv);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);gl.drawElements(gl.TRIANGLES,geometry.count,geometry.indexType,0);};
+      draw(mesh.renderSurface?.revision===appearanceFitRevision?mesh.renderSurface:mesh);
     }gl.disable(gl.BLEND);
+  }
+
+  function nippleSurfaceUVs(part,female) {
+    // The feminine UVs are the existing authored anchors. Both bundled bodies
+    // have the same topology and authored UVs on the nipple detail triangles.
+    if(female)return [[.37260722827911374,.5782814906747],[.6273927717208863,.5782814906747]];
+    if(importedRig?.bundledModel==='male'){
+      const landmarks=[
+        {vertices:[63753,64003,64160],weights:[.1524039518,.4592088263,.3883872219]},
+        {vertices:[63828,64199,64018],weights:[.1523954284,.3883629584,.4592416132]}
+      ];
+      return landmarks.map(({vertices,weights})=>{
+        const uv=[0,0];
+        vertices.forEach((source,index)=>{
+          const vertex=part.sourceIndices.indexOf(source);
+          uv[0]+=part.uvs[vertex*2]*weights[index];
+          uv[1]+=part.uvs[vertex*2+1]*weights[index];
+        });
+        return uv;
+      });
+    }
+    const result=[];
+    for(const side of [-1,1]){
+      let best=-1,score=Infinity;
+      for(let vertex=0;vertex<part.sourceIndices.length;vertex++){
+        const [x,y,z]=part.restPositions.subarray(vertex*3,vertex*3+3);
+        if(x*side<.22||x*side>.52||y<1.48||y>1.88)continue;
+        const distance=(x-side*.34)**2+(y-1.68)**2+(z-.18)**2*.15;
+        if(distance<score){score=distance;best=vertex;}
+      }
+      if(best>=0)result.push([part.uvs[best*2],part.uvs[best*2+1]]);
+    }
+    return result;
+  }
+
+  const bodyHairSamples=new WeakMap();
+  function sampleBodyHair(part,male){
+    if(bodyHairSamples.has(part))return bodyHairSamples.get(part);
+    const samples=[],id=part.id,upper=id.endsWith('_upper_arm'),thigh=id.endsWith('_thigh');
+    const onArm=upper||id.endsWith('_forearm'),onLeg=thigh||id.endsWith('_calf');
+    const trunk=id==='torso'||id==='pelvis'||thigh,nearAxilla=id==='torso'||upper;
+    const positions=part.restPositions,normals=part.restNormals,uvs=part.uvs,indices=part.indices;
+    if(!positions||!normals||!(onArm||onLeg||trunk)){return samples;}
+    let state=(indices.length|1)^0x91E10DA5;
+    const random=()=>{
+      state^=state<<13;state^=state>>>17;state^=state<<5;
+      return (state>>>0)/4294967296;
+    };
+    const envelope=(value,start,end,fade)=>step01(start,start+fade,value)*(1-step01(end-fade,end,value));
+    const falloff=(value,center,width)=>Math.exp(-(((value-center)/width)**2));
+    const depth=male?-.49:-.35;
+    for(let offset=0;offset<indices.length;offset+=3){
+      const ids=[indices[offset],indices[offset+1],indices[offset+2]];
+      const vertices=ids.map(index=>positions.subarray(index*3,index*3+3));
+      const area=Math.hypot(...cross(sub(vertices[1],vertices[0]),sub(vertices[2],vertices[0])))*.5;
+      const expected=area*790;
+      const count=Math.floor(expected+random());
+      if(!count)continue;
+      const us=ids.map(index=>uvs[index*2]);
+      if(Math.max(...us)-Math.min(...us)>.5){for(let index=0;index<3;index++)if(us[index]<.5)us[index]+=1;}
+      for(let index=0;index<count;index++){
+        const radius=Math.sqrt(random()),angle=random(),weights=[1-radius,radius*(1-angle),radius*angle];
+        const [x,y,z]=[0,1,2].map(axis=>vertices.reduce((sum,point,vertex)=>sum+point[axis]*weights[vertex],0));
+        const [nx,ny,nz]=[0,1,2].map(axis=>ids.reduce((sum,vertex,index)=>sum+normals[vertex*3+axis]*weights[index],0));
+        const ax=Math.abs(x),front=step01(depth+.04,depth+.22,z)*step01(.10,.51,nz);
+        const back=step01(.08,.27,depth-z)*step01(.10,.51,-nz);
+        const axilla=nearAxilla
+          ?1.68*falloff(ax,male?.71:.70,.12)*falloff(y,male?1.88:1.86,.13)
+            *falloff(z,male?-.65:-.49,.18)*step01(.02,.53,Math.max(-ny,-nx*Math.sign(x)))
+          :0;
+        const chest=trunk
+          ?front*(.78*envelope(y,1.12,male?2.19:2.08,.25)*falloff(ax,.18,.43)
+            +.47*envelope(y,.25,1.55,.25)*falloff(ax,.02,.17+.16*step01(.7,1.45,y)))
+          :0;
+        const backWeight=trunk
+          ?back*envelope(y,.47,2.38,.36)*falloff(ax,.15,.37)*(.47+.25*step01(.9,1.8,y))
+          :0;
+        const glute=trunk
+          ?back*.55*falloff(y,male?.22:.12,.31)*falloff(ax,.29,.26)*envelope(y,-.45,.68,.19)*step01(.03,.13,ax)
+          :0;
+        const arm=onArm?(upper?.70*(1-step01(1.60,1.99,y))*step01(.85,1.05,ax):.80)*(.73+.27*step01(-.2,.65,nz)):0;
+        const leg=onLeg?(thigh?.61*(1-step01(-.79,-.29,y)):.77)*(.67+.33*step01(-.49,.49,nz)):0;
+        const coverage=[axilla,chest,backWeight,glute,arm,leg];
+        const threshold=random();
+        if(Math.max(...coverage)<threshold)continue;
+        const u=us.reduce((sum,value,index)=>sum+value*weights[index],0)%1;
+        const v=1-ids.reduce((sum,vertex,index)=>sum+uvs[vertex*2+1]*weights[index],0);
+        samples.push({u,v,coverage,threshold,length:random(),tilt:random()-.5,bend:random()-.5,opacity:random()});
+      }
+    }
+    bodyHairSamples.set(part,samples);
+    return samples;
   }
 
   refreshTexture = function refreshTextureV6(p) {
@@ -1266,18 +1923,35 @@
     }[p.color] || '#dfc8b3');
     ctx.fillRect(0, 0, W, H);
     if(p.id==='torso'&&p.restPositions&&p.uvs){
-      const female=bodySettings.modelType==='female',volumeLift=female?clamp(((Number(bodySettings.breastSize)||50)-50)/350,0,1)*.026:0;p.nippleUVs=[];
-      for(const sign of [-1,1]){let best=-1,front=-Infinity;for(let vertex=0;vertex<p.restPositions.length/3;vertex++){const at=vertex*3,x=p.restPositions[at],y=p.restPositions[at+1],z=p.restPositions[at+2];if((x<0?-1:1)!==sign||Math.abs(x)<.16||Math.abs(x)>.52||y<1.38||y>1.88)continue;if(z>front){front=z;best=vertex;}}if(best>=0){const u=p.uvs[best*2]+(sign<0?-.028:.028);p.nippleUVs.push([u,p.uvs[best*2+1]+volumeLift]);}}
-      const skin=colour4(bodySettings.skinTone||'#dfc8b3').slice(0,3),natural=(scale,rose)=>`rgb(${skin.map((value,index)=>Math.round(clamp(value*scale+rose[index],0,1)*255)).join(',')})`,areola=natural(.72,[.095,.025,.022]),nipple=natural(.56,[.12,.032,.028]),size=.55+clamp(Number(bodySettings.nippleSize)||50,0,100)*.009,areolaW=(female?.011:.012)*size,areolaH=(female?.024:.017)*size,nippleW=(female?.004:.0045)*size,nippleH=(female?.0085:.0065)*size;for(const uv of p.nippleUVs||[])for(const wrap of [-1,0,1]){const x=(uv[0]+wrap)*W,y=(1-uv[1])*H;ctx.fillStyle=areola;ctx.beginPath();ctx.ellipse(x,y,W*areolaW,H*areolaH,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=nipple;ctx.beginPath();ctx.ellipse(x,y,W*nippleW,H*nippleH,0,0,Math.PI*2);ctx.fill();}
+      const female=bodySettings.modelType==='female';
+      p.nippleUVs??=nippleSurfaceUVs(p,female);
+      const skin=colour4(bodySettings.skinTone||'#dfc8b3').slice(0,3),natural=(scale,rose)=>`rgb(${skin.map((value,index)=>Math.round(clamp(value*scale+rose[index],0,1)*255)).join(',')})`,areola=natural(.72,[.095,.025,.022]),nipple=natural(.56,[.12,.032,.028]),size=.55+clamp(finiteNumber(bodySettings.nippleSize,50),0,200)*.007,areolaW=(female?.011:.012)*size,areolaH=(female?.024:.017)*size,nippleW=(female?.004:.0045)*size,nippleH=(female?.0085:.0065)*size;for(const uv of p.nippleUVs||[])for(const wrap of [-1,0,1]){const x=(uv[0]+wrap)*W,y=(1-uv[1])*H;ctx.fillStyle=areola;ctx.beginPath();ctx.ellipse(x,y,W*areolaW,H*areolaH,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=nipple;ctx.beginPath();ctx.ellipse(x,y,W*nippleW,H*nippleH,0,0,Math.PI*2);ctx.fill();}
     }
-    if(p.color==='skin'&&p.positions&&p.uvs){
-      const male=bodySettings.modelType==='male',id=p.id,enabled=(bodySettings.armHair&&/(upper_arm|forearm)/.test(id))||(bodySettings.legHair&&/(thigh|calf)/.test(id))||(bodySettings.armpitHair&&id==='torso')||(male&&bodySettings.torsoHair&&id==='torso')||(male&&bodySettings.backHair&&id==='torso')||(male&&bodySettings.buttHair&&id==='pelvis');
-      if(enabled){
-        const hair=colour4(bodySettings.hairColor||'#35261f').slice(0,3).map(value=>Math.round(value*255)),seed=(value=>{const x=Math.sin(value*12.9898)*43758.5453;return x-Math.floor(x);}),source=p.restPositions||p.positions;ctx.save();ctx.strokeStyle=`rgb(${hair.join(',')})`;ctx.lineCap='round';ctx.lineWidth=Math.max(.72,W/1150);
-        // Region tests use the neutral anatomical surface, so raising an arm
-        // cannot move an armpit patch onto the shoulder. Individual strands
-        // are short, curved and tapered by opacity rather than paired strokes.
-        for(let vertex=0;vertex<source.length/3;vertex+=2){const at=vertex*3,x=source[at],y=source[at+1],z=source[at+2],ax=Math.abs(x),front=z>0,upper=/upper_arm/.test(id),arm=bodySettings.armHair&&/(upper_arm|forearm)/.test(id)&&(!upper||y<1.88),leg=bodySettings.legHair&&/(thigh|calf)/.test(id),pit=bodySettings.armpitHair&&id==='torso'&&ax>.48&&ax<.74&&y>1.34&&y<1.78&&z>-.22&&z<.12,torso=male&&bodySettings.torsoHair&&id==='torso'&&front&&ax<.46&&y>.10&&y<1.75,back=male&&bodySettings.backHair&&id==='torso'&&!front&&ax<.60&&y>.15&&y<1.92,butt=male&&bodySettings.buttHair&&id==='pelvis'&&!front&&y>-.95;if(!(arm||leg||pit||torso||back||butt))continue;const density=pit ? .26 : (torso||back||butt) ? .48 : .58;if(seed(vertex+id.length)<density)continue;const u=p.uvs[vertex*2],v=1-p.uvs[vertex*2+1],base=pit?5.6:(torso||back||butt)?4.4:3.5,length=(base+seed(vertex*7.1)*(pit?4.8:3.2))*W/1024,angle=-.42+seed(vertex*3.7)*.84,bend=(seed(vertex*11.3)-.5)*length*.42,px=u*W,py=v*H,dx=Math.sin(angle)*length,dy=Math.cos(angle)*length,midX=px+dx*.52+bend,midY=py+dy*.44;ctx.globalAlpha=.26+seed(vertex*5.3)*.34;ctx.lineWidth=Math.max(.65,W/1300);ctx.beginPath();ctx.moveTo(px,py);ctx.quadraticCurveTo(midX,midY,px+dx,py+dy);ctx.stroke();ctx.globalAlpha*=.46;ctx.lineWidth=Math.max(.38,W/2100);ctx.beginPath();ctx.moveTo(midX,midY);ctx.quadraticCurveTo(px+dx*.82-bend*.12,py+dy*.78,px+dx*1.04,py+dy*1.04);ctx.stroke();}
+    if(p.color==='skin'&&p.restPositions&&p.uvs){
+      const switches=['armpitHair','torsoHair','backHair','buttHair','armHair','legHair'].map(key=>bodySettings[key]);
+      const density=clamp(finiteNumber(bodySettings.bodyHairDensity,50),0,100)/100;
+      if(density>0&&switches.some(Boolean)){
+        const height=.45+clamp(finiteNumber(bodySettings.bodyHairHeight,50),0,100)/100*1.35;
+        const hair=colour4(bodySettings.hairColor||'#35261f').slice(0,3).map(value=>Math.round(clamp(value*.70,0,1)*255));
+        const samples=sampleBodyHair(p,bodySettings.modelType==='male');
+        ctx.save();ctx.strokeStyle=`rgb(${hair.join(',')})`;ctx.lineCap='round';
+        for(const sample of samples){
+          const coverage=Math.max(...sample.coverage.map((value,index)=>switches[index]?value:0));
+          if(sample.threshold>density*coverage)continue;
+          const underarm=switches[0]&&sample.coverage[0]>.24;
+          const length=(underarm?5.3+sample.length*6:3.1+sample.length*5.2)*height*W/1024;
+          const direction=sample.tilt*(underarm?1.6:.97),dx=Math.sin(direction)*length,dy=Math.cos(direction)*length;
+          const y=sample.v*H,bend=sample.bend*length*.64;
+          ctx.globalAlpha=.31+sample.opacity*.41;
+          ctx.lineWidth=Math.max(.56,W/1400)*(underarm?1.24:1);
+          const x=sample.u*W;
+          const wraps=x<length?[x,x+W]:x>W-length?[x,x-W]:[x];
+          for(const origin of wraps){
+            ctx.beginPath();ctx.moveTo(origin,y);
+            ctx.quadraticCurveTo(origin+dx*.44+bend,y+dy*.39,origin+dx,y+dy);
+            ctx.stroke();
+          }
+        }
         ctx.restore();
       }
     }
@@ -1309,13 +1983,28 @@
     if (!hit) return null;
     const part = partById[hit.part];
     if (!part) return null;
+    for(let index=tattoos.length-1;index>=0;index--){
+      const tattoo=tattoos[index],mesh=decalMeshes.get(tattoo.id);
+      if(tattoo.hidden||tattoo.opacity===0||!mesh?.exactSurface)continue;
+      const triangle=mesh.hitUVs.get(hit.part)?.get(hit.triangle);
+      if(!triangle)continue;
+      const [u,v]=[0,1].map(axis=>triangle.reduce((sum,uv,index)=>sum+uv[axis]*hit.weights[index],0));
+      if(u<0||u>1||v<0||v>1)continue;
+      const x=Math.min(127,Math.floor(u*128)),y=Math.min(127,Math.floor((1-v)*128));
+      if(mesh.hitAlpha?.[(y*128+x)*4+3]>=7)return tattoo;
+    }
     let best = null, bestDistance = Infinity;
+    const assets=assetMap();
     for (const copy of decalsForPart(part)) {
-      const asset = assetMap()[copy.tattoo.asset], ratio = asset?.ratio || 1;
-      const width = copy.size / 2, height = clamp(copy.size * part.circumference / (part.length * ratio), .006, 1.25) / 2;
-      const deltaU = Math.min(Math.abs(copy.u - hit.u), 1 - Math.abs(copy.u - hit.u)), deltaV = Math.abs(copy.v - hit.v);
-      const score = Math.hypot(deltaU / (width + .01), deltaV / (height + .012));
-      if (score < bestDistance) { bestDistance = score; best = copy.tattoo; }
+      const tattoo=copy.tattoo;
+      if(tattoo.hidden||tattoo.opacity===0||decalMeshes.get(tattoo.id)?.exactSurface)continue;
+      const ratio=assets[tattoo.asset]?.ratio||1,angle=tattoo.rotation*RAD;
+      let du=hit.u-copy.u;du-=Math.round(du);
+      const dv=(hit.v-copy.v)*part.length/part.circumference;
+      const width=copy.size/2+.01,height=copy.size/(2*ratio)+.012;
+      const score=Math.hypot((du*Math.cos(angle)+dv*Math.sin(angle))/width,
+        (dv*Math.cos(angle)-du*Math.sin(angle))/height);
+      if(score<bestDistance){bestDistance=score;best=tattoo;}
     }
     return bestDistance < 1.6 ? best : null;
   };
@@ -1391,7 +2080,11 @@
 
   function closestSurfaceBinding(point, facing, maximumDistance, sourceRegion) {
     const spatial = decalSpatial, base = point.map(value => Math.floor(value / decalCell)), visited = new Set();
-    const radiusLimit = Math.min(6, Math.max(2, Math.ceil(maximumDistance / decalCell) + 1)), allowed = new Set(adjacentDecalRegions[sourceRegion] || [sourceRegion]);
+    // A decal belongs to the body region on which it was placed. Searching an
+    // adjacent region lets a wide arm decal jump across open space onto the
+    // torso, or a calf decal onto the opposite side of the leg. Anatomical
+    // joint crossings are handled explicitly by bindingAcrossRegion instead.
+    const radiusLimit = Math.min(6, Math.max(2, Math.ceil(maximumDistance / decalCell) + 1)), allowed = new Set([sourceRegion]);
     let best = null, bestScore = Infinity;
     search: for (let radius = 0; radius <= radiusLimit; radius++) {
       for (let x = -radius; x <= radius; x++) for (let y = -radius; y <= radius; y++) for (let z = -radius; z <= radius; z++) {
@@ -1456,6 +2149,27 @@
     return null;
   }
 
+  function exactSurfaceBinding(part,u,v,surface){
+    if(!surface||!importedRig?.bundledModel||surface.model!==importedRig.bundledModel||
+      surface.part!==part.id||surface.u!==u||surface.v!==v)return null;
+    const {triangle,weights}=surface;
+    if(!Number.isInteger(triangle)||triangle<0||triangle%3||triangle+2>=part.indices.length||
+      !Array.isArray(weights)||weights.length!==3||!weights.every(value=>Number.isFinite(value)&&value>=0&&value<=1)||
+      Math.abs(weights.reduce((sum,value)=>sum+value,0)-1)>1e-5)return null;
+    return {ids:Array.from(part.indices.subarray(triangle,triangle+3),index=>part.sourceIndices[index]),weights};
+  }
+
+  window.INK_ATLAS_SURFACE_WORLD_AT=(part,u,v,surface)=>{
+    const binding=importedRig&&(exactSurfaceBinding(part,u,v,surface)||uvBinding(part,u,v));
+    if(!binding)return null;
+    const point=[0,0,0];
+    binding.ids.forEach((id,index)=>{
+      const vertex=importedRig.worldPoint(id);
+      for(let axis=0;axis<3;axis++)point[axis]+=vertex[axis]*binding.weights[index];
+    });
+    return point;
+  };
+
   function nearestUVBinding(part, u, v) {
     if (!part?.sourceIndices) return null;
     const map = ensurePartUVMap(part), queryV = clamp(v, 0, 1); let best = null, bestDistance = Infinity;
@@ -1493,10 +2207,137 @@
     return candidates[0].binding;
   }
 
+  const limbCharts=new WeakMap();
+  function getLimbChart(part){
+    const match=/^(left|right)_(upper_arm|forearm|hand|thigh|calf|foot)$/.exec(part.id);
+    if(!match)return null;
+    const [,side,section]=match,arm=/arm|hand/.test(section);
+    if(!limbCharts.has(importedRig))limbCharts.set(importedRig,new Map());
+    const charts=limbCharts.get(importedRig),key=side+(arm?'Arm':'Leg');
+    if(charts.has(key))return charts.get(key);
+    const names=arm?['wrist','lowerarm01','upperarm01']:['foot','lowerleg01','upperleg01'];
+    const joints=names.map(name=>importedRig.accessoryJoint(side,name,true));
+    if(joints.some(point=>!point)){
+      charts.set(key,null);
+      return null;
+    }
+    const [distal,,proximal]=joints,up=normal(sub(proximal,distal));
+    const forward=normal(sub([0,0,1],scale(up,up[2]))),across=normal(cross(up,forward));
+    const distance=joints.map(point=>dot(sub(point,distal),up)),cache=new Map();
+    const coordinate=vertex=>{
+      if(!cache.has(vertex)){
+        const point=importedRig.neutralPoint(vertex),along=dot(sub(point,distal),up);
+        const segment=along<distance[1]?0:1;
+        const t=(along-distance[segment])/Math.max(.001,distance[segment+1]-distance[segment]);
+        const center=blendPoint(joints[segment],joints[segment+1],clamp(t,-.28,1.28));
+        const radial=sub(point,center);
+        cache.set(vertex,{angle:Math.atan2(dot(radial,across),dot(radial,forward)),along});
+      }
+      return cache.get(vertex);
+    };
+    const regions=(arm?['upper_arm','forearm','hand']:['thigh','calf','foot']).map(name=>side+'_'+name);
+    // Anatomical region boundaries are atlas cuts. Weld source peers to find
+    // the connected piece while excluding any disconnected faces with the same label.
+    const parents=new Map(),canonical=vertex=>importedRig.peerIndices(vertex)[0];
+    const root=vertex=>{
+      let component=parents.get(vertex)??vertex;
+      while(parents.has(component))component=parents.get(component);
+      if(component!==vertex)parents.set(vertex,component);
+      return component;
+    };
+    const faces=[];
+    for(const region of regions){
+      const target=partById[region];
+      if(!target)continue;
+      for(let offset=0;offset<target.indices.length;offset+=3){
+        const local=target.indices.subarray(offset,offset+3);
+        const ids=Array.from(local,index=>target.sourceIndices[index]);
+        const [first,second,third]=ids.map(vertex=>root(canonical(vertex)));
+        if(second!==first)parents.set(second,first);
+        if(third!==first&&third!==second)parents.set(third,first);
+        faces.push({region,offset,ids,local,coordinates:ids.map(coordinate)});
+      }
+    }
+    const components=new Map();
+    for(const face of faces){
+      const component=root(canonical(face.ids[0]));
+      if(!components.has(component))components.set(component,[]);
+      components.get(component).push(face);
+    }
+    const chart={coordinate,component:vertex=>components.get(root(canonical(vertex)))||[]};
+    charts.set(key,chart);
+    return chart;
+  }
+
+  function clipArtworkPolygon(vertices,axis,bound,sign){
+    const result=[];
+    let previous=vertices.at(-1),distance=(previous.uv[axis]-bound)*sign;
+    for(const vertex of vertices){
+      const nextDistance=(vertex.uv[axis]-bound)*sign;
+      if((distance<0)!==(nextDistance<0)){
+        const fraction=distance/(distance-nextDistance);
+        const mix=(from,to)=>from.map((value,index)=>value+(to[index]-value)*fraction);
+        result.push({uv:mix(previous.uv,vertex.uv),weights:mix(previous.weights,vertex.weights)});
+      }
+      if(nextDistance>=0)result.push(vertex);
+      previous=vertex;distance=nextDistance;
+    }
+    return result;
+  }
+
+  function buildLimbDecal(tattoo,part,asset,chart,anchor){
+    const turn=Math.PI*2,unwrap=(angle,reference)=>angle+turn*Math.round((reference-angle)/turn);
+    const anchorPoints=anchor.ids.map(chart.coordinate),reference=anchorPoints[0].angle;
+    const originAngle=anchorPoints.reduce((sum,point,index)=>sum+unwrap(point.angle,reference)*anchor.weights[index],0);
+    const originHeight=anchorPoints.reduce((sum,point,index)=>sum+point.along*anchor.weights[index],0);
+    const width=Math.max(.025,tattoo.size*part.circumference),height=width/(asset.ratio||1);
+    const angle=(tattoo.rotation||0)*RAD,c=Math.cos(angle),s=Math.sin(angle);
+    const radius=part.circumference/turn;
+    const nodes=[],uvs=[],indices=[],hitUVs=new Map();
+    const basis=[[1,0,0],[0,1,0],[0,0,1]];
+    for(const {region,offset,ids,local,coordinates} of chart.component(anchor.ids[0])){
+      const angles=coordinates.map(point=>unwrap(point.angle,coordinates[0].angle));
+      const midpoint=(angles[0]+angles[1]+angles[2])/3;
+      const longitudeShift=unwrap(midpoint,originAngle)-midpoint;
+      const artwork=coordinates.map((point,index)=>{
+        const x=(angles[index]+longitudeShift-originAngle)*radius,y=point.along-originHeight;
+        return [.5+(x*c+y*s)/width,.5+(-x*s+y*c)/height];
+      });
+      if([0,1].some(axis=>artwork.every(uv=>uv[axis]<0)||artwork.every(uv=>uv[axis]>1)))continue;
+      let polygon=artwork.map((uv,index)=>({uv,weights:basis[index]}));
+      for(const [axis,bound,sign] of [[0,0,1],[0,1,-1],[1,0,1],[1,1,-1]]){
+        polygon=clipArtworkPolygon(polygon,axis,bound,sign);
+        if(polygon.length<3)break;
+      }
+      if(polygon.length<3)continue;
+      const start=nodes.length;
+      if(!hitUVs.has(region))hitUVs.set(region,new Map());
+      hitUVs.get(region).set(offset,artwork);
+      for(const vertex of polygon){
+        nodes.push({ids,local,weights:vertex.weights,region});
+        uvs.push(...vertex.uv);
+      }
+      for(let vertex=1;vertex+1<polygon.length;vertex++)indices.push(start,start+vertex,start+vertex+1);
+    }
+    return {nodes,uvs:new Float32Array(uvs),indices:nodes.length>65535?new Uint32Array(indices):new Uint16Array(indices),
+      grid:0,hitUVs,exactSurface:true};
+  }
+
   function buildDecalBinding(tattoo, part, asset) {
+    const centerBinding=exactSurfaceBinding(part,tattoo.u,tattoo.v,tattoo.surface)
+      ||bindingAcrossRegion(part,tattoo.u,tattoo.v);
+    if(!centerBinding)return null;
+    const chart=getLimbChart(part);
+    if(chart)return buildLimbDecal(tattoo,part,asset,chart,centerBinding);
     const angle = tattoo.rotation * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
-    const width = Math.max(.025, tattoo.size * part.circumference), height = width / (asset.ratio || 1), curved = /head|pelvis|upper_arm|torso/.test(part.id), grid = matchMedia('(max-width: 780px)').matches ? (curved ? 13 : 11) : (curved ? 15 : 13), nodes = [], uvs = new Float32Array(grid * grid * 2);
-    const centerBinding = uvBinding(part, tattoo.u, tattoo.v); if (!centerBinding) return null;
+    const width = Math.max(.025, tattoo.size * part.circumference), height = width / (asset.ratio || 1);
+    const limb = /(?:upper_arm|forearm|hand|thigh|calf|foot)$/.test(part.id);
+    // Keep triangles short over the curvature of a wrapped limb decal.
+    const wrap = (Math.abs(width * c) + Math.abs(height * s)) / part.circumference;
+    const grid = limb ? clamp(Math.ceil(wrap * 17) * 2 + 1, 15, 41) : 15;
+    const nodes = [], uvs = new Float32Array(grid * grid * 2);
+    // The nearest-triangle fallback keeps every valid point on sparse calf and
+    // forearm UV islands placeable, including points close to their atlas seam.
     const center = bindingPosition(centerBinding), facing = bindingNormal(centerBinding); if (!center || !facing) return null;
     const du = .014, dv = .014, uBefore = bindingPosition(uvBinding(part, tattoo.u - du, tattoo.v)), uAfter = bindingPosition(uvBinding(part, tattoo.u + du, tattoo.v));
     const vBefore = bindingPosition(uvBinding(part, tattoo.u, clamp(tattoo.v - dv, 0, 1))), vAfter = bindingPosition(uvBinding(part, tattoo.u, clamp(tattoo.v + dv, 0, 1)));
@@ -1508,16 +2349,21 @@
     for (let row = 0; row < grid; row++) for (let col = 0; col < grid; col++) {
       const u = col / (grid - 1), v = row / (grid - 1), x = (u - .5) * width, y = (v - .5) * height;
       const rotatedX = x * c - y * s, rotatedY = x * s + y * c;
-      const target = add(center, add(scale(horizontal, rotatedX), scale(vertical, rotatedY)));
-      const projected = closestSurfaceBinding(target, facing, maximumDistance, part.id), fallback = bindingAcrossRegion(part, tattoo.u + rotatedX / part.circumference, tattoo.v + rotatedY / part.length);
-      nodes.push(projected || fallback || centerBinding); uvs.set([u, v], (row * grid + col) * 2);
+      const target = add(center, add(scale(horizontal, rotatedX), scale(vertical, rotatedY))),localU=tattoo.u+rotatedX/part.circumference,localV=tattoo.v+rotatedY/part.length,surfaceBinding=bindingAcrossRegion(part,localU,localV);
+      // Limb UVs are cylindrical and already encode a continuous wrap. Binding
+      // them directly prevents the planar projector from clipping at u=0/1,
+      // tunnelling through the limb, or landing on the nearby torso. Broader
+      // torso/head surfaces retain the local tangent-plane projection.
+      const projected=limb?null:closestSurfaceBinding(target, facing, maximumDistance, part.id);
+      nodes.push(limb?surfaceBinding:projected||surfaceBinding); uvs.set([u, v], (row * grid + col) * 2);
     }
     const indices = [];
     for (let row = 0; row < grid - 1; row++) for (let col = 0; col < grid - 1; col++) {
       const a = row * grid + col, b = a + 1, d = (row + 1) * grid + col, cidx = d + 1;
-      if (nodes[a] && nodes[b] && nodes[cidx] && nodes[d]) indices.push(a, b, cidx, a, cidx, d);
+      if (nodes[a] && nodes[b] && nodes[cidx]) indices.push(a, b, cidx);
+      if (nodes[a] && nodes[cidx] && nodes[d]) indices.push(a, cidx, d);
     }
-    return { nodes, uvs, indices: new Uint16Array(indices), grid };
+    return { nodes, uvs, indices: new Uint16Array(indices), grid,hitUVs:null,exactSurface:false };
   }
 
   let decalProgram = null;
@@ -1531,7 +2377,7 @@
 
   function uploadDecalTexture(mesh, tattoo, asset, image) {
     const signature = `${tattoo.colorMode}|${tattoo.inkColor}|${tattoo.saturation}|${tattoo.hue}|${tattoo.healing || 'healed'}|${tattoo.inkDensity ?? 88}|${tattoo.mask || 'none'}|${asset.src.length}|${image.naturalWidth}x${image.naturalHeight}`;
-    if (mesh.textureSignature === signature) return;
+    if(mesh.textureSignature===signature&&mesh.image===image&&(!mesh.exactSurface||mesh.hitAlpha))return;
     if (!mesh.texture) mesh.texture = gl.createTexture();
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512; const ctx = canvas.getContext('2d');
     const source = tattoo.colorMode === 'mono' ? tintedImage(image, tattoo.inkColor || '#171717') : image;
@@ -1554,17 +2400,24 @@
     }
     gl.bindTexture(gl.TEXTURE_2D, mesh.texture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    mesh.textureSignature = signature;
+    if(mesh.exactSurface){
+      const mask=document.createElement('canvas');
+      mask.width=mask.height=128;
+      const maskContext=mask.getContext('2d',{willReadFrequently:true});
+      maskContext.drawImage(canvas,0,0,128,128);
+      mesh.hitAlpha=maskContext.getImageData(0,0,128,128).data;
+    }
+    mesh.textureSignature=signature;mesh.image=image;
   }
 
   function ensureDecalMesh(tattoo) {
     const part = partById[tattoo.part], asset = assetMap()[tattoo.asset], image = imgCache[tattoo.asset], spatial = ensureDecalSpatial();
     if (!part || !asset || !spatial || !image?.complete || !image.naturalWidth) return null;
     let mesh = decalMeshes.get(tattoo.id); if (!mesh) { mesh = {}; decalMeshes.set(tattoo.id, mesh); }
-    const signature = `${spatial.serial}|${tattoo.part}|${tattoo.u.toFixed(5)}|${tattoo.v.toFixed(5)}|${tattoo.size.toFixed(5)}|${tattoo.rotation.toFixed(2)}|${asset.ratio}`;
+    const signature = `${spatial.serial}|${JSON.stringify(tattoo.surface||null)}|${tattoo.part}|${tattoo.u.toFixed(5)}|${tattoo.v.toFixed(5)}|${tattoo.size.toFixed(5)}|${tattoo.rotation.toFixed(2)}|${asset.ratio}`;
     if (mesh.signature !== signature) {
       const binding = buildDecalBinding(tattoo, part, asset); if (!binding) return null;
-      Object.assign(mesh, binding); mesh.signature = signature; mesh.positions = new Float32Array(binding.nodes.length * 3); mesh.normals = new Float32Array(binding.nodes.length * 3);
+      Object.assign(mesh, binding); mesh.signature = signature; mesh.poseRevision = null; mesh.neutralPositions = null; mesh.positions = new Float32Array(binding.nodes.length * 3); mesh.normals = new Float32Array(binding.nodes.length * 3);
       mesh.pb ||= gl.createBuffer(); mesh.nb ||= gl.createBuffer(); mesh.ub ||= gl.createBuffer(); mesh.ib ||= gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.ub); gl.bufferData(gl.ARRAY_BUFFER, mesh.uvs, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
     }
@@ -1572,11 +2425,28 @@
   }
 
   function updateDecalPose(mesh) {
-    for (let i = 0; i < mesh.nodes.length; i++) {
-      const node = mesh.nodes[i]; if (!node) continue;
-      const points = node.ids.map(index => importedRig.worldPoint(index)), p = [0, 0, 0];
-      for (let j = 0; j < 3; j++) for (let q = 0; q < 3; q++) p[q] += points[j][q] * node.weights[j];
-      const n = normal(cross(sub(points[1], points[0]), sub(points[2], points[0]))); mesh.positions.set(add(p, scale(n, .008)), i * 3); mesh.normals.set(n, i * 3);
+    if(mesh.poseRevision===appearanceFitRevision&&mesh.neutralPositions)return;
+    mesh.poseRevision=appearanceFitRevision;
+    let face,points;
+    for(let i=0;i<mesh.nodes.length;i++){
+      const node=mesh.nodes[i];
+      if(!node)continue;
+      if(face!==node.ids){
+        face=node.ids;
+        points=face.map(index=>importedRig.worldPoint(index));
+      }
+      const point=[0,0,0],surfaceNormal=[0,0,0];
+      const normals=node.local&&partById[node.region].normals;
+      for(let corner=0;corner<3;corner++){
+        const weight=node.weights[corner];
+        for(let axis=0;axis<3;axis++){
+          point[axis]+=points[corner][axis]*weight;
+          if(normals)surfaceNormal[axis]+=normals[node.local[corner]*3+axis]*weight;
+        }
+      }
+      const direction=normal(normals?surfaceNormal:cross(sub(points[1],points[0]),sub(points[2],points[0])));
+      mesh.positions.set(mesh.exactSurface?point:add(point,scale(direction,.008)),i*3);
+      mesh.normals.set(direction,i*3);
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pb); gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb); gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.DYNAMIC_DRAW);
     mesh.analysis = measureMeshDistortion(mesh);
@@ -1588,6 +2458,16 @@
       mesh.neutralPositions = new Float32Array(mesh.positions);
     }
     const changes = [], edge = (a, b) => { if (!mesh.nodes[a] || !mesh.nodes[b]) return; const distance = (array, i, j) => Math.hypot(array[i * 3] - array[j * 3], array[i * 3 + 1] - array[j * 3 + 1], array[i * 3 + 2] - array[j * 3 + 2]); const rest = distance(mesh.neutralPositions, a, b); if (rest > 1e-5) changes.push(Math.abs(distance(mesh.positions, a, b) / rest - 1)); };
+    if(mesh.exactSurface){
+      const visited=new Set();
+      for(let at=0;at<mesh.indices.length;at+=3){
+        const triangle=mesh.indices.subarray(at,at+3);
+        for(let corner=0;corner<3;corner++){
+          const a=triangle[corner],b=triangle[(corner+1)%3],key=Math.min(a,b)+','+Math.max(a,b);
+          if(!visited.has(key)){visited.add(key);edge(a,b);}
+        }
+      }
+    }
     for (let row = 0; row < mesh.grid; row++) for (let col = 0; col < mesh.grid; col++) { const i = row * mesh.grid + col; if (col + 1 < mesh.grid) edge(i, i + 1); if (row + 1 < mesh.grid) edge(i, i + mesh.grid); }
     changes.sort((a, b) => a - b); const max = changes[Math.floor(Math.max(0, changes.length - 1) * .92)] || 0, average = changes.reduce((sum, value) => sum + value, 0) / (changes.length || 1);
     return { max, average, percent: Math.round(max * 100), grade: max > .24 ? 'high' : max > .11 ? 'moderate' : 'good' };
@@ -1595,28 +2475,43 @@
 
   function measureTattooDistortion(tattoo) { const mesh = ensureDecalMesh(tattoo); if (!mesh) return null; updateDecalPose(mesh); return mesh.analysis; }
 
+  function decalMeshStats(id) {
+    const tattoo=tattoos.find(item=>item.id===id),mesh=tattoo&&ensureDecalMesh(tattoo),spatial=ensureDecalSpatial();if(!mesh||!spatial)return null;
+    const regions={},bindings=new Set();
+    for(const node of mesh.nodes){if(!node)continue;const center=[0,0,0];for(const vertex of node.ids)for(let axis=0;axis<3;axis++)center[axis]+=spatial.positions[vertex*3+axis]/node.ids.length;const region=node.region||rigGroupAt(...center);regions[region]=(regions[region]||0)+1;bindings.add(node.ids.join(',')+'|'+node.weights.map(value=>value.toFixed(4)).join(','));}
+    return {grid:mesh.grid,nodes:mesh.nodes.length,triangles:mesh.indices.length/3,uniqueBindings:bindings.size,regions,exactSurface:mesh.exactSurface};
+  }
+
   function renderProjectedDecals(xray=false) {
     if (software || !importedRig) return;
     ensureDecalProgram(); const live = new Set(tattoos.map(t => t.id));
     for (const [id, mesh] of decalMeshes) if (!live.has(id)) { for (const buffer of [mesh.pb, mesh.nb, mesh.ub, mesh.ib]) if (buffer) gl.deleteBuffer(buffer); if (mesh.texture) gl.deleteTexture(mesh.texture); decalMeshes.delete(id); }
-    gl.useProgram(decalProgram); gl.uniformMatrix4fv(decalProgram.locations.vp, false, viewProjection); if(xray)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
+    gl.useProgram(decalProgram); gl.uniformMatrix4fv(decalProgram.locations.vp, false, viewProjection); if(xray)gl.disable(gl.DEPTH_TEST);else gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
     for (const tattoo of tattoos) {
       if (tattoo.hidden) continue;
       const mesh = ensureDecalMesh(tattoo); if (!mesh || !mesh.indices.length) continue; updateDecalPose(mesh);
       const risk = mesh.analysis?.grade || 'good', riskColour = risk === 'high' ? [.92, .23, .25] : risk === 'moderate' ? [1, .64, .16] : [.28, .78, .48];
       gl.uniform1f(decalProgram.locations.opacity, (tattoo.opacity ?? .92)*(xray&&clothingCoverage(tattoo.part,tattoo.v)?.38:1)); gl.uniform1f(decalProgram.locations.analysis, window.INK_ATLAS_ANALYSIS_ON ? 1 : 0); gl.uniform3fv(decalProgram.locations.analysisColor, riskColour); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pb); gl.vertexAttribPointer(decalProgram.locations.pos, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(decalProgram.locations.pos);
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb); gl.vertexAttribPointer(decalProgram.locations.norm, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(decalProgram.locations.norm); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.ub); gl.vertexAttribPointer(decalProgram.locations.uv, 2, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(decalProgram.locations.uv);
-      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib); gl.bindTexture(gl.TEXTURE_2D, mesh.texture); gl.drawElements(gl.TRIANGLES, mesh.indices.length, gl.UNSIGNED_SHORT, 0);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib); gl.bindTexture(gl.TEXTURE_2D, mesh.texture); gl.drawElements(gl.TRIANGLES,mesh.indices.length,mesh.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT,0);
     }
-    gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);gl.depthFunc(gl.LESS);gl.enable(gl.DEPTH_TEST);
   }
+
+  window.INK_ATLAS_RESTORE_GRAPHICS=()=>{
+    meshAppearanceProgram=null;
+    meshAppearanceCache.clear();
+    garmentRefinements.clear();
+    decalProgram=null;
+    decalMeshes.clear();
+  };
 
   const drawSceneBase = drawScene;
   drawScene = function drawSceneWithProjectedDecals() {
     const shouldRender = dirtyScene;if(shouldRender)window.INK_ATLAS_BODY_CLIP_BOXES=appearanceBodyClipBoxes();drawSceneBase(); if (shouldRender) {
       // Ink is painted on the skin first. The depth buffer then lets every
       // garment hide precisely the pixels it physically covers.
-      renderProjectedDecals();renderAppearanceLayers();renderMeshAppearanceAssets();
+      renderProjectedDecals();renderMeshAppearanceAssets();
     }
   };
 
@@ -1710,20 +2605,38 @@
   });
   document.addEventListener('change', event => { if (event.target.id === 'tattooWidthCm') saveLayout(false); });
 
+  let initialLayoutReady,initialRestoreComplete=false,lastSavedLayout=null;
+  function layoutFingerprint(contents) {
+    return JSON.stringify([contents.pose,contents.tattoos,contents.bodySettings,
+      contents.customAssets.map(({src,...details})=>details)]);
+  }
+  function rememberSavedLayout(contents) {
+    lastSavedLayout={fingerprint:layoutFingerprint(contents),sources:contents.customAssets.map(asset=>asset.src)};
+  }
   saveLayout = function saveLayoutV6(showToast = true) {
+    if(!initialRestoreComplete)return false;
     try {
       const customAssets = ASSETS.filter(a => a.cat === 'Uploads' || a.cat === 'Generated');
       const savedAt = new Date();
-      const obj = writeStoredLayout({ version: 7, date: savedAt.toISOString(), pose, tattoos, customAssets, bodySettings });
+      const layout={version:7,date:savedAt.toISOString(),pose,tattoos,customAssets,bodySettings};
+      if(!showToast&&lastSavedLayout?.fingerprint===layoutFingerprint(layout)
+          &&customAssets.every((asset,index)=>asset.src===lastSavedLayout.sources[index]))return true;
+      const obj=writeStoredLayout(layout);
+      rememberSavedLayout(obj);
       if (obj.tattoos !== tattoos) { tattoos = obj.tattoos; updateUI(); }
       const status = $('saveStatus');
-      if (status) {
-        status.textContent = `Saved · ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-        status.dataset.saved = 'true';
-      }
-      if (showToast) toast('Layout saved in this browser');
+      layoutCommit.then(saved=>{
+        if(!saved)lastSavedLayout=null;
+        if(status){
+          status.textContent=saved?`Saved · ${savedAt.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}`:'Save failed · export a backup';
+          status.dataset.saved=String(saved);
+        }
+        if(showToast)toast(saved?'Layout saved in this browser':'Browser storage unavailable. Export a JSON backup.');
+      });
+      return true;
     } catch (error) {
-      if (showToast) toast('Browser storage full — export a JSON backup instead');
+      if (showToast) toast('Browser storage unavailable. Export a JSON backup.');
+      return false;
     }
   };
 
@@ -1739,7 +2652,15 @@
       if (event.target.matches('input, select, textarea')) saveLayout(false);
     });
     window.addEventListener('pagehide', () => saveLayout(false));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveLayout(false); });
     setInterval(() => saveLayout(false), 30000);
+    initialLayoutReady=restoreDurableLayoutIntoSession().then(restored=>{
+      if(restored)status.textContent='Restored from durable storage';
+    }).catch(error=>console.warn('Could not restore durable layout',error)).finally(()=>{
+      initialRestoreComplete=true;
+      if(stateRestored)rememberSavedLayout({pose,tattoos,bodySettings,
+        customAssets:ASSETS.filter(asset=>asset.cat==='Uploads'||asset.cat==='Generated')});
+    });
     $('jsonImport').addEventListener('change', async event => {
       const file = event.target.files?.[0];
       if (!file) return;
@@ -1754,8 +2675,8 @@
         if (/^#[0-9a-f]{6}$/i.test(imported.bodySettings.skinTone || '')) bodySettings.skinTone = imported.bodySettings.skinTone;
         if (Number.isFinite(imported.bodySettings.heightCm)) bodySettings.heightCm = Math.max(130, Math.min(220, imported.bodySettings.heightCm));
         for (const key of ['chestCm', 'waistCm', 'hipsCm', 'bicepsCm', 'thighsCm', 'shoulderCm', 'breastSize', 'pecSize', 'buttSize', 'muscleDefinition']) if (Number.isFinite(imported.bodySettings[key])) bodySettings[key] = imported.bodySettings[key];
-        { const importedBreastSize=Number(bodySettings.breastSize); bodySettings.breastSize=Number.isFinite(importedBreastSize)?Math.max(0,Math.min(400,importedBreastSize)):50; bodySettings.pecSize=clamp(Number(bodySettings.pecSize)||50,0,250);bodySettings.buttSize=clamp(Number(bodySettings.buttSize)||50,0,200);bodySettings.muscleDefinition=clamp(Number(bodySettings.muscleDefinition)||0,0,100); }
-        for (const key of ['lipColor', 'lipTonePosition', 'hairColor', 'hairTonePosition', 'facialHairColor', 'facialHairTonePosition', 'eyebrowColor', 'eyebrowTonePosition', 'eyelashColor', 'eyelashTonePosition', 'nippleSize', 'armpitHair', 'torsoHair', 'backHair', 'buttHair', 'armHair', 'legHair', 'eyeStyle', 'eyebrowStyle', 'eyelashStyle', 'fingerNailStyle', 'toeNailStyle', 'noseShape', 'earShape', 'cheekShape', 'eyeColor', 'renderQuality']) if (imported.bodySettings[key] !== undefined) bodySettings[key] = imported.bodySettings[key];
+        { const importedBreastSize=Number(bodySettings.breastSize); bodySettings.breastSize=Number.isFinite(importedBreastSize)?Math.max(0,Math.min(400,importedBreastSize)):50; bodySettings.pecSize=clamp(finiteNumber(bodySettings.pecSize,50),0,250);bodySettings.buttSize=clamp(finiteNumber(bodySettings.buttSize,50),0,200);bodySettings.muscleDefinition=clamp(Number(bodySettings.muscleDefinition)||0,0,100); }
+        for (const key of ['lipColor', 'lipTonePosition', 'hairColor', 'hairTonePosition', 'facialHairColor', 'facialHairTonePosition', 'eyebrowColor', 'eyebrowTonePosition', 'eyelashColor', 'eyelashTonePosition', 'nippleSize', 'bodyHairDensity', 'bodyHairHeight', 'armpitHair', 'torsoHair', 'backHair', 'buttHair', 'armHair', 'legHair', 'eyeStyle', 'eyebrowStyle', 'eyelashStyle', 'fingerNailStyle', 'toeNailStyle', 'noseShape', 'earShape', 'cheekShape', 'eyeColor', 'renderQuality']) if (imported.bodySettings[key] !== undefined) bodySettings[key] = imported.bodySettings[key];
         bodySettings.equippedAssets = Array.isArray(imported.bodySettings.equippedAssets) ? imported.bodySettings.equippedAssets.filter(id => appearanceById.has(id)).slice(0,20) : [];
         bodySettings.equippedAssets.forEach(id => loadAppearanceAsset(id).catch(error => console.warn(error)));
         window.INK_ATLAS_BODY_PROFILE = bodySettings.profile;
@@ -1770,10 +2691,10 @@
 
   const setPoseBase = setPose;
   let poseSaveTimer = 0;
-  setPose = function setPoseWithAutosave(next) {
+  setPose = function setPoseWithAutosave(next,autosave=true) {
     setPoseBase(next);
     clearTimeout(poseSaveTimer);
-    poseSaveTimer = setTimeout(() => saveLayout(false), 350);
+    if(autosave)poseSaveTimer = setTimeout(() => saveLayout(false), 350);
   };
 
   $('exportBtn').onclick = () => {
@@ -1880,7 +2801,7 @@
     if (region === 'selected') {
       const tattoo = tattoos.find(t => t.id === selectedId), part = tattoo && partById[tattoo.part];
       if (!part) { toast('Select a tattoo first, then choose Focus selected'); return; }
-      next = { target: worldAt(part, tattoo.u, tattoo.v), distance: 3.35, label: 'Selected tattoo' };
+      next = { target: worldAt(part,tattoo.u,tattoo.v,tattoo.surface), distance: 3.35, label: 'Selected tattoo' };
     }
     if (!next) return;
     camTarget = [...next.target]; camDist = next.distance; $('viewTitle').textContent = `${next.label} · focused view`; requestDraw();
@@ -1904,14 +2825,14 @@
       const rect = canvas.getBoundingClientRect(), px = (event.clientX - rect.left) * canvas.width / rect.width, py = (event.clientY - rect.top) * canvas.height / rect.height;
       if (event.deltaY < 0) {
         const hit = hitModel(px, py);
-        if (hit) { const point = worldAt(partById[hit.part], hit.u, hit.v), amount = clamp(.16 + Math.abs(event.deltaY) * .00045, .16, .58); camTarget = camTarget.map((value, i) => value + (point[i] - value) * amount); }
+        if (hit) { const point = hit.point, amount = clamp(.16 + Math.abs(event.deltaY) * .00045, .16, .58); camTarget = camTarget.map((value, i) => value + (point[i] - value) * amount); }
       }
       camDist = clamp(camDist * Math.exp(event.deltaY * .0011), 2.15, 18.5); $('viewTitle').textContent = 'Free orbit · zoom to pointer'; requestDraw();
     }, { capture: true, passive: false });
 
     canvas.addEventListener('dblclick', event => {
       const rect = canvas.getBoundingClientRect(), hit = hitModel((event.clientX - rect.left) * canvas.width / rect.width, (event.clientY - rect.top) * canvas.height / rect.height);
-      if (!hit) return; event.preventDefault(); event.stopImmediatePropagation(); camTarget = worldAt(partById[hit.part], hit.u, hit.v); camDist = Math.min(camDist, 3.5); $('viewTitle').textContent = `${nameOf(hit.part)} · focused view`; requestDraw();
+      if (!hit) return; event.preventDefault(); event.stopImmediatePropagation(); camTarget = hit.point; camDist = Math.min(camDist, 3.5); $('viewTitle').textContent = `${nameOf(hit.part)} · focused view`; requestDraw();
     }, true);
 
     let pan = null;
@@ -1929,16 +2850,29 @@
   }
 
   let bundledModelLoadGeneration=0;
+  let fileBodyPayload;
+  function loadFileBodyPayload() {
+    if(window.INK_ATLAS_MODEL_BASE64)return Promise.resolve();
+    if(!fileBodyPayload)fileBodyPayload=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      script.src=selectedBodyModel==='female'?'female-model-data.js':'model-data.js';
+      script.onload=resolve;
+      script.onerror=()=>{script.remove();fileBodyPayload=null;reject(new Error('Could not load the local body file'));};
+      document.head.append(script);
+    });
+    return fileBodyPayload;
+  }
+
   async function loadBundledModel() {
     const generation=++bundledModelLoadGeneration;
     const overlay = $('modelLoading');
     const button = $('loadBundledModelBtn');
-    const restoredPose = stateRestored ? { ...pose } : null;
     overlay.classList.add('on');
     button.disabled = true;
     modelStatus.textContent = 'Loading bundled realistic body…';
     try {
       let blob;
+      if(location.protocol==='file:')await loadFileBodyPayload();
       if (window.INK_ATLAS_MODEL_BASE64) {
         const encoded = window.INK_ATLAS_MODEL_BASE64;
         const chunks = [];
@@ -1954,11 +2888,13 @@
         if (!response.ok) throw new Error(`Model request failed (${response.status})`);
         blob = await response.blob();
       }
+      await initialLayoutReady;
+      const restoredPose = stateRestored ? { ...pose } : null;
       const file = new File([blob], V6.modelFile, { type: 'model/gltf-binary' });
-      const loaded=await loadAnatomicalGLB(file,()=>generation===bundledModelLoadGeneration);
+      const loaded=await loadAnatomicalGLB(file,()=>generation===bundledModelLoadGeneration,selectedBodyModel);
       if(!loaded||generation!==bundledModelLoadGeneration)return;
       updateAppearanceBodyMask();
-      if (restoredPose) setPose(restoredPose);
+      if (restoredPose) setPose(restoredPose,false);
       $('glCanvas').style.visibility = 'visible';
       const heightScale = bodySettings.heightCm / 178, armFactor = Math.max(pose.leftShoulder || 0, pose.rightShoulder || 0) / 155, legFactor=Math.max(Math.abs(pose.leftHip||0),Math.abs(pose.rightHip||0))/55;
       camTarget = [0, (.08 + armFactor * .32 + 3.41) * heightScale - 3.41, 0];
@@ -1971,7 +2907,7 @@
       modelStatus.textContent = error.message;
       $('glCanvas').style.visibility = 'hidden';
       try { localStorage.setItem('inkAtlas_model_load_error', JSON.stringify({
-        release: '1.6.80', at: new Date().toISOString(), model: window.INK_ATLAS_SELECTED_BODY_MODEL,
+        release: '1.6.81', at: new Date().toISOString(), model: window.INK_ATLAS_SELECTED_BODY_MODEL,
         payloadLength: window.INK_ATLAS_MODEL_BASE64?.length || 0, message: error.message, stack: error.stack || '',
         webgl2: typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext,
         userAgent: navigator.userAgent
@@ -2031,36 +2967,50 @@
   }
   renderLibrary();
   updateUI();
-  async function equipAppearanceAsset(id) {
+  async function equipAppearanceAsset(id,isCurrent=()=>true) {
     const item=appearanceById.get(id);if(!item)throw new Error('Unknown MakeHuman asset');
     await loadAppearanceAsset(id);
+    if(!isCurrent())return null;
     ensureMeshAppearanceAsset(id);
     const multi=new Set(['Body accessories','Underlayers']);
     bodySettings.equippedAssets=(bodySettings.equippedAssets||[]).filter(current=>current!==id&&(multi.has(item.category)||appearanceById.get(current)?.category!==item.category));
     bodySettings.equippedAssets.push(id);syncNativeEyeVisibility();updateAppearanceBodyMask();parts.forEach(part=>part.dirty=true);requestDraw();return item;
   }
   function removeAppearanceAsset(id){bodySettings.equippedAssets=(bodySettings.equippedAssets||[]).filter(current=>current!==id);syncNativeEyeVisibility();updateAppearanceBodyMask();parts.forEach(part=>part.dirty=true);requestDraw();}
-  function appearanceAssetStats(id){const mesh=meshAppearanceCache.get(id);if(!mesh)return null;const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],restMin=[Infinity,Infinity,Infinity],restMax=[-Infinity,-Infinity,-Infinity],referenced=new Uint8Array(mesh.positions.length/3);for(const vertex of mesh.indices)referenced[vertex]=1;for(let vertex=0;vertex<referenced.length;vertex++){if(!referenced[vertex])continue;const i=vertex*3;for(let axis=0;axis<3;axis++){min[axis]=Math.min(min[axis],mesh.positions[i+axis]);max[axis]=Math.max(max[axis],mesh.positions[i+axis]);restMin[axis]=Math.min(restMin[axis],mesh.restPositions[i+axis]);restMax[axis]=Math.max(restMax[axis],mesh.restPositions[i+axis]);}}return {vertices:mesh.positions.length/3,renderedVertices:referenced.reduce((sum,value)=>sum+value,0),min,max,restMin,restMax,finite:[...min,...max].every(Number.isFinite)&&!mesh.fitStats?.invalidVertices,backingTriangles:(mesh.backing?.count||0)/3,physicalSleeveTriangles:(mesh.physicalSleeveShell?.count||0)/3,materialOpacity:mesh.material?.opacity,alphaCoverage:mesh.alphaMap?{opaqueFraction:mesh.alphaMap.opaqueFraction,sampledOpaqueFraction:mesh.alphaMap.sampledOpaqueFraction,sampledLowFraction:mesh.alphaMap.sampledLowFraction,sampledMean:mesh.alphaMap.sampledMean}:null,textureTransparent:appearanceUsesTextureTransparency(mesh),...mesh.fitStats};}
+  function appearanceAssetStats(id){const mesh=meshAppearanceCache.get(id);if(!mesh)return null;const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity],restMin=[Infinity,Infinity,Infinity],restMax=[-Infinity,-Infinity,-Infinity],referenced=new Uint8Array(mesh.positions.length/3);for(const vertex of mesh.indices)referenced[vertex]=1;for(let vertex=0;vertex<referenced.length;vertex++){if(!referenced[vertex])continue;const i=vertex*3;for(let axis=0;axis<3;axis++){min[axis]=Math.min(min[axis],mesh.positions[i+axis]);max[axis]=Math.max(max[axis],mesh.positions[i+axis]);restMin[axis]=Math.min(restMin[axis],mesh.restPositions[i+axis]);restMax[axis]=Math.max(restMax[axis],mesh.restPositions[i+axis]);}}return {vertices:mesh.positions.length/3,renderedVertices:referenced.reduce((sum,value)=>sum+value,0),min,max,restMin,restMax,finite:[...min,...max].every(Number.isFinite)&&!mesh.fitStats?.invalidVertices,backingTriangles:(mesh.backing?.count||0)/3,authoredGeometryOnly:!mesh.generatedAccessoryGeometry,materialOpacity:mesh.material?.opacity,alphaCoverage:mesh.alphaMap?{opaqueFraction:mesh.alphaMap.opaqueFraction,sampledOpaqueFraction:mesh.alphaMap.sampledOpaqueFraction,sampledLowFraction:mesh.alphaMap.sampledLowFraction,sampledMean:mesh.alphaMap.sampledMean}:null,textureTransparent:appearanceUsesTextureTransparency(mesh),...mesh.fitStats};}
+  function appearanceAssetTopologyStats(id){
+    const mesh=meshAppearanceCache.get(id);if(!mesh)return null;const triangleRatios=[],edgeRatios=[],area=(a,b,c)=>Math.hypot(...cross(sub(b,a),sub(c,a)))*.5,edge=(a,b)=>Math.hypot(...sub(a,b)),point=(source,vertex)=>[source[vertex*3],source[vertex*3+1],source[vertex*3+2]];
+    for(let at=0;at<mesh.indices.length;at+=3){const ids=[mesh.indices[at],mesh.indices[at+1],mesh.indices[at+2]],a=point(mesh.positions,ids[0]),b=point(mesh.positions,ids[1]),c=point(mesh.positions,ids[2]),ra=point(mesh.restPositions,ids[0]),rb=point(mesh.restPositions,ids[1]),rc=point(mesh.restPositions,ids[2]);triangleRatios.push(area(a,b,c)/Math.max(1e-8,area(ra,rb,rc)));for(const [p,q,rp,rq] of [[a,b,ra,rb],[b,c,rb,rc],[c,a,rc,ra]])edgeRatios.push(edge(p,q)/Math.max(1e-8,edge(rp,rq)));}
+    const summarize=values=>values.length?{min:Math.min(...values),max:Math.max(...values),low:values.filter(value=>value<.25).length,high:values.filter(value=>value>2.5).length}:null;return {triangles:summarize(triangleRatios),edges:summarize(edgeRatios)};
+  }
+  function garmentTriangleClearanceStats(id){
+    const mesh=meshAppearanceCache.get(id);if(!mesh?.bindNeutralAnchors)return null;const geometry=mesh.renderSurface?.revision===appearanceFitRevision?mesh.renderSurface:mesh,neutralPositions=geometry.neutralPositions||mesh.bindNeutralAnchors,result={renderSurface:!!mesh.renderSurface,vertices:{count:0,inside:0,near:0,min:Infinity},edges:{count:0,inside:0,near:0,min:Infinity},centroids:{count:0,inside:0,near:0,min:Infinity}},measure=(point,neutral,target)=>{const projection=nearestCurrentGarmentSurface(point,rigGroupAt(...neutral));if(!projection)return;const distance=dot(sub(point,projection.anchor),projection.normal);target.count++;if(distance<0)target.inside++;if(distance<.008)target.near++;target.min=Math.min(target.min,distance);};
+    for(let vertex=0;vertex<geometry.positions.length/3;vertex++){const at=vertex*3;measure([geometry.positions[at],geometry.positions[at+1],geometry.positions[at+2]],[neutralPositions[at],neutralPositions[at+1],neutralPositions[at+2]],result.vertices);}
+    for(let at=0;at<geometry.indices.length;at+=3){const ids=[geometry.indices[at],geometry.indices[at+1],geometry.indices[at+2]],points=ids.map(vertex=>[geometry.positions[vertex*3],geometry.positions[vertex*3+1],geometry.positions[vertex*3+2]]),neutral=ids.map(vertex=>[neutralPositions[vertex*3],neutralPositions[vertex*3+1],neutralPositions[vertex*3+2]]);measure(points[0].map((value,axis)=>(value+points[1][axis]+points[2][axis])/3),neutral[0].map((value,axis)=>(value+neutral[1][axis]+neutral[2][axis])/3),result.centroids);for(const [first,second] of [[0,1],[1,2],[2,0]])measure(points[first].map((value,axis)=>(value+points[second][axis])/2),neutral[first].map((value,axis)=>(value+neutral[second][axis])/2),result.edges);}
+    for(const name of ['vertices','edges','centroids'])if(!Number.isFinite(result[name].min))result[name].min=null;return result;
+  }
   function footwearRegistrationStats(id){const mesh=meshAppearanceCache.get(id);if(!mesh||mesh.catalog?.category!=='Shoes')return null;const result={};for(const side of ['left','right']){const foot=partById[`${side}_foot`],sign=side==='left'?-1:1;if(!foot)continue;const footBounds=positionBounds(foot.positions),values=[];for(let at=0;at<mesh.positions.length;at+=3)if((mesh.restPositions[at]||mesh.positions[at])*sign>=0)values.push(mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]);if(values.length<9)continue;const all=positionBounds(values),height=all.max[1]-all.min[1],limit=all.min[1]+Math.min(.36,Math.max(.18,height*.34)),contact=[];for(let at=0;at<values.length;at+=3)if(values[at+1]<=limit)contact.push(values[at],values[at+1],values[at+2]);const bed=positionBounds(contact.length>=9?contact:values);result[side]={centerDelta:[bed.center[0]-footBounds.center[0],bed.center[2]-footBounds.center[2]],soleDelta:bed.min[1]-footBounds.min[1],contactVertices:(contact.length||values.length)/3};}return result;}
   function bodyMorphRegionStats(){
     if(!importedRig?.neutralPoint||!importedRig?.worldPoint)return null;
     const regions={
-      sternum:point=>Math.abs(point[0])<.065&&point[1]>1.38&&point[1]<2.02&&point[2]>.05,
+      sternum:point=>Math.abs(point[0])<.010&&point[1]>1.38&&point[1]<2.02&&point[2]>.05,
       breastLobes:point=>Math.abs(Math.abs(point[0])-.285)<.19&&point[1]>1.35&&point[1]<2.10&&point[2]>.05,
+      lowerChest:point=>Math.abs(point[0])>.05&&Math.abs(point[0])<.72&&point[1]>1.02&&point[1]<1.32&&point[2]>.05&&point[2]<.175,
       pecPlate:point=>Math.abs(point[0])>.09&&Math.abs(point[0])<.68&&point[1]>1.42&&point[1]<2.08&&point[2]>-.15,
       pecSternum:point=>Math.abs(point[0])<.025&&point[1]>1.45&&point[1]<2.04&&point[2]>-.15,
-      centralPelvis:point=>Math.abs(point[0])<.12&&point[1]>-.68&&point[1]<.10&&point[2]<-.08,
-      gluteLobes:point=>Math.abs(Math.abs(point[0])-.35)<.22&&point[1]>-.78&&point[1]<.08&&point[2]<-.08
+      centralPelvis:point=>Math.abs(point[0])<.10&&point[1]>-.68&&point[1]<.10&&point[2]<-.08,
+      gluteLobes:point=>Math.abs(Math.abs(point[0])-.29)<.19&&point[1]>-.10&&point[1]<.53&&point[2]<-.72,
+      lowerHamstrings:point=>Math.abs(Math.abs(point[0])-.43)<.22&&point[1]>-1.10&&point[1]<-.72&&point[2]<-.58
     },result={};
     for(const [name,accept] of Object.entries(regions)){const sum=[0,0,0];let count=0;for(let vertex=0;vertex<importedRig.surfaceVertexCount;vertex++){const neutral=importedRig.neutralPoint(vertex);if(!accept(neutral))continue;const point=importedRig.worldPoint(vertex);for(let axis=0;axis<3;axis++)sum[axis]+=point[axis];count++;}result[name]={count,mean:count?sum.map(value=>value/count):[0,0,0]};}
     return result;
   }
   window.InkAtlasV7Bridge = {
-    bodySettings, appearanceCatalog, measureTattooDistortion, decalMeshes, focusBodyRegion,
-    equipAppearanceAsset, removeAppearanceAsset, appearanceAssetStats, footwearRegistrationStats, bodyMorphRegionStats, bodyPartStats:id=>{const part=partById[id];return part?positionBounds(part.positions):null;}, visibleAppearanceAssetIds:()=>activeMeshAppearanceAssets().map(entry=>entry.id), appearanceBodyMaskStats:()=>({...appearanceBodyMaskState}), appearancePassStats:()=>appearancePasses().map(({part,bounds,worldMin,worldMax,offset})=>({part,bounds,worldMin,worldMax,offset})), appearanceClipStats:()=>appearanceBodyClipBoxes(), appearancePerformanceStats:()=>({fitRevision:appearanceFitRevision,refits:appearanceRefits}), isAppearanceAssetEquipped:id=>(bodySettings.equippedAssets||[]).includes(id),
+    bodySettings, loadAppearanceAsset, layoutReady:initialLayoutReady, appearanceCatalog, measureTattooDistortion, decalMeshStats, decalMeshes, focusBodyRegion,
+    equipAppearanceAsset, removeAppearanceAsset, appearanceAssetStats, appearanceAssetTopologyStats, garmentTriangleClearanceStats, footwearRegistrationStats, bodyMorphRegionStats, bodyPartStats:id=>{const part=partById[id];return part?positionBounds(part.positions):null;}, visibleAppearanceAssetIds:()=>activeMeshAppearanceAssets().map(entry=>entry.id), appearanceBodyMaskStats:()=>({...appearanceBodyMaskState}), appearancePassStats:()=>appearancePasses().map(({part,bounds,worldMin,worldMax,offset})=>({part,bounds,worldMin,worldMax,offset})), appearanceClipStats:()=>appearanceBodyClipBoxes(), appearancePerformanceStats:()=>({fitRevision:appearanceFitRevision,refits:appearanceRefits}), isAppearanceAssetEquipped:id=>(bodySettings.equippedAssets||[]).includes(id),
     resetAnalysisBaselines: () => { for (const mesh of decalMeshes.values()) mesh.neutralPositions = null; },
     markAllDirty: () => { parts.forEach(part => part.dirty = true); requestDraw(); },
-    updateClothing: () => { parts.forEach(part => part.dirty = true); requestDraw(); },
+    updateClothing: () => { syncNativeEyeVisibility();parts.forEach(part => part.dirty = true); requestDraw(); },
     updateRenderQuality: quality => {
       bodySettings.renderQuality = quality;
       const automatic = matchMedia('(max-width: 780px)').matches || (navigator.deviceMemory && navigator.deviceMemory <= 4) ? 1.15 : 1.75;

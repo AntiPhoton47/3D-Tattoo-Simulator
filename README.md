@@ -6,7 +6,7 @@ Ink Atlas is a local-first 3D tattoo placement simulator. It combines a rigged a
 
 ## Run locally
 
-The fastest option is to open `index.html` directly. Both realistic body choices are embedded in local JavaScript payloads, so the core application also works from a `file://` URL.
+To open the core application without a server, open `index.html` directly. The selected body loads from its bundled JavaScript file.
 
 For installable offline mode, double-click `start.command` on macOS, or run:
 
