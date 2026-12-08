@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#111418"/><meta name="description" content="A local-first 3D tattoo placement simulator with pose analysis, colour planning and printable stencils."/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a221e'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23ebc9a4'/%3E%3C/svg%3E"/>
-<link rel="stylesheet" href="v6.css?v=1.6.248"/>
-<link rel="stylesheet" href="v7.css?v=1.6.248"/>
+<link rel="stylesheet" href="v6.css?v=1.6.249"/>
+<link rel="stylesheet" href="v7.css?v=1.6.249"/>
 <style>
 :root{--bg:#101318;--panel:#171b21;--elev:#20262e;--stroke:#313a44;--text:#f0ede6;--muted:#9da7ad;--accent:#d5a779;--accent2:#ebc9a4;--danger:#ea928e;--good:#98c5ad}*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}.app{display:grid;grid-template-rows:68px minmax(0,1fr);height:100dvh;min-height:620px}.top{display:flex;align-items:center;gap:18px;padding:12px 24px;border-bottom:1px solid var(--stroke);background:#15191e;z-index:5}.brand{display:flex;align-items:center;gap:12px;min-width:210px}.logo{width:38px;height:38px;border:1px solid #b88c65;border-radius:12px;display:grid;place-items:center;font-size:22px;font-family:Georgia,serif;color:var(--accent2);background:#2a221e}.wordmark{font-size:18px;font-weight:750;letter-spacing:.19em}.wordmark span{color:var(--accent)}.subbrand{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:3px}.top .intro{color:var(--muted);font-size:12px;flex:1;line-height:1.4}.btn{background:var(--elev);color:var(--text);border:1px solid var(--stroke);padding:9px 12px;border-radius:9px;white-space:nowrap;font-size:12px;font-weight:650;transition:background .12s,border .12s}.btn:hover{background:#303841}.btn.gold{background:#bd9168;color:#101318;border-color:#d9ad83}.btn.gold:hover{background:#e0b78f}.btn.ghost{background:transparent}.btn.danger{color:#efb1ae}.btn.tiny{font-size:11px;padding:7px 9px}.topbuttons{display:flex;gap:8px}.layout{min-height:0;display:grid;grid-template-columns:290px minmax(350px,1fr) 294px;overflow:hidden}.sidebar{background:var(--panel);overflow-y:auto;scrollbar-color:#47505b transparent;padding:18px;border-right:1px solid var(--stroke)}.right{border-right:0;border-left:1px solid var(--stroke)}.sidebar h2{font-family:Georgia,serif;font-size:23px;margin:2px 0 3px;font-weight:400;letter-spacing:-.02em}.eyebrow{font-size:10px;letter-spacing:.17em;color:var(--accent);font-weight:750;text-transform:uppercase}.muted{color:var(--muted)}.sidebar p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:11px;color:#b5bec5;font-weight:650}.search{width:100%;border:1px solid var(--stroke);background:#11161b;padding:10px 12px;border-radius:9px;color:var(--text);outline:0}.filter{display:flex;gap:5px;overflow-x:auto;margin-bottom:12px;padding-bottom:5px}.filter button{background:transparent;border:1px solid var(--stroke);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:11px;white-space:nowrap}.filter button.on{background:#41362d;border-color:#a87a59;color:#f4cdab}.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.asset{border:1px solid var(--stroke);background:#1e242b;border-radius:12px;min-height:148px;text-align:left;color:var(--text);padding:9px;display:flex;flex-direction:column;gap:7px}.asset:hover,.asset.on{border-color:var(--accent);background:#272831}.asset .preview{height:83px;border-radius:8px;background:linear-gradient(145deg,#ebdfcf,#c6bba9);display:grid;place-items:center;overflow:hidden}.asset img{display:block;width:80%;height:82%;object-fit:contain;filter:contrast(1.18)}.assetname{font-size:11px;font-weight:650;line-height:1.3;min-height:26px}.assetkind{color:#a4abb1;font-size:10px}.separator{border-top:1px solid var(--stroke);margin:18px 0}.canvas-wrap{position:relative;background:radial-gradient(ellipse at 50% 45%,#29313b 0%,#151a21 70%,#101419 100%);overflow:hidden;touch-action:none}#glCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#glCanvas.grabbing{cursor:grabbing}#glCanvas.placing{cursor:crosshair}.viewtools{position:absolute;top:20px;left:18px;right:18px;display:flex;align-items:start;justify-content:space-between;gap:10px;pointer-events:none}.viewtools>*{pointer-events:auto}.viewheading{font-size:10px;color:#d0b497;letter-spacing:.18em;font-weight:800}.viewtitle{font-size:21px;font-family:Georgia,serif;letter-spacing:-.02em;margin-top:3px}.viewopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}.viewopts .btn{background:#242a32df;backdrop-filter:blur(9px)}.hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);border:1px solid #53585e77;background:#1f252cdd;border-radius:99px;padding:10px 16px;color:#c3c6cb;font-size:11px;white-space:nowrap;max-width:94%;text-overflow:ellipsis;overflow:hidden;pointer-events:none}.model-note{position:absolute;top:90px;left:18px;max-width:200px;font-size:11px;line-height:1.5;color:#a6b0b8}.scene-foot{position:absolute;bottom:16px;right:18px;font-size:10px;color:#79838d;pointer-events:none}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.pill{background:#292f37;border:1px solid var(--stroke);border-radius:99px;padding:5px 9px;font-size:10px;color:#d3b28c}.select-help{padding:16px;border:1px dashed #48505a;border-radius:12px;color:var(--muted);font-size:12px;line-height:1.7;margin-top:12px}.control{display:flex;align-items:center;gap:8px;margin:10px 0}.control label{width:62px;color:#b4bdc3;font-size:11px;flex:none}.control input[type=range]{flex:1;min-width:50px;accent-color:var(--accent)}.control output{width:40px;text-align:right;font-size:11px;color:#ece0d5;font-variant-numeric:tabular-nums}.inspector-preview{display:flex;align-items:center;gap:10px;padding:12px;background:#22272e;border-radius:11px;margin:12px 0}.inspector-preview img{width:52px;height:52px;object-fit:contain;background:#ddd2c2;border-radius:8px;padding:5px}.inspector-preview .nm{font-size:13px;font-weight:700}.inspector-preview .place{font-size:10px;color:var(--muted);margin-top:4px}.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.section-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:19px 0 10px;font-weight:800}.placements{display:flex;flex-direction:column;gap:5px}.placed{display:flex;align-items:center;text-align:left;gap:9px;padding:8px;border:1px solid transparent;background:transparent;color:var(--text);border-radius:8px;width:100%}.placed:hover,.placed.on{background:#2a3038;border-color:#414b55}.placed .dot{width:26px;height:26px;flex:none;border-radius:7px;background:#e3d7c7;display:grid;place-items:center;color:#34302e;font-size:12px;font-family:Georgia,serif}.placed .body{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.placed small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.footertext{font-size:10px;color:#7d8791;line-height:1.6;margin-top:14px}.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:#e9d1b5;color:#16191d;border-radius:12px;padding:11px 17px;font-size:12px;font-weight:700;box-shadow:0 15px 35px #0006;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}.empty{font-size:12px;color:var(--muted);line-height:1.5;padding:14px}.mobilehelp{display:none}.tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#ccaa82}.uploadbox{margin:14px 0 0}.uploadbox input{display:none}.uploadbox label{display:block;padding:11px;border:1px dashed #8c7968;background:#27241f;border-radius:9px;color:#ecd3b6;font-size:12px;text-align:center;cursor:pointer}.top svg{width:14px;height:14px}.detailtxt{font-size:11px;line-height:1.65;color:#9da7ad}.intro a{color:var(--accent)}
 @media(max-width:1050px){.layout{grid-template-columns:240px minmax(340px,1fr) 250px}.sidebar{padding:13px}.top{padding:10px 14px}.top .intro{display:none}.brand{min-width:unset;flex:1}.btn{padding:9px}}
@@ -339,7 +339,7 @@ function markIntentionalEmptyLayout(){try{sessionStorage.setItem(EMPTY_INTENT_ST
 window.INK_ATLAS_MARK_EMPTY_INTENT=markIntentionalEmptyLayout;
 function readStoredLayout(){let best=null,bestTime=-Infinity;for(const key of [STORE,PENDING_STORE,BACKUP_STORE]){try{const value=localStorage.getItem(key);if(!value)continue;const parsed=JSON.parse(value),time=Date.parse(parsed?.date||'')||0;if(parsed&&typeof parsed==='object'&&time>bestTime){best=parsed;bestTime=time;}}catch(_){}}return best;}
 function openDurableStore(){if(!('indexedDB'in window))return Promise.reject(new Error('IndexedDB unavailable'));if(!window.INK_ATLAS_DURABLE_DB)window.INK_ATLAS_DURABLE_DB=new Promise((resolve,reject)=>{const request=indexedDB.open(DURABLE_DB,1);request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains(DURABLE_STORE))db.createObjectStore(DURABLE_STORE)};request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});return window.INK_ATLAS_DURABLE_DB;}
-async function persistDurableLayout(obj){const db=await openDurableStore();await new Promise((resolve,reject)=>{const transaction=db.transaction(DURABLE_STORE,'readwrite');transaction.objectStore(DURABLE_STORE).put(obj,DURABLE_KEY);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error)});window.INK_ATLAS_DURABLE_SAVED_AT=obj.date;return obj;}
+async function persistDurableLayout(obj){const snapshot=structuredClone(obj);const db=await openDurableStore();await new Promise((resolve,reject)=>{const transaction=db.transaction(DURABLE_STORE,'readwrite');transaction.objectStore(DURABLE_STORE).put(snapshot,DURABLE_KEY);transaction.oncomplete=resolve;transaction.onerror=()=>reject(transaction.error);transaction.onabort=()=>reject(transaction.error)});window.INK_ATLAS_DURABLE_SAVED_AT=snapshot.date;return snapshot;}
 async function readDurableLayout(){try{const db=await openDurableStore();return await new Promise((resolve,reject)=>{const request=db.transaction(DURABLE_STORE,'readonly').objectStore(DURABLE_STORE).get(DURABLE_KEY);request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error)})}catch(error){console.warn('Durable project storage unavailable',error);return null}}
 let layoutCommit=Promise.resolve(true);
 function writeStoredLayout(obj){
@@ -517,7 +517,7 @@ function nearestTattoo(hit){if(!hit)return null;let p=partById[hit.part],choices
 let toastTimeout;function toast(message){const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),2700)}
 function nameOf(part){return ({torso:'Torso',pelvis:'Pelvis',neck:'Neck'}[part]||part.replace(/_/g,' ').replace(/\b\w/g,ch=>ch.toUpperCase()))}
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function normalizeImportedAsset(a){if(!a||typeof a.src!=='string'||!/^data:image\/(?:png|jpeg|webp|svg\+xml)(?:;base64)?,/i.test(a.src))return null;let id=String(a.id||'').replace(/[^a-z0-9_-]/gi,'').slice(0,96);if(!id)return null;return{id,name:String(a.name||'Custom artwork').slice(0,120),cat:a.cat==='Generated'?'Generated':'Uploads',src:a.src,size:clamp(Number(a.size)||.25,.035,.78),ratio:clamp(Number(a.ratio)||1,.1,10),colour:!!a.colour,reference:!!a.reference}}
+function normalizeImportedAsset(a){if(!a||typeof a.src!=='string'||!/^data:image\/(?:png|jpeg|webp|svg\+xml)(?:;charset=utf-8)?(?:;base64)?,/i.test(a.src))return null;let id=String(a.id||'').replace(/[^a-z0-9_-]/gi,'').slice(0,96);if(!id)return null;return{id,name:String(a.name||'Custom artwork').slice(0,120),cat:a.cat==='Generated'?'Generated':'Uploads',src:a.src,size:clamp(Number(a.size)||.25,.035,.78),ratio:clamp(Number(a.ratio)||1,.1,10),colour:!!a.colour,reference:!!a.reference}}
 const starterReplacement={contextuality:'rose',spacetime:'snake',torus:'sunburst',lorenz:'mountains',ankh:'spark'};
 function migrateStarterTattoo(t){
  if(!t||typeof t!=='object'||typeof t.asset!=='string'||typeof t.part!=='string')return null;
@@ -539,8 +539,38 @@ function defaultLayout(){tattoos=[];
  add('spark','right_calf',.55,.55,.13);
  requestDraw();
 }
-function loadLayout(){try{const obj=readStoredLayout();if(obj){if(Array.isArray(obj.customAssets)){for(let a of obj.customAssets){let safe=normalizeImportedAsset(a);if(safe&&!ASSETS.some(b=>safe.id===b.id)){ASSETS.push(safe);loadAssetImg(safe)}}}
- if(obj.pose)Object.assign(pose,Object.fromEntries(Object.entries(obj.pose).filter(([k,v])=>k in pose && Number.isFinite(v)).map(([k,v])=>{let min=k.includes('Forward')?-60:k.includes('Twist')?-90:0,max=k.includes('Knee')?135:k.includes('Elbow')?145:k.includes('Forward')?120:k.includes('Twist')?90:155;return [k,clamp(v,min,max)]})));if(Array.isArray(obj.tattoos)){tattoos=obj.tattoos.map(migrateStarterTattoo).filter(t=>t&&assetMap()[t.asset]&&(!Object.keys(partById).length||partById[t.part]?.paintable));for(let t of tattoos)t.id=t.id||uid();stateRestored=true;requestDraw();return}}}catch(e){console.warn('Could not restore local data',e)}tattoos=[];requestDraw()}
+function poseFromControls(values){
+ const next={};
+ for(const input of document.querySelectorAll('[data-pose]')){
+  const key=input.dataset.pose,value=values?.[key];
+  if(Number.isFinite(value))next[key]=clamp(value,Number(input.min),Number(input.max));
+ }
+ return next;
+}
+function loadLayout(){
+ try{
+  const layout=readStoredLayout();
+  if(layout){
+   if(Array.isArray(layout.customAssets)){
+    for(const entry of layout.customAssets){
+     const asset=normalizeImportedAsset(entry);
+     if(asset&&!ASSETS.some(existing=>asset.id===existing.id)){ASSETS.push(asset);loadAssetImg(asset);}
+    }
+   }
+   Object.assign(pose,poseFromControls(layout.pose));
+   if(Array.isArray(layout.tattoos)){
+    const assets=assetMap();
+    tattoos=layout.tattoos.map(migrateStarterTattoo).filter(tattoo=>
+     tattoo&&Object.hasOwn(assets,tattoo.asset)&&(!parts.length||partById[tattoo.part]?.paintable));
+    stateRestored=true;
+    requestDraw();
+    return;
+   }
+  }
+ }catch(error){console.warn('Could not restore local data',error);}
+ tattoos=[];
+ requestDraw();
+}
 async function restoreDurableLayoutIntoSession(){
  if(sessionStorage.getItem('inkAtlas_disable_durable_restore')==='1')return false;
  const durable=await readDurableLayout();
@@ -566,11 +596,11 @@ async function restoreDurableLayoutIntoSession(){
   Object.assign(restoredBody,active.bodySettings,{modelType:window.INK_ATLAS_SELECTED_BODY_MODEL});
   window.INK_ATLAS_BODY_PROFILE=restoredBody.profile||'balanced';
  }
- if(active.pose)setPose(active.pose,false);
+ if(active.pose)setPose(poseFromControls(active.pose),false);
  if(Array.isArray(active.tattoos)){
   const assets=assetMap();
   tattoos=active.tattoos.map(migrateStarterTattoo).filter(t=>
-   t&&assets[t.asset]&&(!parts.length||partById[t.part]?.paintable));
+   t&&Object.hasOwn(assets,t.asset)&&(!parts.length||partById[t.part]?.paintable));
   for(const tattoo of tattoos)tattoo.id=tattoo.id||uid();
  }
  stateRestored=true;
@@ -579,15 +609,31 @@ async function restoreDurableLayoutIntoSession(){
 }
 function saveLayout(showToast=true){try{const obj=writeStoredLayout({version:2,date:new Date().toISOString(),pose,tattoos,customAssets:ASSETS.filter(a=>a.cat==='Uploads')});if(obj.tattoos!==tattoos){tattoos=obj.tattoos;updateUI()}if(showToast)toast('Layout saved in this browser')}catch(e){if(showToast)toast('Browser storage full — export a JSON backup instead')}}
 function updateUI(){let aMap=assetMap();$('tatCount').textContent=`${tattoos.filter(t=>!t.protected).length} planned`;renderInspector();renderPlacements();requestDraw()}
-function selectTattoo(id){if(pendingAsset)pendingAsset=null;selectedId=id;updateUI()}
-function selectAsset(id){pendingAsset=id;selectedId=null;renderLibrary();renderInspector();let a=assetMap()[id];$('hint').textContent=`PLACEMENT MODE · Tap or click the model to place “${a.name}”`;$('glCanvas').classList.add('placing');document.querySelector('.canvas-wrap').scrollIntoView({behavior:'smooth',block:'center'});updateUI()}
+function selectTattoo(id){
+ const wasPlacing=pendingAsset||moveExisting;
+ resetPlacementMode();
+ if(wasPlacing)renderLibrary();
+ selectedId=id;
+ updateUI();
+}
+function selectAsset(id){
+ const asset=ASSETS.find(entry=>entry.id===id);
+ if(!asset)return;
+ moveExisting=null;
+ pendingAsset=id;
+ selectedId=null;
+ $('hint').textContent=`PLACEMENT MODE · Tap or click the model to place “${asset.name}”`;
+ canvas.classList.add('placing');
+ renderLibrary();
+ updateUI();
+}
 function renderLibrary(){let cats=['All','Botanical','Animals','Nature','Traditional','Geometric','Minimal','Utilities','Uploads'];$('filters').innerHTML=cats.filter(cat=>cat==='All'||ASSETS.some(a=>a.cat===cat)).map(cat=>`<button data-cat="${cat}" class="${cat===activeFilter?'on':''}">${escapeHTML(cat)}</button>`).join('');for(let b of $('filters').children)b.onclick=()=>{activeFilter=b.dataset.cat;renderLibrary()};
- const query=$('searchInput').value.toLowerCase().trim(),items=ASSETS.filter(a=>(activeFilter==='All'||a.cat===activeFilter)&&(!query||a.name.toLowerCase().includes(query)));$('library').innerHTML=items.length?items.map(a=>`<button class="asset ${pendingAsset===a.id?'on':''}" data-asset="${escapeHTML(a.id)}"><div class="preview"><img src="${a.src}" loading="lazy" alt="${escapeHTML(a.name)}"></div><div class="assetname">${escapeHTML(a.name)}</div><div class="assetkind">${escapeHTML(a.cat)} ${a.reference?'· reference':''}</div></button>`).join(''):'<div class="empty">No matching motifs found.</div>';
+ const query=$('searchInput').value.toLowerCase().trim(),items=ASSETS.filter(a=>(activeFilter==='All'||a.cat===activeFilter)&&(!query||a.name.toLowerCase().includes(query)));$('library').innerHTML=items.length?items.map(a=>`<button class="asset ${pendingAsset===a.id?'on':''}" data-asset="${escapeHTML(a.id)}"><div class="preview"><img src="${escapeHTML(a.src)}" loading="lazy" alt="${escapeHTML(a.name)}"></div><div class="assetname">${escapeHTML(a.name)}</div><div class="assetkind">${escapeHTML(a.cat)} ${a.reference?'· reference':''}</div></button>`).join(''):'<div class="empty">No matching motifs found.</div>';
  for(let b of $('library').querySelectorAll('[data-asset]'))b.onclick=()=>selectAsset(b.dataset.asset);
 }
 function renderInspector(){const el=$('inspector'),t=tattoos.find(t=>t.id===selectedId),a=t&&assetMap()[t.asset];if(!t){el.innerHTML=pendingAsset?`<div class="select-help"><span class="tag">● PLACEMENT MODE</span><br/><br/>Click or tap where you want to add <b>${escapeHTML(assetMap()[pendingAsset]?.name||'the design')}</b> on the 3D mannequin. Rotate first if the intended surface is not visible.<div class="btnrow"><button class="btn tiny" id="cancelPlace">Cancel</button></div></div>`:'<div class="select-help">Tap a tattoo on the mannequin to select it. Drag directly on the tattoo to reposition it; drag elsewhere to orbit. Use the library to place new artwork.</div>';let cancel=$('cancelPlace');if(cancel)cancel.onclick=()=>cancelPending();return}
  let d=escapeHTML(a?.name||t.asset);
- el.innerHTML=`<div class="inspector-preview"><img src="${a.src}" alt=""><div><div class="nm">${d}</div><div class="place">${escapeHTML(nameOf(t.part))} · ${t.protected?'Protected marker':'Editable'} </div></div></div>
+ el.innerHTML=`<div class="inspector-preview"><img src="${escapeHTML(a.src)}" alt=""><div><div class="nm">${d}</div><div class="place">${escapeHTML(nameOf(t.part))} · ${t.protected?'Protected marker':'Editable'} </div></div></div>
  ${t.protected?'<div class="select-help">This marks an existing tattoo or protected area. It can be resized, rotated, moved to any paintable body region, or deleted.</div>':''}
  <div class="control"><label for="sizeRange">Size</label><input id="sizeRange" type="range" min=".035" max=".78" step=".005" value="${t.size}"><output id="sizeOut">${Math.round(t.size*100)}%</output></div>
  <div class="control"><label for="rotateRange">Rotation</label><input id="rotateRange" type="range" min="-180" max="180" step="1" value="${t.rotation}"><output id="rotationOut">${t.rotation}°</output></div>
@@ -598,13 +644,27 @@ function renderInspector(){const el=$('inspector'),t=tattoos.find(t=>t.id===sele
  if(t.locked)return;
  const bindRange=(id,prop,out,fn)=>{let e=$(id);e.oninput=()=>{t[prop]=Number(e.value);$(out).textContent=fn(t[prop]);markDirty(t.part)};e.onchange=()=>{renderPlacements();saveLayout(false)}};
  bindRange('sizeRange','size','sizeOut',n=>Math.round(n*100)+'%');bindRange('rotateRange','rotation','rotationOut',n=>n+'°');bindRange('opacityRange','opacity','opacityOut',n=>Math.round(n*100)+'%');
- $('deleteBtn').onclick=()=>{let p=t.part;tattoos=tattoos.filter(v=>v.id!==t.id);if(!tattoos.some(v=>!v.protected))markIntentionalEmptyLayout();selectedId=null;markDirty(p);updateUI();saveLayout(false)};
+ $('deleteBtn').onclick=()=>deleteTattoo(t);
  $('duplicateBtn').onclick=()=>{let c={...t,id:uid(),v:clamp(t.v-.11,.05,.95),u:clamp(t.u+.08,.03,.97)};tattoos.push(c);markDirty(c.part);selectTattoo(c.id);saveLayout(false)};
- $('repositionBtn').onclick=()=>{moveExisting=t.id;$('hint').textContent=`MOVE · Click another place on the model for “${a.name}”`;toast('Click the target surface to move this tattoo')};
+ $('repositionBtn').onclick=()=>{pendingAsset=null;moveExisting=t.id;canvas.classList.add('placing');$('hint').textContent=`MOVE · Click another place on the model for “${a.name}”`;toast('Click the target surface to move this tattoo')};
 }
 function renderPlacements(){let map=assetMap();$('placements').innerHTML=tattoos.map((t,i)=>{let a=map[t.asset];return `<button class="placed ${selectedId===t.id?'on':''}" data-id="${escapeHTML(t.id)}"><span class="dot">${t.protected?'⌁':(i+1)}</span><span class="body">${escapeHTML(a?.name||t.asset)}<small>${escapeHTML(nameOf(t.part))}${t.protected?' · protected':''}</small></span><span style="color:#b0a18f;font-size:12px">${selectedId===t.id?'●':'›'}</span></button>`}).join('');for(let b of $('placements').querySelectorAll('[data-id]'))b.onclick=()=>selectTattoo(b.dataset.id)}
-function cancelPending(){pendingAsset=null;moveExisting=null;$('glCanvas').classList.remove('placing');$('hint').textContent='Drag model to orbit · Select a motif to place it';renderLibrary();renderInspector()}
 let moveExisting=null;
+function resetPlacementMode(){
+ pendingAsset=null;
+ moveExisting=null;
+ canvas.classList.remove('placing');
+ $('hint').textContent='Drag model to orbit · Select a motif to place it';
+}
+function cancelPending(){resetPlacementMode();renderLibrary();renderInspector()}
+function deleteTattoo(tattoo){
+ if(!tattoo||tattoo.locked)return;
+ tattoos=tattoos.filter(entry=>entry.id!==tattoo.id);
+ if(!tattoos.some(entry=>!entry.protected))markIntentionalEmptyLayout();
+ markDirty(tattoo.part);
+ selectTattoo(null);
+ saveLayout(false);
+}
 // Pointer/gesture controls: click to place, drag a tattoo to reposition, drag elsewhere to orbit.
 let pointers=new Map(),gesture=null;
 function xy(event){const r=canvas.getBoundingClientRect();return [(event.clientX-r.left)*(canvas.width/r.width),(event.clientY-r.top)*(canvas.height/r.height)]}
@@ -653,15 +713,14 @@ function pointerEnd(e){
    window.INK_ATLAS_SNAP_PLACEMENT?.(tattoo);
    markDirty(tattoo.part);selectTattoo(tattoo.id);saveLayout(false);
    toast('Tattoo moved to '+nameOf(hit.part));
-  }
-  cancelPending();
+  }else cancelPending();
  }else if(pendingAsset){
   if(!hit){toast('Click a visible part of the body to place the tattoo');return;}
   const tattoo=addTattoo(pendingAsset,hit.part,hit.u,hit.v);
   if(!tattoo)return;
   attachTattooToHit(tattoo,hit);
   window.INK_ATLAS_SNAP_PLACEMENT?.(tattoo);
-  cancelPending();selectTattoo(tattoo.id);saveLayout(false);
+  selectTattoo(tattoo.id);saveLayout(false);
   toast('Placed · Drag tattoo to fine-tune');
  }else if(finished.near){
   selectTattoo(finished.near.id);
@@ -669,7 +728,7 @@ function pointerEnd(e){
   selectedId=null;updateUI();
  }
 }
-canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',pointerEnd);
+canvas.addEventListener('pointerup',pointerEnd);canvas.addEventListener('pointercancel',pointerEnd);canvas.addEventListener('lostpointercapture',pointerEnd);
 canvas.addEventListener('wheel',e=>{e.preventDefault();camDist=clamp(camDist*Math.exp(e.deltaY*.0011),5.4,17.6);requestDraw()},{passive:false});
 function setView(view){let heightScale=(window.INK_ATLAS_MEASUREMENTS?.heightCm||178)/178,armFactor=Math.max(pose.leftShoulder||0,pose.rightShoulder||0)/155,legFactor=Math.max(Math.abs(pose.leftHip||0),Math.abs(pose.rightHip||0))/55,fullDistance=clamp(12.7*heightScale+armFactor*3.2+legFactor*1.4,11,18.5),views={front:[0,.045,fullDistance],back:[Math.PI,.045,fullDistance],left:[-Math.PI/2,.045,fullDistance],right:[Math.PI/2,.045,fullDistance],three:[Math.PI/4,.13,fullDistance],shoulders:[.46,.075,5.9]};[currentYaw,currentPitch,camDist]=views[view]||views.front;let baseY=view==='shoulders'?2.09:.08+armFactor*.32;camTarget=[0,(baseY+3.41)*heightScale-3.41,0];$('viewTitle').textContent=({front:'Front',back:'Back',left:'Left profile',right:'Right profile',three:'Three-quarter',shoulders:'Shoulder detail'}[view]||'Front')+' · placement view';requestDraw()}
 for(let b of document.querySelectorAll('[data-view]'))b.onclick=()=>setView(b.dataset.view);
@@ -677,15 +736,77 @@ $('resetBtn').onclick=()=>setView('front');$('searchInput').oninput=renderLibrar
 function setPose(next){Object.assign(pose,next);for(let inp of document.querySelectorAll('[data-pose]')){let v=pose[inp.dataset.pose];inp.value=v;$('out-'+inp.id).textContent=v+'°';}applyPose();}
 for(let input of document.querySelectorAll('[data-pose]'))input.addEventListener('input',()=>setPose({[input.dataset.pose]:+input.value}));
 $('saveBtn').onclick=()=>saveLayout(true);
-$('clearBtn').onclick=()=>{if(confirm('Clear all planned tattoos? Existing tattoo markers will remain.')){markIntentionalEmptyLayout();tattoos=tattoos.filter(t=>t.protected);selectedId=null;parts.forEach(p=>p.dirty=true);updateUI();saveLayout();}};
-$('resetLayoutBtn').onclick=()=>{if(confirm('Load the demo layout? Your current placements will be replaced.')){defaultLayout();selectedId=null;setView('front');updateUI();saveLayout();toast('Demo placements loaded')}};
+$('clearBtn').onclick=()=>{if(confirm('Clear all planned tattoos? Existing tattoo markers will remain.')){markIntentionalEmptyLayout();tattoos=tattoos.filter(t=>t.protected);parts.forEach(p=>p.dirty=true);selectTattoo(null);saveLayout();}};
+$('resetLayoutBtn').onclick=()=>{if(confirm('Load the demo layout? Your current placements will be replaced.')){defaultLayout();setView('front');selectTattoo(null);saveLayout();toast('Demo placements loaded')}};
 $('exportBtn').onclick=()=>{let obj={format:'InkAtlas/1',created:new Date().toISOString(),pose,tattoos,customAssets:ASSETS.filter(a=>a.cat==='Uploads')};let blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ink-atlas-layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Tattoo layout exported')};
 $('importBtn').onclick=()=>$('jsonImport').click();
-$('jsonImport').onchange=async e=>{let file=e.target.files?.[0];if(!file)return;try{let obj=JSON.parse(await file.text());if(!Array.isArray(obj.tattoos))throw Error('Not a tattoo layout');if(obj.pose){const corrected=Object.fromEntries(Object.entries(obj.pose).filter(([k,v])=>k in pose&&Number.isFinite(v)));setPose(corrected);}for(let a of (obj.customAssets||[])){let safe=normalizeImportedAsset(a);if(safe&&!ASSETS.some(z=>z.id===safe.id)){ASSETS.push(safe);loadAssetImg(safe)}}tattoos=obj.tattoos.map(migrateStarterTattoo).filter(t=>t&&assetMap()[t.asset]&&partById[t.part]?.paintable);selectedId=null;parts.forEach(p=>p.dirty=true);renderLibrary();updateUI();saveLayout(false);toast('Layout imported successfully')}catch(err){toast('Could not import layout: '+err.message)}e.target.value='';};
+let layoutImportRequest=0;
+$('jsonImport').onchange=async event=>{
+ const input=event.target,file=input.files?.[0];
+ input.value='';
+ if(!file)return;
+ const request=++layoutImportRequest;
+ try{
+  const layout=JSON.parse(await file.text());
+  if(!Array.isArray(layout?.tattoos))throw Error('Not a tattoo layout');
+  if(layout.customAssets!=null&&!Array.isArray(layout.customAssets))throw Error('Invalid artwork list');
+  await window.InkAtlasV7Bridge?.layoutReady;
+  if(request!==layoutImportRequest)return;
+  const assets=assetMap(),additions=[];
+  for(const entry of layout.customAssets||[]){
+   const asset=normalizeImportedAsset(entry);
+   if(!asset||Object.hasOwn(assets,asset.id))continue;
+   assets[asset.id]=asset;
+   additions.push(asset);
+  }
+  const placements=layout.tattoos.map(migrateStarterTattoo).filter(tattoo=>
+   tattoo&&Object.hasOwn(assets,tattoo.asset)&&(!parts.length||partById[tattoo.part]?.paintable));
+  if(layout.tattoos.length&&!placements.length)throw Error('No usable tattoo placements');
+  const switchModel=window.INK_ATLAS_IMPORT_BODY?.(layout.bodySettings);
+  for(const asset of additions){ASSETS.push(asset);loadAssetImg(asset);}
+  tattoos=placements;
+  if(!tattoos.some(tattoo=>!tattoo.protected))markIntentionalEmptyLayout();
+  selectedId=null;
+  resetPlacementMode();
+  setPose(poseFromControls(layout.pose),false);
+  parts.forEach(part=>part.dirty=true);
+  renderLibrary();
+  updateUI();
+  document.dispatchEvent(new Event('inkatlas:layoutimported'));
+  saveLayout(false);
+  if(switchModel){
+   const saved=await layoutCommit;
+   if(request!==layoutImportRequest)return;
+   if(!saved)throw Error('The imported layout could not be saved for the model switch');
+   localStorage.setItem('inkAtlas_body_model',switchModel);
+   location.reload();
+   return;
+  }
+  toast('Layout imported successfully');
+ }catch(error){if(request===layoutImportRequest)toast('Could not import layout: '+error.message);}
+};
 function resizeImageToDataURL(file){return new Promise((resolve,reject)=>{let reader=new FileReader();reader.onerror=()=>reject(Error('Cannot read file'));reader.onload=()=>{let image=new Image();image.onerror=()=>reject(Error('Unsupported image'));image.onload=()=>{let max=720,s=Math.min(1,max/Math.max(image.width,image.height));let c=document.createElement('canvas');c.width=Math.round(image.width*s);c.height=Math.round(image.height*s);let ctx=c.getContext('2d');ctx.drawImage(image,0,0,c.width,c.height);resolve(c.toDataURL('image/png'))};image.src=reader.result};reader.readAsDataURL(file)})}
-$('imageUpload').onchange=async e=>{let files=[...e.target.files];for(let f of files){try{let src=await resizeImageToDataURL(f);let a={id:'upload_'+uid(),name:f.name.replace(/\.[^.]+$/,''),cat:'Uploads',src,size:.25,ratio:1,reference:true};ASSETS.push(a);loadAssetImg(a);pendingAsset=a.id;renderLibrary();toast('Uploaded “'+a.name+'” — click the model to place')}catch(err){toast('Could not load '+f.name)}}activeFilter='Uploads';renderLibrary();saveLayout(false);e.target.value='';};
+$('imageUpload').onchange=async event=>{
+ const input=event.target,files=[...input.files];
+ input.value='';
+ let latest=null;
+ for(const file of files){
+  try{
+   const src=await resizeImageToDataURL(file);
+   const asset={id:'upload_'+uid(),name:file.name.replace(/\.[^.]+$/,''),cat:'Uploads',src,size:.25,ratio:1,reference:true};
+   ASSETS.push(asset);
+   loadAssetImg(asset);
+   latest=asset;
+  }catch(error){toast('Could not load '+file.name);}
+ }
+ if(!latest)return;
+ activeFilter='Uploads';
+ selectAsset(latest.id);
+ saveLayout(false);
+ toast('Uploaded “'+latest.name+'” — click the model to place');
+};
 $('shotBtn').onclick=()=>{drawScene();let c=document.createElement('canvas');c.width=canvas.width;c.height=canvas.height;let ctx=c.getContext('2d');ctx.drawImage(canvas,0,0);ctx.font=`bold ${Math.round(c.width*.04)}px Georgia`;ctx.fillStyle='#f6ddbf';ctx.fillText('INK ATLAS',Math.round(c.width*.035),Math.round(c.height*.064));ctx.font=`${Math.round(c.width*.019)}px sans-serif`;ctx.fillStyle='#c2c7cb';ctx.fillText('3D TATTOO PLACEMENT STUDY',Math.round(c.width*.037),Math.round(c.height*.094));c.toBlob(blob=>{if(!blob)return;let url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ink-atlas-view.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1200)},'image/png');toast('Image of current view saved')};
-window.addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;if(e.key==='Escape')cancelPending();if(e.key==='Delete'||e.key==='Backspace'){let t=tattoos.find(t=>t.id===selectedId);if(t&&!t.locked){tattoos=tattoos.filter(v=>v.id!==t.id);if(!tattoos.some(v=>!v.protected))markIntentionalEmptyLayout();markDirty(t.part);selectedId=null;updateUI();saveLayout(false)}}if(e.key==='1')setView('front');if(e.key==='2')setView('back')});
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&(pendingAsset||moveExisting)){cancelPending();return;}if(e.target.closest?.('input,textarea,select,[contenteditable=true]'))return;if(e.key==='Delete'||e.key==='Backspace')deleteTattoo(tattoos.find(t=>t.id===selectedId));if(e.key==='1')setView('front');if(e.key==='2')setView('back')});
 window.addEventListener('beforeunload',()=>saveLayout(false));
 
 /* Ink Atlas V5: import locally supplied GLB (glTF 2.0) with an actual skeleton,
@@ -981,10 +1102,10 @@ try {
   window.INK_ATLAS_SELECTED_BODY_MODEL=localStorage.getItem('inkAtlas_body_model')||saved.bodySettings?.modelType||'male';
 } catch (_) { window.INK_ATLAS_SELECTED_BODY_MODEL='male'; }
 </script>
-<script src="appearance-catalog.js?v=1.6.248"></script>
+<script src="appearance-catalog.js?v=1.6.249"></script>
 <script src="base-vertex-map.js?v=1.6.158"></script>
 <script src="anatomy-targets.js?v=1.6.158"></script>
 <script src="pose-presets.js?v=1.6.158"></script>
-<script src="v6.js?v=1.6.248"></script>
-<script src="v7.js?v=1.6.248"></script>
+<script src="v6.js?v=1.6.249"></script>
+<script src="v7.js?v=1.6.249"></script>
 </body></html>

@@ -254,8 +254,7 @@
         };
         ASSETS.push(asset); loadAssetImg(asset); created.push(asset);
       }
-      activeFilter = 'Generated'; pendingAsset = created[0].id; selectedId = null;
-      renderLibrary(); renderInspector(); saveLayout(false);
+      activeFilter = 'Generated'; selectAsset(created[0].id); saveLayout(false);
       status.innerHTML = `<span class="colour-flag">${created.length} ${engine === 'neural' ? 'neural PNG' : style.replace('-', ' ')} design${created.length === 1 ? '' : 's'} added</span> · Select one, then tap the body.`;
       toast(`${created.length} tattoo variation${created.length === 1 ? '' : 's'} generated`);
     } catch (error) {
@@ -274,7 +273,7 @@
     for (const button of filtersEl.children) button.onclick = () => { activeFilter = button.dataset.cat; renderLibrary(); };
     const query = $('searchInput').value.toLowerCase().trim();
     const items = ASSETS.filter(a => (activeFilter === 'All' || a.cat === activeFilter) && (!query || `${a.name} ${a.prompt || ''}`.toLowerCase().includes(query)));
-    $('library').innerHTML = items.length ? items.map(a => `<button class="asset ${pendingAsset === a.id ? 'on' : ''}" data-asset="${escapeHTML(a.id)}" data-colour="${a.colour === true}"><div class="preview"><img src="${a.src}" loading="lazy" alt="${escapeHTML(a.name)}"></div><div class="assetname">${escapeHTML(a.name)}</div><div class="assetkind">${escapeHTML(a.cat)} ${a.colour ? '· full colour' : a.reference ? '· reference' : ''}</div></button>`).join('') : '<div class="empty">No matching motifs found.</div>';
+    $('library').innerHTML = items.length ? items.map(a => `<button class="asset ${pendingAsset === a.id ? 'on' : ''}" data-asset="${escapeHTML(a.id)}" data-colour="${a.colour === true}"><div class="preview"><img src="${escapeHTML(a.src)}" loading="lazy" alt="${escapeHTML(a.name)}"></div><div class="assetname">${escapeHTML(a.name)}</div><div class="assetkind">${escapeHTML(a.cat)} ${a.colour ? '· full colour' : a.reference ? '· reference' : ''}</div></button>`).join('') : '<div class="empty">No matching motifs found.</div>';
     for (const button of $('library').querySelectorAll('[data-asset]')) button.onclick = () => selectAsset(button.dataset.asset);
   };
 
@@ -2458,19 +2457,17 @@
     uploadDecalTexture(mesh, tattoo, asset, image); return mesh;
   }
 
-  function updateDecalPose(mesh) {
-    if(mesh.poseRevision===appearanceFitRevision&&mesh.neutralPositions)return;
-    mesh.poseRevision=appearanceFitRevision;
+  function sampleDecalSurface(mesh,rig,positions,normalsOut){
     let face,points;
     for(let i=0;i<mesh.nodes.length;i++){
       const node=mesh.nodes[i];
       if(!node)continue;
       if(face!==node.ids){
         face=node.ids;
-        points=face.map(index=>importedRig.worldPoint(index));
+        points=face.map(index=>rig.worldPoint(index));
       }
       const point=[0,0,0],surfaceNormal=[0,0,0];
-      const normals=node.local&&partById[node.region].normals;
+      const normals=normalsOut&&node.local&&partById[node.region].normals;
       for(let corner=0;corner<3;corner++){
         const weight=node.weights[corner];
         for(let axis=0;axis<3;axis++){
@@ -2478,20 +2475,31 @@
           if(normals)surfaceNormal[axis]+=normals[node.local[corner]*3+axis]*weight;
         }
       }
-      const direction=normal(normals?surfaceNormal:cross(sub(points[1],points[0]),sub(points[2],points[0])));
-      mesh.positions.set(mesh.exactSurface?point:add(point,scale(direction,.008)),i*3);
-      mesh.normals.set(direction,i*3);
+      if(normalsOut){
+        const direction=normal(normals?surfaceNormal:cross(sub(points[1],points[0]),sub(points[2],points[0])));
+        positions.set(mesh.exactSurface?point:add(point,scale(direction,.008)),i*3);
+        normalsOut.set(direction,i*3);
+      }else positions.set(point,i*3);
     }
+  }
+
+  function updateDecalPose(mesh) {
+    if(mesh.poseRevision===appearanceFitRevision&&mesh.neutralPositions)return;
+    mesh.poseRevision=appearanceFitRevision;
+    sampleDecalSurface(mesh,importedRig,mesh.positions,mesh.normals);
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pb); gl.bufferData(gl.ARRAY_BUFFER, mesh.positions, gl.DYNAMIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb); gl.bufferData(gl.ARRAY_BUFFER, mesh.normals, gl.DYNAMIC_DRAW);
     mesh.analysis = measureMeshDistortion(mesh);
   }
 
-  function measureMeshDistortion(mesh) {
-    const spatial = ensureDecalSpatial(); if (!spatial || !mesh?.nodes?.length) return { max: 0, average: 0, grade: 'good' };
-    if (!mesh.neutralPositions || mesh.neutralPositions.length !== mesh.positions.length) {
-      mesh.neutralPositions = new Float32Array(mesh.positions);
-    }
-    const changes = [], edge = (a, b) => { if (!mesh.nodes[a] || !mesh.nodes[b]) return; const distance = (array, i, j) => Math.hypot(array[i * 3] - array[j * 3], array[i * 3 + 1] - array[j * 3 + 1], array[i * 3 + 2] - array[j * 3 + 2]); const rest = distance(mesh.neutralPositions, a, b); if (rest > 1e-5) changes.push(Math.abs(distance(mesh.positions, a, b) / rest - 1)); };
+  function measureMeshDistortion(mesh,positions=mesh.positions,baseline=mesh.neutralPositions) {
+    if(!mesh.nodes.length)return {max:0,average:0,percent:0,grade:'good'};
+    const restPositions=baseline||(mesh.neutralPositions=positions.slice());
+    const changes=[],edge=(a,b)=>{
+      if(!mesh.nodes[a]||!mesh.nodes[b])return;
+      const distance=array=>Math.hypot(array[a*3]-array[b*3],array[a*3+1]-array[b*3+1],array[a*3+2]-array[b*3+2]);
+      const rest=distance(restPositions);
+      if(rest>1e-5)changes.push(Math.abs(distance(positions)/rest-1));
+    };
     if(mesh.exactSurface){
       const visited=new Set();
       for(let at=0;at<mesh.indices.length;at+=3){
@@ -2508,6 +2516,25 @@
   }
 
   function measureTattooDistortion(tattoo) { const mesh = ensureDecalMesh(tattoo); if (!mesh) return null; updateDecalPose(mesh); return mesh.analysis; }
+
+  function createTattooPoseSampler(tattoo){
+    const rig=importedRig,mesh=rig&&ensureDecalMesh(tattoo);
+    if(!mesh?.indices.length)return null;
+    const binding={nodes:mesh.nodes,indices:mesh.indices,grid:mesh.grid,exactSurface:mesh.exactSurface};
+    const baseline=new Float32Array(mesh.positions.length),sample=new Float32Array(baseline.length);
+    // Analysis changes the rig only within a synchronous sample. The live
+    // pose, rendered buffers, and autosave never see the test pose.
+    function samplePose(angles,output){
+      if(rig!==importedRig)throw Error('The active body model changed');
+      try{rig.poseUpdate(angles);sampleDecalSurface(binding,rig,output);}
+      finally{rig.poseUpdate(pose);}
+    }
+    samplePose(rig.neutralPose,baseline);
+    return angles=>{
+      samplePose({...rig.neutralPose,...angles},sample);
+      return measureMeshDistortion(binding,sample,baseline);
+    };
+  }
 
   function decalMeshStats(id) {
     const tattoo=tattoos.find(item=>item.id===id),mesh=tattoo&&ensureDecalMesh(tattoo),spatial=ensureDecalSpatial();if(!mesh||!spatial)return null;
@@ -2558,33 +2585,43 @@
     return `#${[f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('')}`;
   }
 
+  function tattooDimensions(tattoo){
+    const part=partById[tattoo.part],art=assetMap()[tattoo.asset];
+    if(!part||!art)return null;
+    const width=Math.max(.025,tattoo.size*part.circumference)*bodySettings.heightCm/6.88;
+    return {width,height:width/(art.ratio||1)};
+  }
+
   renderInspector = function renderInspectorV6() {
     originalRenderInspector();
     const tattoo = tattoos.find(t => t.id === selectedId);
     if (!tattoo || tattoo.locked) return;
-    const bodyPart = partById[tattoo.part], art = assetMap()[tattoo.asset];
+    const bodyPart=partById[tattoo.part];
+    if(!bodyPart)return;
     const sizeLine = document.createElement('div');
     sizeLine.className = 'size-estimate';
     sizeLine.innerHTML = '<span>Calibrated tattoo width</span><label class="cm-entry"><input id="tattooWidthCm" aria-label="Tattoo width in centimetres" type="number" min="1" max="95" step="0.1"><b>cm</b></label><small id="tattooMetricDetail"></small>';
-    const centimetresPerUnit = bodySettings.heightCm / 6.88, input = sizeLine.querySelector('#tattooWidthCm'), detail = sizeLine.querySelector('#tattooMetricDetail');
-    const updateSizeEstimate = () => {
-      const width = tattoo.size * (bodyPart?.circumference || 1) * centimetresPerUnit;
-      const height = width / (art?.ratio || 1);
-      if (document.activeElement !== input) input.value = width.toFixed(1);
-      detail.textContent = `${height.toFixed(1)} cm high · scale calibrated to a ${bodySettings.heightCm} cm body`;
+    const scale=bodySettings.heightCm/6.88*bodyPart.circumference;
+    const input=sizeLine.querySelector('#tattooWidthCm'),detail=sizeLine.querySelector('#tattooMetricDetail');
+    input.min=(.035*scale).toFixed(1);
+    input.max=(.78*scale).toFixed(1);
+    const updateSizeEstimate=(commit=false)=>{
+      const {width,height}=tattooDimensions(tattoo);
+      if(commit||document.activeElement!==input)input.value=width.toFixed(1);
+      detail.textContent=`${height.toFixed(1)} cm high · scale calibrated to a ${bodySettings.heightCm} cm body`;
     };
     updateSizeEstimate();
     $('inspector').appendChild(sizeLine);
-    input.oninput = () => {
-      const wanted = clamp(Number(input.value) || 1, 1, 95);
-      tattoo.size = clamp(wanted / ((bodyPart?.circumference || 1) * centimetresPerUnit), .035, .78);
-      if ($('sizeRange')) $('sizeRange').value = tattoo.size;
-      if ($('sizeOut')) $('sizeOut').textContent = `${Math.round(tattoo.size * 100)}%`;
-      detail.textContent = `${(wanted / (art?.ratio || 1)).toFixed(1)} cm high · scale calibrated to a ${bodySettings.heightCm} cm body`;
+    input.oninput=()=>{
+      if(!input.value||!Number.isFinite(input.valueAsNumber))return;
+      tattoo.size=clamp(input.valueAsNumber/scale,.035,.78);
+      $('sizeRange').value=tattoo.size;
+      $('sizeOut').textContent=`${Math.round(tattoo.size*100)}%`;
+      updateSizeEstimate();
       markDirty(tattoo.part);
     };
-    input.onchange = () => { saveLayout(false); updateSizeEstimate(); };
-    $('sizeRange')?.addEventListener('input', updateSizeEstimate);
+    input.onchange=()=>{updateSizeEstimate(true);saveLayout(false);};
+    $('sizeRange')?.addEventListener('input',()=>updateSizeEstimate());
     if (tattoo.protected) return;
     const panel = document.createElement('div');
     panel.className = 'ink-panel';
@@ -2626,19 +2663,6 @@
     bindInk('hueRange', 'hue', 'hueOut', '°');
   };
 
-  document.addEventListener('input', event => {
-    if (event.target.id !== 'tattooWidthCm') return;
-    const tattoo = tattoos.find(t => t.id === selectedId), part = tattoo && partById[tattoo.part], art = tattoo && assetMap()[tattoo.asset];
-    if (!tattoo || !part) return;
-    const wanted = clamp(Number(event.target.value) || 1, 1, 95), centimetresPerUnit = bodySettings.heightCm / 6.88;
-    tattoo.size = clamp(wanted / (part.circumference * centimetresPerUnit), .035, .78);
-    if ($('sizeRange')) $('sizeRange').value = tattoo.size;
-    if ($('sizeOut')) $('sizeOut').textContent = `${Math.round(tattoo.size * 100)}%`;
-    if ($('tattooMetricDetail')) $('tattooMetricDetail').textContent = `${(wanted / (art?.ratio || 1)).toFixed(1)} cm high · scale calibrated to a ${bodySettings.heightCm} cm body`;
-    markDirty(tattoo.part);
-  });
-  document.addEventListener('change', event => { if (event.target.id === 'tattooWidthCm') saveLayout(false); });
-
   let initialLayoutReady,initialRestoreComplete=false,lastSavedLayout=null;
   function layoutFingerprint(contents) {
     return JSON.stringify([contents.pose,contents.tattoos,contents.bodySettings,
@@ -2659,7 +2683,9 @@
       rememberSavedLayout(obj);
       if (obj.tattoos !== tattoos) { tattoos = obj.tattoos; updateUI(); }
       const status = $('saveStatus');
-      layoutCommit.then(saved=>{
+      const commit=layoutCommit;
+      commit.then(saved=>{
+        if(commit!==layoutCommit)return;
         if(!saved)lastSavedLayout=null;
         if(status){
           status.textContent=saved?`Saved · ${savedAt.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })}`:'Save failed · export a backup';
@@ -2695,33 +2721,30 @@
       if(stateRestored)rememberSavedLayout({pose,tattoos,bodySettings,
         customAssets:ASSETS.filter(asset=>asset.cat==='Uploads'||asset.cat==='Generated')});
     });
-    $('jsonImport').addEventListener('change', async event => {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      try {
-        const imported = JSON.parse(await file.text());
-        if (!imported.bodySettings) return;
-        const importedModel = imported.bodySettings.modelType === 'female' ? 'female' : imported.bodySettings.modelType === 'male' ? 'male' : null;
-        const switchModel = importedModel && importedModel !== bodySettings.modelType;
-        if (importedModel) { bodySettings.modelType = importedModel; localStorage.setItem('inkAtlas_body_model', importedModel); }
-        if (['balanced', 'athletic', 'broad', 'lean'].includes(imported.bodySettings.profile)) bodySettings.profile = imported.bodySettings.profile;
-        if (['balanced', 'soft', 'angular', 'androgynous'].includes(imported.bodySettings.frame)) bodySettings.frame = imported.bodySettings.frame;
-        if (/^#[0-9a-f]{6}$/i.test(imported.bodySettings.skinTone || '')) bodySettings.skinTone = imported.bodySettings.skinTone;
-        if (Number.isFinite(imported.bodySettings.heightCm)) bodySettings.heightCm = Math.max(130, Math.min(220, imported.bodySettings.heightCm));
-        for (const key of ['chestCm', 'waistCm', 'hipsCm', 'bicepsCm', 'thighsCm', 'shoulderCm', 'breastSize', 'pecSize', 'buttSize', 'muscleDefinition']) if (Number.isFinite(imported.bodySettings[key])) bodySettings[key] = imported.bodySettings[key];
-        { const importedBreastSize=Number(bodySettings.breastSize); bodySettings.breastSize=Number.isFinite(importedBreastSize)?Math.max(0,Math.min(400,importedBreastSize)):50; bodySettings.pecSize=clamp(finiteNumber(bodySettings.pecSize,50),0,250);bodySettings.buttSize=clamp(finiteNumber(bodySettings.buttSize,50),0,200);bodySettings.muscleDefinition=clamp(Number(bodySettings.muscleDefinition)||0,0,100); }
-        for (const key of ['lipColor', 'lipTonePosition', 'hairColor', 'hairTonePosition', 'facialHairColor', 'facialHairTonePosition', 'eyebrowColor', 'eyebrowTonePosition', 'eyelashColor', 'eyelashTonePosition', 'nippleSize', 'bodyHairDensity', 'bodyHairHeight', 'armpitHair', 'torsoHair', 'backHair', 'buttHair', 'armHair', 'legHair', 'eyeStyle', 'eyebrowStyle', 'eyelashStyle', 'fingerNailStyle', 'toeNailStyle', 'noseShape', 'earShape', 'cheekShape', 'eyeColor', 'renderQuality']) if (imported.bodySettings[key] !== undefined) bodySettings[key] = imported.bodySettings[key];
-        bodySettings.equippedAssets = Array.isArray(imported.bodySettings.equippedAssets) ? imported.bodySettings.equippedAssets.filter(id => appearanceById.has(id)).slice(0,20) : [];
-        bodySettings.equippedAssets.forEach(id => loadAppearanceAsset(id).catch(error => console.warn(error)));
-        window.INK_ATLAS_BODY_PROFILE = bodySettings.profile;
-        if ($('bodyProfile')) $('bodyProfile').value = bodySettings.profile;
-        if ($('bodyHeight')) $('bodyHeight').value = bodySettings.heightCm;
-        if ($('bodyHeightOut')) $('bodyHeightOut').textContent = `${bodySettings.heightCm} cm`;
-        applyPose(); renderInspector(); saveLayout(false);
-        if (switchModel) setTimeout(() => location.reload(), 140);
-      } catch (_) {}
-    }, true);
   }
+
+  window.INK_ATLAS_IMPORT_BODY=settings=>{
+    if(!settings||typeof settings!=='object'||Array.isArray(settings))return null;
+    const importedModel = settings.modelType === 'female' ? 'female' : settings.modelType === 'male' ? 'male' : null;
+    const switchModel = importedModel && importedModel !== bodySettings.modelType;
+    if (importedModel) bodySettings.modelType = importedModel;
+    if (['balanced', 'athletic', 'broad', 'lean'].includes(settings.profile)) bodySettings.profile = settings.profile;
+    if (['balanced', 'soft', 'angular', 'androgynous'].includes(settings.frame)) bodySettings.frame = settings.frame;
+    if (/^#[0-9a-f]{6}$/i.test(settings.skinTone || '')) bodySettings.skinTone = settings.skinTone;
+    if (Number.isFinite(settings.heightCm)) bodySettings.heightCm = Math.max(130, Math.min(220, settings.heightCm));
+    for (const key of ['chestCm', 'waistCm', 'hipsCm', 'bicepsCm', 'thighsCm', 'shoulderCm', 'breastSize', 'pecSize', 'buttSize', 'muscleDefinition']) if (Number.isFinite(settings[key])) bodySettings[key] = settings[key];
+    { const importedBreastSize=Number(bodySettings.breastSize); bodySettings.breastSize=Number.isFinite(importedBreastSize)?Math.max(0,Math.min(400,importedBreastSize)):50; bodySettings.pecSize=clamp(finiteNumber(bodySettings.pecSize,50),0,250);bodySettings.buttSize=clamp(finiteNumber(bodySettings.buttSize,50),0,200);bodySettings.muscleDefinition=clamp(Number(bodySettings.muscleDefinition)||0,0,100); }
+    for (const key of ['lipColor', 'lipTonePosition', 'hairColor', 'hairTonePosition', 'facialHairColor', 'facialHairTonePosition', 'eyebrowColor', 'eyebrowTonePosition', 'eyelashColor', 'eyelashTonePosition', 'nippleSize', 'bodyHairDensity', 'bodyHairHeight', 'armpitHair', 'torsoHair', 'backHair', 'buttHair', 'armHair', 'legHair', 'eyeStyle', 'eyebrowStyle', 'eyelashStyle', 'fingerNailStyle', 'toeNailStyle', 'noseShape', 'earShape', 'cheekShape', 'eyeColor', 'renderQuality']) if (settings[key] !== undefined) bodySettings[key] = settings[key];
+    bodySettings.equippedAssets = Array.isArray(settings.equippedAssets) ? settings.equippedAssets.filter(id => appearanceById.has(id)).slice(0,20) : [];
+    bodySettings.equippedAssets.forEach(id => loadAppearanceAsset(id).catch(error => console.warn(error)));
+    window.INK_ATLAS_BODY_PROFILE = bodySettings.profile;
+    if ($('bodyProfile')) $('bodyProfile').value = bodySettings.profile;
+    if ($('bodyHeight')) $('bodyHeight').value = bodySettings.heightCm;
+    if ($('bodyHeightOut')) $('bodyHeightOut').textContent = `${bodySettings.heightCm} cm`;
+    syncNativeEyeVisibility();
+    window.InkAtlasV7Bridge?.updateRenderQuality(bodySettings.renderQuality);
+    return switchModel?importedModel:null;
+  };
 
   const setPoseBase = setPose;
   let poseSaveTimer = 0;
@@ -3040,7 +3063,7 @@
     return result;
   }
   window.InkAtlasV7Bridge = {
-    bodySettings, loadAppearanceAsset, layoutReady:initialLayoutReady, appearanceCatalog, measureTattooDistortion, decalMeshStats, decalMeshes, focusBodyRegion,
+    bodySettings, loadAppearanceAsset, layoutReady:initialLayoutReady, appearanceCatalog, tattooDimensions, measureTattooDistortion, createTattooPoseSampler, decalMeshStats, decalMeshes, focusBodyRegion,
     equipAppearanceAsset, removeAppearanceAsset, appearanceAssetStats, appearanceAssetTopologyStats, garmentTriangleClearanceStats, footwearRegistrationStats, bodyMorphRegionStats, bodyPartStats:id=>{const part=partById[id];return part?positionBounds(part.positions):null;}, visibleAppearanceAssetIds:()=>activeMeshAppearanceAssets().map(entry=>entry.id), appearanceBodyMaskStats:()=>({...appearanceBodyMaskState}), appearancePassStats:()=>appearancePasses().map(({part,bounds,worldMin,worldMax,offset})=>({part,bounds,worldMin,worldMax,offset})), appearanceClipStats:()=>appearanceBodyClipBoxes(), appearancePerformanceStats:()=>({fitRevision:appearanceFitRevision,refits:appearanceRefits}), isAppearanceAssetEquipped:id=>(bodySettings.equippedAssets||[]).includes(id),
     resetAnalysisBaselines: () => { for (const mesh of decalMeshes.values()) mesh.neutralPositions = null; },
     markAllDirty: () => { parts.forEach(part => part.dirty = true); requestDraw(); },

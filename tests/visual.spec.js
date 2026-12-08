@@ -156,6 +156,161 @@ test('undoing the final tattoo stays empty after reload and remains redoable', a
   expect(await page.evaluate(() => tattoos[0])).toMatchObject({ part:'left_calf', u:.997, v:.513 });
 });
 
+async function visibleCalfPoint(page){
+  return page.evaluate(()=>{
+    camTarget=[-.59,-2.36,-.28];camDist=3.0;currentYaw=.24;currentPitch=0;
+    requestDraw();drawScene();
+    const bounds=canvas.getBoundingClientRect();
+    for(let x=.35;x<=.66;x+=.02){
+      if(hitModel(canvas.width*x,canvas.height*.52)?.part==='left_calf'){
+        return {x:bounds.x+bounds.width*x,y:bounds.y+bounds.height*.52};
+      }
+    }
+    throw Error('Calf is outside of the view');
+  });
+}
+
+test('choosing new artwork cancels a pending tattoo move',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'female');
+  const id=await page.evaluate(()=>{
+    const tattoo=addTattoo('snake','torso',.43,.57,.18);
+    selectTattoo(tattoo.id);
+    saveLayout(false);
+    return tattoo.id;
+  });
+  await page.locator('#repositionBtn').click();
+  await page.locator('#library').getByRole('button',{name:/Classic rose/}).click();
+  const point=await visibleCalfPoint(page);
+  await page.mouse.click(point.x,point.y);
+  await expect(page.locator('#tatCount')).toHaveText('2 planned');
+  expect(await page.evaluate(id=>({original:tattoos.find(tattoo=>tattoo.id===id).part,created:tattoos.at(-1).part}),id))
+    .toEqual({original:'torso',created:'left_calf'});
+  await expect(page.locator('#glCanvas')).not.toHaveClass(/placing/);
+  await page.locator('#repositionBtn').click();
+  await page.locator('#searchInput').focus();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#glCanvas')).not.toHaveClass(/placing/);
+});
+
+test('generated artwork and inward hip pose survive a reload',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await page.addInitScript(()=>localStorage.setItem('inkAtlas_body_model','female'));
+  await page.goto('/');
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+  await page.locator('#generatorPrompt').fill('Mountain and fern');
+  await page.locator('#generateTattooBtn').click();
+  const generated=page.locator('#library [data-asset^="generated_"]').first();
+  await expect(generated).toBeVisible();
+  const id=await generated.getAttribute('data-asset');
+  const point=await visibleCalfPoint(page);
+  await page.mouse.click(point.x,point.y);
+  await expect(page.locator('#tatCount')).toHaveText('1 planned');
+  await page.locator('#hipL').fill('-19');
+  await page.locator('#saveBtn').click();
+  await page.reload();
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+  await expect(page.locator('#tatCount')).toHaveText('1 planned');
+  await expect(page.locator('#hipL')).toHaveValue('-19');
+  expect(await page.evaluate(id=>({asset:tattoos[0]?.asset,loaded:imgCache[id]?.naturalWidth>0}),id)).toEqual({asset:id,loaded:true});
+});
+
+test('layout import rejects malformed input and applies a valid empty layout as one edit',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await page.goto('/');
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+  const baseline=await page.evaluate(()=>{
+    const tattoo=addTattoo('rose','left_calf',.53,.61,.22);
+    saveLayout(false);
+    return {id:tattoo.id,model:InkAtlasV7Bridge.bodySettings.modelType,height:InkAtlasV7Bridge.bodySettings.heightCm};
+  });
+  const importLayout=layout=>page.locator('#jsonImport').setInputFiles({
+    name:'ink-atlas-regression.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(layout))
+  });
+  await importLayout({bodySettings:{modelType:'female',heightCm:195}});
+  await expect(page.locator('#toast')).toContainText('Not a tattoo layout');
+  expect(await page.evaluate(()=>({
+    id:tattoos[0]?.id,model:InkAtlasV7Bridge.bodySettings.modelType,height:InkAtlasV7Bridge.bodySettings.heightCm,
+  }))).toEqual(baseline);
+  await importLayout({format:'InkAtlas/3',tattoos:[],pose:{leftHip:-22,rightKnee:800},bodySettings:{heightCm:194}});
+  await expect(page.locator('#toast')).toContainText('Layout imported successfully');
+  await expect(page.locator('#tatCount')).toHaveText('0 planned');
+  await expect(page.locator('#bodyHeight')).toHaveValue('194');
+  await expect(page.locator('#hipL')).toHaveValue('-22');
+  await expect(page.locator('#kneeR')).toHaveValue('135');
+  await page.locator('#v7Undo').click();
+  await expect(page.locator('#tatCount')).toHaveText('1 planned');
+  await expect(page.locator('#bodyHeight')).toHaveValue(String(baseline.height));
+  await page.locator('#v7Redo').click();
+  await page.reload();
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+  await expect(page.locator('#tatCount')).toHaveText('0 planned');
+  await expect(page.locator('#hipL')).toHaveValue('-22');
+});
+
+test('a model switch from import restores the accepted pose and placements',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await page.goto('/');
+  await expect(page.locator('#bodyModelType')).toHaveValue('male');
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+  await page.locator('#jsonImport').setInputFiles({
+    name:'feminine-project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+      format:'InkAtlas/3',tattoos:[{id:'imported_rose',asset:'rose',part:'left_calf',u:.52,v:.58,size:.2}],
+      pose:{leftHip:-20,leftKnee:66},bodySettings:{modelType:'female',heightCm:168}
+    }))
+  });
+  await expect(page.locator('#bodyModelType')).toHaveValue('female');
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+  await expect(page.locator('#bodyHeight')).toHaveValue('168');
+  await expect(page.locator('#hipL')).toHaveValue('-20');
+  await expect(page.locator('#kneeL')).toHaveValue('66');
+  expect(await page.evaluate(()=>tattoos[0])).toMatchObject({id:'imported_rose',part:'left_calf',u:.52,v:.58});
+});
+
+test('pose analysis preserves the active pose and its saved values while it runs',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page);
+  await page.evaluate(()=>{
+    const tattoo=addTattoo('rose','left_forearm',.5,.75,.32);
+    selectTattoo(tattoo.id);
+  });
+  await page.locator('#elbowL').fill('38');
+  await page.locator('#v7Analyze').click();
+  await expect(page.locator('.v7-analysis-progress')).toBeVisible();
+  expect(await page.evaluate(()=>pose.leftElbow)).toBe(38);
+  await page.locator('#elbowL').fill('72');
+  await page.locator('#saveBtn').click();
+  const saved=await page.evaluate(()=>({active:pose.leftElbow,stored:readStoredLayout()?.pose?.leftElbow}));
+  expect(saved).toEqual({active:72,stored:72});
+  await expect(page.locator('.v7-joint-row')).toHaveCount(8,{timeout:30_000});
+  expect(await page.evaluate(()=>pose.leftElbow)).toBe(72);
+  await expect(page.locator('#elbowL')).toHaveValue('72');
+});
+
+test('the stencil exports the calibrated width and artwork aspect ratio',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await page.addInitScript(()=>{window.open=()=>null;});
+  await openClean(page);
+  await page.evaluate(()=>{
+    const tattoo=addTattoo('snake','left_thigh',.5,.7,.33);
+    selectTattoo(tattoo.id);
+  });
+  const input=page.locator('#tattooWidthCm');
+  await input.fill('11.6');
+  await input.press('Tab');
+  await expect(input).toHaveValue('11.6');
+  const expected=await page.evaluate(()=>{
+    const tattoo=tattoos.find(item=>item.id===selectedId);
+    return (11.6/assetMap()[tattoo.asset].ratio).toFixed(1);
+  });
+  const pending=page.waitForEvent('download');
+  await page.locator('#v7Stencil').click();
+  const download=await pending;
+  const html=await require('node:fs/promises').readFile(await download.path(),'utf8');
+  expect(html).toContain(`width:11.6cm;height:${expected}cm`);
+  expect(html).toContain(`Target size: 11.6 × ${expected} cm`);
+});
+
 test('a newer compact save restores placements with artwork from durable storage', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop');
   await page.goto('/');

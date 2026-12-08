@@ -93,6 +93,7 @@
   function restoreSnapshot(state) {
     if (!state) return;
     restoring = true;
+    cancelPending();
     tattoos = clone(state.tattoos || []);
     if(!tattoos.some(t=>!t.protected))window.INK_ATLAS_MARK_EMPTY_INTENT?.();
     Object.assign(settings, state.body || {});
@@ -203,7 +204,7 @@
     persistActiveProject();
     const projects = readJSON(PROJECT_STORE, {}); let index = Object.keys(projects).length + 1, name = `Placement ${index}`;
     while (projects[name]) name = `Placement ${++index}`;
-    window.INK_ATLAS_MARK_EMPTY_INTENT?.(); ui.projectName = name; tattoos = []; selectedId = null; Object.assign(pose,{leftShoulder:18,rightShoulder:18,leftShoulderForward:0,rightShoulderForward:0,leftArmTwist:0,rightArmTwist:0,leftElbow:0,rightElbow:0,leftHip:0,rightHip:0,leftKnee:0,rightKnee:0});
+    cancelPending(); window.INK_ATLAS_MARK_EMPTY_INTENT?.(); ui.projectName = name; tattoos = []; selectedId = null; Object.assign(pose,{leftShoulder:18,rightShoulder:18,leftShoulderForward:0,rightShoulderForward:0,leftArmTwist:0,rightArmTwist:0,leftElbow:0,rightElbow:0,leftHip:0,rightHip:0,leftKnee:0,rightKnee:0});
     history = []; historyIndex = -1; applyPose(); bridge.markAllDirty(); updateUI(); saveUI(); recordHistory('New project'); saveLayout(false); persistActiveProject(); $('v7ProjectName').value = name; $('v7ProjectModal').classList.remove('open');
   }
   function loadProject(name) { const project = readJSON(PROJECT_STORE, {})[name]; if (!project) return; ui.projectName=name; saveUI(); restoreSnapshot(project.current); history=[snapshot('Loaded project')]; historyIndex=0; saveHistory(); updateHistoryButtons(); $('v7ProjectName').value=name; $('v7ProjectModal').classList.remove('open'); toast(`Loaded ${name}`); }
@@ -411,17 +412,48 @@
   function withJointEstimate(result,tattoo,joint,angle){
     const max=Math.max(result?.max||0,jointCreaseEstimate(tattoo,joint,angle)),average=Math.max(result?.average||0,max*.38);return {max,average,percent:Math.round(max*100),grade:max>.24?'high':max>.11?'moderate':'good'};
   }
+  let analysisRunning=false;
   async function runPoseRange(tattoo=tattoos.find(t=>t.id===selectedId)){
+    if(analysisRunning)return;
     if(!tattoo){toast('Select a tattoo to analyze');return;}
-    const original=clone(pose),neutral={leftShoulder:0,rightShoulder:0,leftShoulderForward:0,rightShoulderForward:0,leftArmTwist:0,rightArmTwist:0,leftElbow:0,rightElbow:0,leftHip:0,rightHip:0,leftKnee:0,rightKnee:0},button=$('v7Analyze'),body=$('v7AnalysisBody');let worst={max:0,percent:0,grade:'good',poseLabel:'neutral'},results=[];
-    bridge.resetAnalysisBaselines?.();Object.assign(pose,neutral);applyPose();bridge.measureTattooDistortion(tattoo);button?.classList.add('busy');
-    for(let index=0;index<JOINT_TESTS.length;index++){
-      const joint=JOINT_TESTS[index],angles=[0,Math.round(joint.limit*.25),Math.round(joint.limit*.5),Math.round(joint.limit*.75),joint.limit];let jointWorst={max:0,percent:0,grade:'good',poseLabel:`${joint.label} neutral`};
-      if(body)body.innerHTML=`<div class="v7-analysis-progress"><b>Testing ${esc(joint.label)}</b><span>${index+1} / ${JOINT_TESTS.length}</span><i><b style="width:${Math.round(index/JOINT_TESTS.length*100)}%"></b></i></div>`;
-      for(const angle of angles){Object.assign(pose,neutral,{[joint.key]:angle});applyPose();const result=withJointEstimate(bridge.measureTattooDistortion(tattoo),tattoo,joint,angle);if(result.max>=jointWorst.max)jointWorst=Object.assign({},result,{poseLabel:`${joint.label.toLowerCase()} ${angle}°`});await new Promise(resolve=>requestAnimationFrame(resolve));}
-      results.push(Object.assign({},jointWorst,{key:joint.key,label:joint.label}));if(jointWorst.max>=worst.max)worst=jointWorst;
+    const button=$('v7Analyze'),body=$('v7AnalysisBody');
+    const originalPlacement=JSON.stringify(tattoo),originalSettings=JSON.stringify(settings);
+    let worst={max:0,percent:0,grade:'good',poseLabel:'neutral'};
+    const results=[];
+    analysisRunning=true;
+    button?.classList.add('busy');
+    try{
+      const sample=bridge.createTattooPoseSampler(tattoo);
+      if(!sample){toast('Wait for the tattoo and body to finish loading');return;}
+      for(let index=0;index<JOINT_TESTS.length;index++){
+        const joint=JOINT_TESTS[index],angles=[0,.25,.5,.75,1].map(fraction=>Math.round(joint.limit*fraction));
+        let jointWorst={max:0,percent:0,grade:'good',poseLabel:`${joint.label} neutral`};
+        if(body&&selectedId===tattoo.id)body.innerHTML=`<div class="v7-analysis-progress"><b>Testing ${esc(joint.label)}</b><span>${index+1} / ${JOINT_TESTS.length}</span><i><b style="width:${Math.round(index/JOINT_TESTS.length*100)}%"></b></i></div>`;
+        for(const angle of angles){
+          if(!tattoos.includes(tattoo)||JSON.stringify(tattoo)!==originalPlacement||JSON.stringify(settings)!==originalSettings){
+            toast('Analysis stopped because the placement or body changed');
+            return;
+          }
+          const result=withJointEstimate(sample({[joint.key]:angle}),tattoo,joint,angle);
+          if(result.max>=jointWorst.max)jointWorst={...result,poseLabel:`${joint.label.toLowerCase()} ${angle}°`};
+          await new Promise(resolve=>requestAnimationFrame(resolve));
+        }
+        results.push({...jointWorst,key:joint.key,label:joint.label});
+        if(jointWorst.max>=worst.max)worst=jointWorst;
+      }
+      if(!tattoos.includes(tattoo)||JSON.stringify(tattoo)!==originalPlacement||JSON.stringify(settings)!==originalSettings)return;
+      tattoo.analysisResult=worst;
+      tattoo.analysisResults=results;
+      tattoo.analysisVersion=4;
+      saveLayout(false);
+      toast(`Eight-joint test complete · ${worst.percent}% worst-case stretch`);
+    }catch(error){toast('Could not complete the pose analysis: '+error.message);}
+    finally{
+      analysisRunning=false;
+      button?.classList.remove('busy');
+      renderAnalysis();
+      requestDraw();
     }
-    Object.assign(pose,original);applyPose();tattoo.analysisResult=worst;tattoo.analysisResults=results;tattoo.analysisVersion=4;saveLayout(false);renderAnalysis();requestDraw();button?.classList.remove('busy');toast(`Eight-joint test complete · ${worst.percent}% worst-case stretch`);
   }
 
   function enhanceInspector() {
@@ -448,7 +480,11 @@
   function exportArtistPacket(){
     drawScene();
     let preview='';try{preview=canvas.toDataURL('image/jpeg',.82);}catch(_){}
-    const unit=settings.heightCm/6.88, rows=tattoos.filter(t=>!t.protected).map((tattoo,index)=>{const part=partById[tattoo.part],asset=assetMap()[tattoo.asset],width=(tattoo.size*(part?.circumference||1)*unit).toFixed(1),height=(Number(width)/(asset?.ratio||1)).toFixed(1);return `<tr><td>${index+1}</td><td>${esc(asset?.name||tattoo.asset)}</td><td>${esc(nameOf(tattoo.part))}</td><td>${width} × ${height} cm</td><td>${esc(tattoo.healing||'healed')}</td><td>${esc(tattoo.group||'—')}</td></tr>`}).join('');
+    const rows=tattoos.filter(tattoo=>!tattoo.protected).map((tattoo,index)=>{
+      const asset=assetMap()[tattoo.asset],size=bridge.tattooDimensions(tattoo);
+      const dimensions=size?`${size.width.toFixed(1)} × ${size.height.toFixed(1)} cm`:'—';
+      return `<tr><td>${index+1}</td><td>${esc(asset?.name||tattoo.asset)}</td><td>${esc(nameOf(tattoo.part))}</td><td>${dimensions}</td><td>${esc(tattoo.healing||'healed')}</td><td>${esc(tattoo.group||'—')}</td></tr>`;
+    }).join('');
     const html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(ui.projectName)} · artist packet</title><style>@page{size:A4;margin:13mm}*{box-sizing:border-box}body{font:12px/1.5 Arial;color:#171717;margin:0}header{display:flex;justify-content:space-between;border-bottom:2px solid #222;padding-bottom:9px;margin-bottom:14px}h1{font:26px Georgia;margin:0}.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.meta div{border:1px solid #bbb;padding:8px}.meta b{display:block;font-size:9px;text-transform:uppercase;color:#666}.preview{width:100%;max-height:115mm;object-fit:contain;background:#182028;border-radius:4px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #aaa;padding:6px;text-align:left}th{background:#eee;font-size:10px}.note{font-size:10px;color:#555;margin-top:12px}button{position:fixed;right:12px;top:12px}@media print{button{display:none}}</style></head><body><header><div><b>INK ATLAS · ARTIST HANDOFF</b><h1>${esc(ui.projectName)}</h1></div><div>${new Date().toLocaleDateString()}</div></header><div class="meta"><div><b>Body</b>${settings.modelType==='female'?'Feminine':'Masculine'} base</div><div><b>Height calibration</b>${settings.heightCm} cm</div><div><b>Key measures</b>${settings.chestCm} / ${settings.waistCm} / ${settings.hipsCm} cm</div><div><b>Pose</b>L/R shoulders ${pose.leftShoulder}° / ${pose.rightShoulder}°</div></div>${preview?`<img class="preview" src="${preview}" alt="Current 3D placement view">`:''}<table><thead><tr><th>#</th><th>Design</th><th>Region</th><th>Target size</th><th>Preview state</th><th>Group</th></tr></thead><tbody>${rows||'<tr><td colspan="6">No tattoos placed.</td></tr>'}</tbody></table><p class="note">Planning reference only. Confirm orientation, stencil scale, anatomy, skin condition and joint creases with the client in person. Dimensions are calibrated estimates from the selected body height.</p><button onclick="print()">Print / Save PDF</button></body></html>`;
     const win=window.open('','_blank');if(win){win.document.write(html);win.document.close();setTimeout(()=>win.print(),350);}else{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));link.download='ink-atlas-artist-packet.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);toast('Artist packet downloaded');}
   }
@@ -463,7 +499,7 @@
     $('v7ResetCalibration').onclick=()=>{const defaults=settings.modelType==='female'?{heightCm:165,shoulderCm:39,chestCm:91,waistCm:74,hipsCm:99,bicepsCm:28,thighsCm:58}:{heightCm:178,shoulderCm:44,chestCm:96,waistCm:82,hipsCm:96,bicepsCm:32,thighsCm:56};modal.querySelectorAll('[data-calibrate]').forEach(input=>input.value=defaults[input.dataset.calibrate]);};
   }
 
-  function exportStencil(){const tattoo=tattoos.find(t=>t.id===selectedId),asset=tattoo&&assetMap()[tattoo.asset];if(!tattoo||!asset){toast('Select a tattoo to export its stencil');return;}const width=Number(tattoo.width||tattoo.w||8).toFixed(1),height=Number(tattoo.height||tattoo.h||8).toFixed(1),html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(asset.name)} stencil</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:13px Arial;color:#111;margin:0}header{display:flex;justify-content:space-between;border-bottom:1px solid #999;padding-bottom:8px}.art{display:grid;place-items:center;min-height:220mm}.art img{width:${width}cm;height:${height}cm;object-fit:contain;filter:grayscale(1) contrast(1.35)}.scale{width:10cm;border-top:2px solid #000;display:flex;justify-content:space-between;margin-top:12px}.note{font-size:11px;color:#555}button{position:fixed;right:12px;top:12px}@media print{button{display:none}}</style></head><body><header><b>INK ATLAS · PLACEMENT STENCIL</b><span>${esc(ui.projectName)} · ${new Date().toLocaleDateString()}</span></header><div class="art"><div><img src="${asset.src}" alt=""><p>Target size: ${width} × ${height} cm · ${esc(nameOf(tattoo.part))}</p><div class="scale"><span>0</span><span>10 cm</span></div></div></div><p class="note">Print at 100% / Actual size. The 10 cm bar must measure exactly 10 cm. Curved-surface compensation is approximate; confirm placement and scale on the body with the tattoo artist.</p><button onclick="print()">Print / Save PDF</button></body></html>`;const win=window.open('','_blank');if(win){win.document.write(html);win.document.close();setTimeout(()=>win.print(),400);}else{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));link.download='ink-atlas-stencil.html';link.click();URL.revokeObjectURL(link.href);toast('Stencil downloaded — open it to print');}}
+  function exportStencil(){const tattoo=tattoos.find(t=>t.id===selectedId),asset=tattoo&&assetMap()[tattoo.asset];if(!tattoo||!asset){toast('Select a tattoo to export its stencil');return;}const size=bridge.tattooDimensions(tattoo);if(!size){toast('Wait for the body to finish loading');return;}const width=size.width.toFixed(1),height=size.height.toFixed(1),html=`<!doctype html><html><head><meta charset="utf-8"><title>${esc(asset.name)} stencil</title><style>@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font:13px Arial;color:#111;margin:0}header{display:flex;justify-content:space-between;border-bottom:1px solid #999;padding-bottom:8px}.art{display:grid;place-items:center;min-height:220mm}.art img{width:${width}cm;height:${height}cm;object-fit:contain;filter:grayscale(1) contrast(1.35)}.scale{width:10cm;border-top:2px solid #000;display:flex;justify-content:space-between;margin-top:12px}.note{font-size:11px;color:#555}button{position:fixed;right:12px;top:12px}@media print{button{display:none}}</style></head><body><header><b>INK ATLAS · PLACEMENT STENCIL</b><span>${esc(ui.projectName)} · ${new Date().toLocaleDateString()}</span></header><div class="art"><div><img src="${esc(asset.src)}" alt=""><p>Target size: ${width} × ${height} cm · ${esc(nameOf(tattoo.part))}</p><div class="scale"><span>0</span><span>10 cm</span></div></div></div><p class="note">Print at 100% / Actual size. The 10 cm bar must measure exactly 10 cm. Curved-surface compensation is approximate; confirm placement and scale on the body with the tattoo artist.</p><button onclick="print()">Print / Save PDF</button></body></html>`;const win=window.open('','_blank');if(win){win.document.write(html);win.document.close();setTimeout(()=>win.print(),400);}else{const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));link.download='ink-atlas-stencil.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);toast('Stencil downloaded — open it to print');}}
 
   window.INK_ATLAS_SNAP_PLACEMENT=tattoo=>{
     if(!ui.guides||!ui.snap||!tattoo||tattoo.locked)return;
@@ -483,6 +519,7 @@
   renderInspector=function renderInspectorV7(){originalRenderInspector();enhanceInspector();renderAnalysis();renderLayers();updateIK();};
 
   toolbar(); installGuides(); installBodyLab(); installIK(); installPoseLibrary(); installAnalysis(); installLayers(); installEvents(); installPWA();
+  document.addEventListener('inkatlas:layoutimported',syncBodyLabControls);
   bridge.layoutReady.then(()=>{
     historyReady=true;
     syncBodyLabControls();
