@@ -267,7 +267,7 @@
 
   const originalRenderLibrary = renderLibrary;
   renderLibrary = function renderLibraryV6() {
-    const cats = ['All', 'Generated', 'Botanical', 'Animals', 'Nature', 'Traditional', 'Geometric', 'Minimal', 'Utilities', 'Uploads'];
+    const cats = ['All', SKIN_MARK_CATEGORY, 'Generated', 'Botanical', 'Animals', 'Nature', 'Traditional', 'Geometric', 'Minimal', 'Utilities', 'Uploads'];
     const filtersEl = $('filters');
     filtersEl.innerHTML = cats.filter(cat => cat === 'All' || ASSETS.some(a => a.cat === cat)).map(cat => `<button data-cat="${cat}" class="${cat === activeFilter ? 'on' : ''}">${escapeHTML(cat)}</button>`).join('');
     for (const button of filtersEl.children) button.onclick = () => { activeFilter = button.dataset.cat; renderLibrary(); };
@@ -2992,14 +2992,15 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   function ensureDecalProgram() {
     if (software || decalProgram) return;
     const vertex = `attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;uniform mat4 uViewProjection;varying vec3 vNormal;varying vec2 vUV;void main(){vNormal=aNormal;vUV=aUV;gl_Position=uViewProjection*vec4(aPosition,1.);}`;
-    const fragment = `precision mediump float;uniform sampler2D uTexture;uniform float uOpacity;uniform float uAnalysis;uniform vec3 uAnalysisColor;varying vec3 vNormal;varying vec2 vUV;${studioLighting}
-void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink.rgb*mix(vec3(1.),studioLight(normalize(vNormal)),.64);gl_FragColor=vec4(mix(base,uAnalysisColor,uAnalysis*.48),ink.a*uOpacity);}`;
+    const fragment = `precision mediump float;uniform sampler2D uTexture;uniform float uOpacity;uniform float uSkinMark;uniform float uAnalysis;uniform vec3 uAnalysisColor;varying vec3 vNormal;varying vec2 vUV;${studioLighting}
+void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink.rgb*mix(vec3(1.),studioLight(normalize(vNormal)),mix(.64,1.,uSkinMark));gl_FragColor=vec4(mix(base,uAnalysisColor,uAnalysis*.48),ink.a*uOpacity);}`;
     decalProgram = gl.createProgram(); gl.attachShader(decalProgram, shader(gl.VERTEX_SHADER, vertex)); gl.attachShader(decalProgram, shader(gl.FRAGMENT_SHADER, fragment)); gl.linkProgram(decalProgram);
-    decalProgram.locations = { pos: gl.getAttribLocation(decalProgram, 'aPosition'), norm: gl.getAttribLocation(decalProgram, 'aNormal'), uv: gl.getAttribLocation(decalProgram, 'aUV'), vp: gl.getUniformLocation(decalProgram, 'uViewProjection'), opacity: gl.getUniformLocation(decalProgram, 'uOpacity'), analysis: gl.getUniformLocation(decalProgram, 'uAnalysis'), analysisColor: gl.getUniformLocation(decalProgram, 'uAnalysisColor') };
+    decalProgram.locations = { pos: gl.getAttribLocation(decalProgram, 'aPosition'), norm: gl.getAttribLocation(decalProgram, 'aNormal'), uv: gl.getAttribLocation(decalProgram, 'aUV'), vp: gl.getUniformLocation(decalProgram, 'uViewProjection'), opacity: gl.getUniformLocation(decalProgram, 'uOpacity'), skinMark: gl.getUniformLocation(decalProgram, 'uSkinMark'), analysis: gl.getUniformLocation(decalProgram, 'uAnalysis'), analysisColor: gl.getUniformLocation(decalProgram, 'uAnalysisColor') };
   }
 
   function uploadDecalTexture(mesh, tattoo, asset, image) {
-    const signature = `${tattoo.colorMode}|${tattoo.inkColor}|${tattoo.saturation}|${tattoo.hue}|${tattoo.healing || 'healed'}|${tattoo.inkDensity ?? 88}|${tattoo.mask || 'none'}|${asset.src.length}|${image.naturalWidth}x${image.naturalHeight}`;
+    const skinTone=asset.skinMark?(bodySettings.skinTone||'#dfc8b3'):'';
+    const signature = `${skinTone}|${tattoo.colorMode}|${tattoo.inkColor}|${tattoo.saturation}|${tattoo.hue}|${tattoo.healing || 'healed'}|${tattoo.inkDensity ?? 88}|${tattoo.mask || 'none'}|${asset.src.length}|${image.naturalWidth}x${image.naturalHeight}`;
     if(mesh.textureSignature===signature&&mesh.image===image&&(!mesh.exactSurface||mesh.hitAlpha))return;
     if (!mesh.texture) mesh.texture = gl.createTexture();
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512; const ctx = canvas.getContext('2d');
@@ -3007,10 +3008,14 @@ void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink
     const healing = tattoo.healing || 'healed', healingFilter = healing === 'fresh' ? 'saturate(112%) contrast(108%)' : healing === 'aged' ? 'saturate(58%) contrast(88%) brightness(108%) blur(.35px)' : healing === 'faded' ? 'saturate(42%) contrast(76%) brightness(114%) blur(.55px)' : 'saturate(94%) contrast(96%)';
     const density=clamp((tattoo.inkDensity??88)/100,.45,1.15);
     const opacity=Math.min(1,(healing==='fresh'?1:healing==='aged'?.72:healing==='faded'?.52:.88)*density);
-    ctx.filter=`saturate(${tattoo.saturation??100}%) hue-rotate(${tattoo.hue??0}deg) ${healingFilter}`;
-    ctx.globalAlpha=opacity;
-    ctx.drawImage(source,0,0,512,512);
-    ctx.globalAlpha=1;
+    if(asset.skinMark){
+      ctx.drawImage(skinMarkImage(asset,skinTone),0,0,512,512);
+    }else{
+      ctx.filter=`saturate(${tattoo.saturation??100}%) hue-rotate(${tattoo.hue??0}deg) ${healingFilter}`;
+      ctx.globalAlpha=opacity;
+      ctx.drawImage(source,0,0,512,512);
+      ctx.globalAlpha=1;
+    }
     if(asset.reference&&tattoo.colorMode!=='mono'){
       const pixels=ctx.getImageData(0,0,512,512),data=pixels.data;
       const corners=[[2,2],[509,2],[2,509],[509,509]].map(([x,y])=>(y*512+x)*4);
@@ -3060,6 +3065,7 @@ void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink
       mesh.pb ||= gl.createBuffer(); mesh.nb ||= gl.createBuffer(); mesh.ub ||= gl.createBuffer(); mesh.ib ||= gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.ub); gl.bufferData(gl.ARRAY_BUFFER, mesh.uvs, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, mesh.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
     }
+    mesh.skinMark=!!asset.skinMark;
     uploadDecalTexture(mesh, tattoo, asset, image); return mesh;
   }
 
@@ -3157,6 +3163,7 @@ void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink
     for (const tattoo of tattoos) {
       if (tattoo.hidden) continue;
       const mesh = ensureDecalMesh(tattoo); if (!mesh || !mesh.indices.length) continue; updateDecalPose(mesh);
+      gl.uniform1f(decalProgram.locations.skinMark,mesh.skinMark?1:0);
       const risk = mesh.analysis?.grade || 'good', riskColour = risk === 'high' ? [.92, .23, .25] : risk === 'moderate' ? [1, .64, .16] : [.28, .78, .48];
       gl.uniform1f(decalProgram.locations.opacity, (tattoo.opacity ?? .92)*(xray&&clothingCoverage(tattoo.part,tattoo.v)?.38:1)); gl.uniform1f(decalProgram.locations.analysis, window.INK_ATLAS_ANALYSIS_ON ? 1 : 0); gl.uniform3fv(decalProgram.locations.analysisColor, riskColour); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.pb); gl.vertexAttribPointer(decalProgram.locations.pos, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(decalProgram.locations.pos);
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.nb); gl.vertexAttribPointer(decalProgram.locations.norm, 3, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(decalProgram.locations.norm); gl.bindBuffer(gl.ARRAY_BUFFER, mesh.ub); gl.vertexAttribPointer(decalProgram.locations.uv, 2, gl.FLOAT, false, 0, 0); gl.enableVertexAttribArray(decalProgram.locations.uv);
@@ -3203,11 +3210,11 @@ void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink
     originalRenderInspector();
     const tattoo = tattoos.find(t => t.id === selectedId);
     if (!tattoo || tattoo.locked) return;
-    const bodyPart=partById[tattoo.part];
+    const bodyPart=partById[tattoo.part],mark=assetMap()[tattoo.asset]?.skinMark;
     if(!bodyPart)return;
     const sizeLine = document.createElement('div');
     sizeLine.className = 'size-estimate';
-    sizeLine.innerHTML = '<span>Calibrated tattoo width</span><label class="cm-entry"><input id="tattooWidthCm" aria-label="Tattoo width in centimetres" type="number" min="1" max="95" step="0.1"><b>cm</b></label><small id="tattooMetricDetail"></small>';
+    sizeLine.innerHTML = `<span>Calibrated ${mark?'mark':'tattoo'} width</span><label class="cm-entry"><input id="tattooWidthCm" aria-label="${mark?'Mark':'Tattoo'} width in centimetres" type="number" min="1" max="95" step="0.1"><b>cm</b></label><small id="tattooMetricDetail"></small>`;
     const scale=bodySettings.heightCm/6.88*bodyPart.circumference;
     const input=sizeLine.querySelector('#tattooWidthCm'),detail=sizeLine.querySelector('#tattooMetricDetail');
     const bounds=tattooSizeBounds(tattoo);
@@ -3230,7 +3237,7 @@ void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink
     };
     input.onchange=()=>{updateSizeEstimate(true);saveLayout(false);};
     $('sizeRange')?.addEventListener('input',()=>updateSizeEstimate());
-    if (tattoo.protected) return;
+    if (tattoo.protected||mark) return;
     const panel = document.createElement('div');
     panel.className = 'ink-panel';
     panel.innerHTML = `

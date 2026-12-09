@@ -573,6 +573,18 @@ test('breast and butt volume isolate the intended anatomy',async({page},testInfo
     return points;
   });
   const lowerLegAtBaseline=await lowerLegGeometry();
+  let projection=breastBase.breastLobes.mean[2];
+  for(const volume of [110,170,230,290]){
+    await page.locator('#v7BreastSize').fill(String(volume));
+    const shape=await page.evaluate(async()=>{
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+      return InkAtlasV7Bridge.bodyMorphRegionStats();
+    });
+    expect(shape.breastLobes.mean[2]).toBeGreaterThan(projection);
+    expect(distance(shape.lowerChest.mean,breastBase.lowerChest.mean)).toBeLessThan(1e-4);
+    expect(await page.evaluate(()=>partById.torso.nippleUVs)).toEqual(nippleBase);
+    projection=shape.breastLobes.mean[2];
+  }
   const forwardMedialClearance=()=>page.evaluate(()=>{
     let nearest=Infinity,count=0;
     for(let vertex=0;vertex<importedRig.surfaceVertexCount;vertex++){

@@ -216,6 +216,65 @@ test('pose analysis results expire after editing the measured placement', async 
   expect(errors).toEqual([]);
 });
 
+for (const model of ['female', 'male']) {
+  test(`${model} skin marks attach to face and body and survive project export and reload`, async ({page}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    await page.addInitScript(model => localStorage.setItem('inkAtlas_body_model', model), model);
+    const errors = await openStudio(page);
+    await page.getByRole('button', {name:'Browse scars & facial lines'}).click();
+    await expect(page.locator('[data-cat="Skin marks"]')).toHaveClass('on');
+    const place = async (asset, part, aboveCenter = 0) => {
+      await page.locator(`[data-asset="${asset}"]`).click();
+      const location = await page.evaluate(({part, aboveCenter}) => {
+        const {center} = InkAtlasV7Bridge.bodyPartStats(part);
+        camTarget = [aboveCenter ? 0 : .18, center[1] + aboveCenter, center[2]];
+        currentYaw = .12;
+        currentPitch = 0;
+        camDist = part === 'head' ? 1.95 : 3.2;
+        requestDraw();
+        drawScene();
+        const box = canvas.getBoundingClientRect();
+        const hit = hitModel(canvas.width / 2, canvas.height / 2);
+        return {part:hit?.part, x:box.x + box.width / 2, y:box.y + box.height / 2};
+      }, {part, aboveCenter});
+      expect(location.part).toBe(part);
+      await page.mouse.click(location.x, location.y);
+      await expect(page.getByRole('slider', {name:'Strength'})).toBeVisible();
+      const id = await page.evaluate(() => selectedId);
+      await expect.poll(() => page.evaluate(id => {
+        const stats = InkAtlasV7Bridge.decalMeshStats(id);
+        return stats?.exactSurface && stats.triangles > 0;
+      }, id)).toBe(true);
+      return id;
+    };
+    const forehead = await place('forehead_lines','head',.13);
+    await expect(page.getByRole('spinbutton',{name:'Mark width in centimetres'})).toHaveValue('5.8');
+    await page.getByRole('slider',{name:'Strength'}).fill('0.64');
+    const faceScar = await place('fine_healed_scar','head',.01);
+    await page.locator('#rotateRange').fill('37');
+    await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('facial-marks.png')});
+    const scar = await place('raised_healed_scar','torso');
+    await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('body-scar.png')});
+    await page.locator('#v7Undo').click();
+    await expect(page.locator(`[data-layer-select="${scar}"]`)).toHaveCount(0);
+    await page.locator('#v7Redo').click();
+    await expect(page.locator(`[data-layer-select="${scar}"]`)).toBeVisible();
+    const exported = JSON.parse((await downloadWith(page, '#exportBtn')).toString());
+    expect(exported.tattoos).toEqual(expect.arrayContaining([
+      expect.objectContaining({id:forehead,asset:'forehead_lines',part:'head',opacity:.64}),
+      expect.objectContaining({id:faceScar,asset:'fine_healed_scar',part:'head',rotation:37}),
+      expect.objectContaining({id:scar,asset:'raised_healed_scar',part:'torso'})
+    ]));
+    await page.reload();
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    for (const id of [forehead,faceScar,scar]) await expect(page.locator(`[data-layer-select="${id}"]`)).toBeVisible();
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('#clearBtn').click();
+    for (const id of [forehead,faceScar,scar]) await expect(page.locator(`[data-layer-select="${id}"]`)).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}
+
 test('library filters and the neural generator handle a local test endpoint', async ({page}, testInfo) => {
   test.skip(testInfo.project.name !== 'desktop');
   const errors = await openStudio(page);

@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#111418"/><meta name="description" content="A local-first 3D tattoo placement simulator with pose analysis, colour planning and printable stencils."/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a221e'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23ebc9a4'/%3E%3C/svg%3E"/>
-<link rel="stylesheet" href="v6.css?v=1.6.261"/>
-<link rel="stylesheet" href="v7.css?v=1.6.261"/>
+<link rel="stylesheet" href="v6.css?v=1.6.263"/>
+<link rel="stylesheet" href="v7.css?v=1.6.263"/>
 <style>
 :root{--bg:#101318;--panel:#171b21;--elev:#20262e;--stroke:#313a44;--text:#f0ede6;--muted:#9da7ad;--accent:#d5a779;--accent2:#ebc9a4;--danger:#ea928e;--good:#98c5ad}*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}.app{display:grid;grid-template-rows:68px minmax(0,1fr);height:100dvh;min-height:620px}.top{display:flex;align-items:center;gap:18px;padding:12px 24px;border-bottom:1px solid var(--stroke);background:#15191e;z-index:5}.brand{display:flex;align-items:center;gap:12px;min-width:210px}.logo{width:38px;height:38px;border:1px solid #b88c65;border-radius:12px;display:grid;place-items:center;font-size:22px;font-family:Georgia,serif;color:var(--accent2);background:#2a221e}.wordmark{font-size:18px;font-weight:750;letter-spacing:.19em}.wordmark span{color:var(--accent)}.subbrand{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:3px}.top .intro{color:var(--muted);font-size:12px;flex:1;line-height:1.4}.btn{background:var(--elev);color:var(--text);border:1px solid var(--stroke);padding:9px 12px;border-radius:9px;white-space:nowrap;font-size:12px;font-weight:650;transition:background .12s,border .12s}.btn:hover{background:#303841}.btn.gold{background:#bd9168;color:#101318;border-color:#d9ad83}.btn.gold:hover{background:#e0b78f}.btn.ghost{background:transparent}.btn.danger{color:#efb1ae}.btn.tiny{font-size:11px;padding:7px 9px}.topbuttons{display:flex;gap:8px}.layout{min-height:0;display:grid;grid-template-columns:290px minmax(350px,1fr) 294px;overflow:hidden}.sidebar{background:var(--panel);overflow-y:auto;scrollbar-color:#47505b transparent;padding:18px;border-right:1px solid var(--stroke)}.right{border-right:0;border-left:1px solid var(--stroke)}.sidebar h2{font-family:Georgia,serif;font-size:23px;margin:2px 0 3px;font-weight:400;letter-spacing:-.02em}.eyebrow{font-size:10px;letter-spacing:.17em;color:var(--accent);font-weight:750;text-transform:uppercase}.muted{color:var(--muted)}.sidebar p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:11px;color:#b5bec5;font-weight:650}.search{width:100%;border:1px solid var(--stroke);background:#11161b;padding:10px 12px;border-radius:9px;color:var(--text);outline:0}.filter{display:flex;gap:5px;overflow-x:auto;margin-bottom:12px;padding-bottom:5px}.filter button{background:transparent;border:1px solid var(--stroke);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:11px;white-space:nowrap}.filter button.on{background:#41362d;border-color:#a87a59;color:#f4cdab}.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.asset{border:1px solid var(--stroke);background:#1e242b;border-radius:12px;min-height:148px;text-align:left;color:var(--text);padding:9px;display:flex;flex-direction:column;gap:7px}.asset:hover,.asset.on{border-color:var(--accent);background:#272831}.asset .preview{height:83px;border-radius:8px;background:linear-gradient(145deg,#ebdfcf,#c6bba9);display:grid;place-items:center;overflow:hidden}.asset img{display:block;width:80%;height:82%;object-fit:contain;filter:contrast(1.18)}.assetname{font-size:11px;font-weight:650;line-height:1.3;min-height:26px}.assetkind{color:#a4abb1;font-size:10px}.separator{border-top:1px solid var(--stroke);margin:18px 0}.canvas-wrap{position:relative;background:radial-gradient(ellipse at 50% 45%,#29313b 0%,#151a21 70%,#101419 100%);overflow:hidden;touch-action:none}#glCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#glCanvas.grabbing{cursor:grabbing}#glCanvas.placing{cursor:crosshair}.viewtools{position:absolute;top:20px;left:18px;right:18px;display:flex;align-items:start;justify-content:space-between;gap:10px;pointer-events:none}.viewtools>*{pointer-events:auto}.viewheading{font-size:10px;color:#d0b497;letter-spacing:.18em;font-weight:800}.viewtitle{font-size:21px;font-family:Georgia,serif;letter-spacing:-.02em;margin-top:3px}.viewopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}.viewopts .btn{background:#242a32df;backdrop-filter:blur(9px)}.hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);border:1px solid #53585e77;background:#1f252cdd;border-radius:99px;padding:10px 16px;color:#c3c6cb;font-size:11px;white-space:nowrap;max-width:94%;text-overflow:ellipsis;overflow:hidden;pointer-events:none}.model-note{position:absolute;top:90px;left:18px;max-width:200px;font-size:11px;line-height:1.5;color:#a6b0b8}.scene-foot{position:absolute;bottom:16px;right:18px;font-size:10px;color:#79838d;pointer-events:none}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.pill{background:#292f37;border:1px solid var(--stroke);border-radius:99px;padding:5px 9px;font-size:10px;color:#d3b28c}.select-help{padding:16px;border:1px dashed #48505a;border-radius:12px;color:var(--muted);font-size:12px;line-height:1.7;margin-top:12px}.control{display:flex;align-items:center;gap:8px;margin:10px 0}.control label{width:62px;color:#b4bdc3;font-size:11px;flex:none}.control input[type=range]{flex:1;min-width:50px;accent-color:var(--accent)}.control output{width:40px;text-align:right;font-size:11px;color:#ece0d5;font-variant-numeric:tabular-nums}.inspector-preview{display:flex;align-items:center;gap:10px;padding:12px;background:#22272e;border-radius:11px;margin:12px 0}.inspector-preview img{width:52px;height:52px;object-fit:contain;background:#ddd2c2;border-radius:8px;padding:5px}.inspector-preview .nm{font-size:13px;font-weight:700}.inspector-preview .place{font-size:10px;color:var(--muted);margin-top:4px}.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.section-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:19px 0 10px;font-weight:800}.placements{display:flex;flex-direction:column;gap:5px}.placed{display:flex;align-items:center;text-align:left;gap:9px;padding:8px;border:1px solid transparent;background:transparent;color:var(--text);border-radius:8px;width:100%}.placed:hover,.placed.on{background:#2a3038;border-color:#414b55}.placed .dot{width:26px;height:26px;flex:none;border-radius:7px;background:#e3d7c7;display:grid;place-items:center;color:#34302e;font-size:12px;font-family:Georgia,serif}.placed .body{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.placed small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.footertext{font-size:10px;color:#7d8791;line-height:1.6;margin-top:14px}.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:#e9d1b5;color:#16191d;border-radius:12px;padding:11px 17px;font-size:12px;font-weight:700;box-shadow:0 15px 35px #0006;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}.empty{font-size:12px;color:var(--muted);line-height:1.5;padding:14px}.mobilehelp{display:none}.tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#ccaa82}.uploadbox{margin:14px 0 0}.uploadbox input{display:none}.uploadbox button{display:block;width:100%;padding:11px;border:1px dashed #8c7968;background:#27241f;border-radius:9px;color:#ecd3b6;font-size:12px;text-align:center;cursor:pointer}.top svg{width:14px;height:14px}.detailtxt{font-size:11px;line-height:1.65;color:#9da7ad}.intro a{color:var(--accent)}
 @media(max-width:1050px){.layout{grid-template-columns:240px minmax(340px,1fr) 250px}.sidebar{padding:13px}.top{padding:10px 14px}.top .intro{display:none}.brand{min-width:unset;flex:1}.btn{padding:9px}}
@@ -50,7 +50,7 @@
 <div class="pose-line"><label for="kneeL">Left</label><input id="kneeL" data-pose="leftKnee" type="range" min="0" max="135" step="1" value="0"><output id="out-kneeL">0°</output></div>
 <div class="pose-line"><label for="kneeR">Right</label><input id="kneeR" data-pose="rightKnee" type="range" min="0" max="135" step="1" value="0"><output id="out-kneeR">0°</output></div>
 </div>
-<div class="separator"></div><div class="panel-head"><div class="section-label" style="margin:0">Placed tattoos</div><button class="btn tiny" id="saveBtn">Save now</button></div><div class="placements" id="placements" style="margin-top:11px"></div><div class="separator"></div><div class="section-label">Workspace</div><div class="btnrow"><button class="btn tiny" id="clearBtn">Clear planned tattoos</button><button class="btn tiny" id="resetLayoutBtn">Load demo layout</button></div><div class="detailtxt">Progress is saved in this browser. Export JSON to transfer or back it up; Capture saves the current 3D view.</div><div class="footertext">This is a planning mannequin, not a biometric scan. Projection and calibrated dimensions are estimates; confirm final scale and joint placement with your artist.</div><nav class="release-links" aria-label="Project information"><a href="README.md" target="_blank" rel="noopener">Guide</a><a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Attribution</a><a href="PRIVACY.md" target="_blank" rel="noopener">Privacy</a></nav></aside></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div><input id="jsonImport" type="file" accept=".json,application/json" hidden/>
+<div class="separator"></div><div class="panel-head"><div class="section-label" style="margin:0">Placements</div><button class="btn tiny" id="saveBtn">Save now</button></div><div class="placements" id="placements" style="margin-top:11px"></div><div class="separator"></div><div class="section-label">Workspace</div><div class="btnrow"><button class="btn tiny" id="clearBtn">Clear planned tattoos</button><button class="btn tiny" id="resetLayoutBtn">Load demo layout</button></div><div class="detailtxt">Progress is saved in this browser. Export JSON to transfer or back it up; Capture saves the current 3D view.</div><div class="footertext">This is a planning mannequin, not a biometric scan. Projection and calibrated dimensions are estimates; confirm final scale and joint placement with your artist.</div><nav class="release-links" aria-label="Project information"><a href="README.md" target="_blank" rel="noopener">Guide</a><a href="THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">Attribution</a><a href="PRIVACY.md" target="_blank" rel="noopener">Privacy</a></nav></aside></div></div><div class="toast" id="toast" role="status" aria-live="polite"></div><input id="jsonImport" type="file" accept=".json,application/json" hidden/>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -107,6 +107,70 @@ const ASSETS=[
  ['spark','Twin spark','Minimal',.13,true],['abstract_ribbon','Abstract ribbon','Minimal',.19],
  ['wrist_reserved','Existing tattoo / protected area','Utilities',.15]
 ].map(([id,name,cat,size,colour=false])=>({id,name,cat,src:motif(id),size,ratio:1,colour,protected:id==='wrist_reserved',reference:false}));
+
+// Skin marks use the same anchored placement as artwork, with colors sampled
+// from the current complexion. The profiles are authored at thumbnail scale.
+const SKIN_MARK_CATEGORY='Skin marks';
+const SKIN_MARKS=[
+ ['forehead_lines','Fine forehead lines','crease',5.8,96,0,[
+  ['M23 45 C73 31 130 23 189 32 S256 43 296 35',3.3],
+  ['M46 69 C109 57 164 56 220 65 Q250 72 277 62',2.4]]],
+ ['eye_corner_lines','Crow’s feet','crease',2.8,164,0,[
+  ['M26 69 C105 42 205 22 289 33',4],
+  ['M33 76 C119 64 200 71 290 90',3],
+  ['M45 87 C133 91 191 116 255 136',2.3]]],
+ ['smile_line','Smile line','crease',3.9,100,-62,[
+  ['M26 63 C96 19 174 31 217 50 Q257 70 295 65',6]]],
+ ['frown_lines','Frown lines','crease',2.6,150,90,[
+  ['M35 55 C119 41 210 42 285 69',4],['M45 105 C114 83 200 90 272 110',3]]],
+ ['fine_healed_scar','Fine healed scar','pale',5,96,0,[
+  ['M22 64 C76 59 108 31 157 45 S227 73 298 30',6]]],
+ ['raised_healed_scar','Raised healed scar','raised',6.5,124,0,[
+  ['M22 79 C69 91 100 48 146 55 S225 78 298 39',14]]],
+ ['indented_scar','Indented scar','indented',4.4,110,0,[
+  ['M23 75 C63 42 99 45 148 61 S219 58 297 39',10]]],
+ ['suture_scar','Healed suture scar','pale',7.4,130,0,[
+  ['M21 81 C87 81 110 64 158 65 S247 78 297 51',7],
+  ['M71 66 L80 90 M102 59 L113 84 M136 54 L142 77 M169 54 L170 78 M203 59 L201 86 M237 59 L237 81',2.4]]]
+].map(([id,name,skinMark,widthCm,height,rotation,paths])=>({
+ id,name,cat:SKIN_MARK_CATEGORY,skinMark,widthCm,height,rotation,ratio:320/height,
+ paths:paths.map(([path,width])=>[new Path2D(path),width])
+}));
+function skinMarkImage(asset,tone='#c69c83'){
+ if(asset.markCanvas?.tone===tone)return asset.markCanvas.canvas;
+ const canvas=document.createElement('canvas');
+ canvas.width=320;canvas.height=asset.height;
+ const ctx=canvas.getContext('2d');
+ const rgb=[1,3,5].map(i=>parseInt(tone.slice(i,i+2),16));
+ const color=(gain,warmth,alpha)=>`rgba(${rgb.map((value,i)=>clamp(Math.round(value*gain+warmth*[1,-.28,-.38][i]),0,255)).join(',')},${alpha})`;
+ const style=asset.skinMark;
+ const stroke=(gain,warmth,alpha,scale,offset=0)=>{
+  ctx.save();
+  ctx.translate(0,offset);
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle=color(gain,warmth,alpha);
+  for(const [path,width] of asset.paths){ctx.lineWidth=width*scale;ctx.stroke(path);}
+  ctx.restore();
+ };
+ if(style==='crease'||style==='indented'){
+  stroke(.77,3,.32,2.1);
+  stroke(.55,4,style==='indented'?.83:.63,.84);
+  stroke(1.16,1,.62,.68,style==='indented'?8:4.5);
+ }else{
+  stroke(.77,style==='raised'?23:11,.36,1.9,2);
+  stroke(style==='raised'?1.06:1.26,style==='raised'?22:3,.88,1.03);
+  stroke(1.33,4,.72,.36,-2.5);
+ }
+ const fade=ctx.createLinearGradient(10,0,310,0);
+ for(const [at,alpha] of [[0,0],[.09,.22],[.24,.94],[.76,1],[.89,.52],[1,0]])fade.addColorStop(at,`rgba(0,0,0,${alpha})`);
+ ctx.globalCompositeOperation='destination-in';
+ ctx.fillStyle=fade;ctx.fillRect(0,0,canvas.width,canvas.height);
+ asset.markCanvas={tone,canvas};
+ return canvas;
+}
+for(const asset of SKIN_MARKS){
+ asset.src=skinMarkImage(asset).toDataURL();
+ ASSETS.push(asset);
+}
 const assetMap=()=>Object.fromEntries(ASSETS.map(a=>[a.id,a]));
 </script>
 <script>
@@ -117,6 +181,8 @@ function lookAt(eye,at,up){const z=normal(sub(eye,at)),x=normal(cross(up,z)),y=c
 function mulMat(a,b){let o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let v=0;for(let k=0;k<4;k++)v+=a[k*4+r]*b[c*4+k];o[c*4+r]=v}return o}
 function project(v,m,w,h){let x=m[0]*v[0]+m[4]*v[1]+m[8]*v[2]+m[12],y=m[1]*v[0]+m[5]*v[1]+m[9]*v[2]+m[13],zw=m[2]*v[0]+m[6]*v[1]+m[10]*v[2]+m[14],cw=m[3]*v[0]+m[7]*v[1]+m[11]*v[2]+m[15];if(cw<=0)return null;return {x:(x/cw*.5+.5)*w,y:(1-(y/cw*.5+.5))*h,depth:zw/cw}}
 function step01(a,b,x){let t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+const BREAST_ROUNDING_START=.09;
+const breastRounding=amount=>step01(BREAST_ROUNDING_START,.89,amount);
 // Both the body rig and fitted tops use the same deformation in rest coordinates.
 function breastVolumeOffset(x,y,z,amount){
  const ax=Math.abs(x),side=Math.sign(x);
@@ -124,7 +190,7 @@ function breastVolumeOffset(x,y,z,amount){
 
  const centerX=.434466,centerY=1.619135;
  const dx=ax-centerX,dy=y-centerY;
- const roundedBlend=step01(.62,1.10,amount);
+ const roundedBlend=breastRounding(amount);
  let roundedX=0,roundedY=0,roundedZ=0;
  if(roundedBlend>0){
   // Begin with an elliptical footprint, then taper its dome into the chest.
@@ -158,13 +224,18 @@ function breastVolumeOffset(x,y,z,amount){
   roundedY=expansion*spread*(v*heightGrowth-.015);
   const innerFullness=step01(.050,.10,ax)*(1-step01(.21,.32,ax))
     *Math.exp(-(((dy+.034)/.155)**2));
+  const middleVolume=step01(.09,.40,amount)*(1-step01(.68,1.10,amount));
+  // Give the low point of the underside some depth before the largest sizes.
+  const lowerCenter=Math.exp(-((dx/.161)**2+((dy+.184)/.115)**2));
+  roundedY-=expansion*middleVolume*.082*lowerCenter*lowerSupport;
   // Base the underside curve on its expanded height so that it
   // turns back toward the ribs across the full lower surface.
   const heightBelow=centerY-(y+roundedY);
   const lowerPhase=Math.max(0,Math.min(1,(heightBelow-.015)/.365));
   const lowerSquared=lowerPhase*lowerPhase;
   const lowerReturn=lowerSquared*(.43+.57*lowerSquared);
-  roundedZ=expansion*profile*(.251+.094*innerFullness)*(1-.53*lowerReturn);
+  const lowerFullness=step01(.025,.16,-dy)*(1-step01(.22,.31,-dy));
+  roundedZ=expansion*profile*(.251+.094*innerFullness+.060*middleVolume*lowerFullness)*(1-.53*lowerReturn);
   if(roundedBlend===1)return [roundedX,roundedY,roundedZ];
  }
 
@@ -264,7 +335,7 @@ function recomputeBodyNormals(){
  // ids, otherwise every region acquires a hard lighting seam after a morph.
  for(const p of parts){const pos=p.positions,indices=p.indices,sources=p.sourceIndices;for(let k=0;k<indices.length;k+=3){const va=indices[k],vb=indices[k+1],vc=indices[k+2],a=va*3,b=vb*3,c=vc*3,abx=pos[b]-pos[a],aby=pos[b+1]-pos[a+1],abz=pos[b+2]-pos[a+2],acx=pos[c]-pos[a],acy=pos[c+1]-pos[a+1],acz=pos[c+2]-pos[a+2],nx=aby*acz-abz*acy,ny=abz*acx-abx*acz,nz=abx*acy-aby*acx,sa=sources[va]*3,sb=sources[vb]*3,sc=sources[vc]*3;shared[sa]+=nx;shared[sa+1]+=ny;shared[sa+2]+=nz;shared[sb]+=nx;shared[sb+1]+=ny;shared[sb+2]+=nz;shared[sc]+=nx;shared[sc+1]+=ny;shared[sc+2]+=nz;}}
  const measure=window.INK_ATLAS_MEASUREMENTS;
- const weldChest=measure?.modelType==='female'&&measure.breastSize>200;
+ const weldChest=measure?.modelType==='female'?step01(85,325,measure.breastSize||0):0;
  for(const p of parts){
   const sources=p.sourceIndices,normals=p.normals;
   for(let vertex=0;vertex<sources.length;vertex++){
@@ -275,8 +346,9 @@ function recomputeBodyNormals(){
     let weld=1;
     if(weldChest&&p.id==='torso'){
      const [x,y,z]=importedRig.neutralPoint(id);
-     weld=step01(1.19,1.42,y)*(1-step01(1.98,2.18,y))
+     const chestWeld=step01(1.19,1.42,y)*(1-step01(1.98,2.18,y))
        *step01(.02,.10,z)*(1-step01(.73,.90,Math.abs(x)));
+     weld=1+(chestWeld-1)*weldChest;
     }
     const originalLength=Math.hypot(nx,ny,nz);
     for(const peer of peers){
@@ -357,6 +429,8 @@ uniform float uMaterial;
 uniform float uSkinDetail;
 uniform float uCheekBlush;
 uniform vec4 uNavel;
+uniform vec4 uFaceGuide;
+uniform float uAnatomyModel;
 uniform float uDefinition;
 uniform float uBodyScale;
 uniform float uClipCount;
@@ -395,6 +469,54 @@ float abdominalRelief(inout vec3 n) {
   return 1.-.33*basin-.20*hood+.085*edge;
 }
 
+float surfaceFold(vec2 offset,vec2 radii,float depth,inout vec2 slope) {
+  vec2 q=offset/radii;
+  float weight=exp(-dot(q,q));
+  slope-=2.*depth*weight*q/radii;
+  return weight;
+}
+
+float anatomyRelief(inout vec3 n) {
+  vec3 p=vSkin.xyz;
+  float x=abs(p.x),y=p.y,male=step(1.5,uAnatomyModel);
+  vec2 slope=vec2(0.);
+  float pigment=1.;
+  if(y>2.65&&x<.34&&uFaceGuide.w>0.){
+    float eyeY=y-uFaceGuide.y;
+    float front=smoothstep(uFaceGuide.z-.32,uFaceGuide.z-.12,p.z);
+    float lid=surfaceFold(vec2(x-uFaceGuide.x,eyeY+.067+.18*(x-uFaceGuide.x)),vec2(.078,.039),-.0038,slope);
+    surfaceFold(vec2(x-uFaceGuide.x-.039,eyeY+.140),vec2(.105,.078),.0085,slope);
+    surfaceFold(vec2(x-.095,eyeY+.276),vec2(.043,.058),-.0040,slope);
+    pigment-=front*.022*lid;
+    slope*=front*smoothstep(-.43,-.29,eyeY)*(1.-smoothstep(.050,.10,eyeY));
+  }else if(y>2.02&&y<2.66&&x<.37){
+    float depth=p.z+.118*male;
+    float front=smoothstep(-.51,-.24,depth)*(1.-smoothstep(-.095,.035,depth));
+    float length=smoothstep(2.07,2.25,y)*(1.-smoothstep(2.48,2.66,y));
+    float tendon=.121+.27*(y-2.25);
+    surfaceFold(vec2(x-tendon,y-2.36),vec2(.060,.252),.011+.005*male,slope);
+    float base=surfaceFold(vec2(x,y-2.19),vec2(.086,.090),-.011,slope);
+    surfaceFold(vec2(x,y-2.46),vec2(.091,.090),.002+.008*male,slope);
+    pigment-=front*base*.032;
+    slope*=front*length*(1.-smoothstep(.23,.35,x));
+  }else if(y>-.70&&y<2.16&&x<.86){
+    float back=(1.-smoothstep(-.54-.15*male,-.29-.15*male,p.z))*smoothstep(-.10,.66,-n.z);
+    if(back>.02){
+      float scapula=surfaceFold(vec2(x-.375,y-1.74+.28*(x-.38)),vec2(.245,.39),.015+.009*male,slope);
+      float spine=surfaceFold(vec2(x,y-1.36),vec2(.069,.78),-.009-.004*male,slope);
+      surfaceFold(vec2(x-.175,y-.84),vec2(.147,.56),.009,slope);
+      float hipY=.084+.105*male;
+      surfaceFold(vec2(x-.29,y-hipY),vec2(.32,.33),.022,slope);
+      float foldY=-.235-.081*male+.48*(x-.30)*(x-.30);
+      float under=surfaceFold(vec2(x-.31,y-foldY),vec2(.205,.083),-.0075,slope);
+      pigment-=back*(.018*scapula+.031*spine+.037*under);
+      slope*=back*(1.-smoothstep(.66,.85,x));
+    }
+  }
+  n=normalize(n-vec3(slope.x*sign(p.x),slope.y,0.));
+  return pigment;
+}
+
 vec4 skinPattern(vec3 p,vec3 n) {
   vec3 weights=n*n;
   return weights.x*texture2D(uSkinPattern,p.yz)
@@ -408,6 +530,7 @@ void main() {
   }
   vec3 n=normalize(vNormal),view=normalize(uCameraEye-vPosition);
   float relief=uMaterial==1.?abdominalRelief(n):1.;
+  if(uMaterial==1.&&uAnatomyModel>.5)relief*=anatomyRelief(n);
   vec3 albedo=texture2D(uTexture,vUV).rgb,light=studioLight(n);
   float halfAngle=max(0.,dot(n,normalize(studioKey()+view)));
   float sheen=pow(halfAngle,21.)*.022;
@@ -447,7 +570,7 @@ void main() {
 `;
 function shader(type,code){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s}
 let program,aPos,aNorm,aUV,aSkin,aSkinFeatures,uVP,uClipCount,uDefinition,uBodyScale,uClipMin,uClipMax;
-let uSkinPattern,uCameraEye,uMaterial,uSkinDetail,uCheekBlush,uNavel,skinTexture;
+let uSkinPattern,uCameraEye,uMaterial,uSkinDetail,uCheekBlush,uNavel,uFaceGuide,uAnatomyModel,skinTexture;
 function initializeBodyProgram(){
  program=gl.createProgram();
  gl.attachShader(program,shader(gl.VERTEX_SHADER,vShader));
@@ -465,6 +588,8 @@ function initializeBodyProgram(){
  uSkinDetail=gl.getUniformLocation(program,'uSkinDetail');
  uCheekBlush=gl.getUniformLocation(program,'uCheekBlush');
  uNavel=gl.getUniformLocation(program,'uNavel');
+ uFaceGuide=gl.getUniformLocation(program,'uFaceGuide');
+ uAnatomyModel=gl.getUniformLocation(program,'uAnatomyModel');
  uVP=gl.getUniformLocation(program,'uViewProjection');
  uClipCount=gl.getUniformLocation(program,'uClipCount');
  uDefinition=gl.getUniformLocation(program,'uDefinition');
@@ -606,6 +731,7 @@ function buildSkinCoordinates(rig){
   z:head.bboxMax[2],
   height:head.length
  };
+ rig.skinFaceGuide=face?[face.x,face.y,face.z,face.height]:[0,0,0,0];
  const regions=[];
  if(rig.bundledModel)for(const side of ['left','right']){
   for(const [joint,radii,strength] of [
@@ -723,6 +849,8 @@ function drawScene(){let dpr=Math.min(window.INK_ATLAS_DPR_CAP||2,window.deviceP
  gl.uniform1f(uSkinDetail,window.INK_ATLAS_DPR_CAP===1?.45:1);
  gl.uniform1f(uCheekBlush,skinBlush());
  gl.uniform4fv(uNavel,bundledNavels[importedRig?.bundledModel]||noNavel);
+ gl.uniform4fv(uFaceGuide,importedRig?.skinFaceGuide||noNavel);
+ gl.uniform1f(uAnatomyModel,importedRig?.bundledModel==='male'?2:importedRig?.bundledModel==='female'?1:0);
  gl.activeTexture(gl.TEXTURE1);
  gl.bindTexture(gl.TEXTURE_2D,skinTexture);
  gl.uniform1i(uSkinPattern,1);
@@ -770,8 +898,9 @@ function drawSoftware(){
  for(let t of triangles){ctx.beginPath();ctx.moveTo(t.A.x,t.A.y);ctx.lineTo(t.B.x,t.B.y);ctx.lineTo(t.C.x,t.C.y);ctx.closePath();ctx.fillStyle=t.color;ctx.fill();ctx.strokeStyle=t.color;ctx.lineWidth=.8;ctx.stroke()}
  // Project the tattoo graphics onto each cylindrical/elliptical region.
  // This is a simplified projection in software mode; full mesh UV mapping is used with WebGL.
- let symbols=[];for(let t of tattoos){let p=partById[t.part],a=assetMap()[t.asset],img=imgCache[t.asset];if(!p||!a||!img?.complete||!img.naturalWidth)continue;
-  let xyz=worldAt(p,t.u,t.v),towards=normal(sub(cam.eye,xyz));let th=(t.u-.5)*2*Math.PI,approxNormal=normal([Math.sin(th),0,Math.cos(th)]);
+ let symbols=[];for(let t of tattoos){let p=partById[t.part],a=assetMap()[t.asset],img=imgCache[t.asset];if(t.hidden||!p||!a||!img?.complete||!img.naturalWidth)continue;
+  if(a.skinMark)img=skinMarkImage(a,window.INK_ATLAS_MEASUREMENTS?.skinTone||'#dfc8b3');
+  let xyz=worldAt(p,t.u,t.v,t.surface),towards=normal(sub(cam.eye,xyz));let th=(t.u-.5)*2*Math.PI,approxNormal=normal([Math.sin(th),0,Math.cos(th)]);
   if(dot(towards,approxNormal)<.05)continue;
   let center=project(xyz,viewProjection,w,h);if(!center||center.depth>1)continue;
   let dl=project(worldAt(p,clamp(t.u-.028,.002,.998),t.v),viewProjection,w,h),dr=project(worldAt(p,clamp(t.u+.028,.002,.998),t.v),viewProjection,w,h);
@@ -853,7 +982,8 @@ function attachTattooToHit(tattoo,hit,width=tattoo.size*partById[tattoo.part].ci
  if(importedRig&&!importedRig.bundledModel)tattooSurfaceRigs.set(tattoo.surface,importedRig);
 }
 function tattooSizeBounds(tattoo){
- return {min:Math.min(.035,tattoo.size),max:Math.max(.78,tattoo.size)};
+ const mark=assetMap()[tattoo.asset]?.skinMark;
+ return {min:Math.min(mark ? .004 : .035,tattoo.size),max:Math.max(.78,tattoo.size)};
 }
 function worldAt(p,u,v,surface){
  const bound=window.INK_ATLAS_SURFACE_WORLD_AT?.(p,u,v,surface);
@@ -887,7 +1017,16 @@ function migrateStarterTattoo(t){
   opacity:clamp(number(t.opacity,.92),0,1)};
 }
 function markDirty(id){let p=partById[id];if(p)p.dirty=true;requestDraw()}
-function addTattoo(assetId,part,u,v,size=null,opts={}){let a=assetMap()[assetId];if(!a||!partById[part]||!partById[part].paintable)return;let t={id:uid(),asset:assetId,part,u:clamp(u,0,1),v:clamp(v,0,1),size:size??a.size??.2,rotation:0,opacity:.92,protected:!!a.protected,locked:false,...opts};tattoos.push(t);markDirty(part);return t}
+function addTattoo(assetId,part,u,v,size=null,opts={}){
+ const asset=assetMap()[assetId],target=partById[part];
+ if(!asset||!target?.paintable)return;
+ const defaultSize=asset.skinMark
+  ? asset.widthCm*6.88/((window.INK_ATLAS_MEASUREMENTS?.heightCm||178)*target.circumference)
+  : (asset.size??.2);
+ const t={id:uid(),asset:assetId,part,u:clamp(u,0,1),v:clamp(v,0,1),size:size??defaultSize,
+  rotation:asset.rotation??0,opacity:asset.skinMark ? .86 : .92,protected:!!asset.protected,locked:false,...opts};
+ tattoos.push(t);markDirty(part);return t;
+}
 function defaultLayout(){tattoos=[];
  const add=(id,part,u,v,size,opts)=>addTattoo(id,part,u,v,size,opts);
  // Left/right refer to the MANNEQUIN's own left and right, not screen sides.
@@ -986,7 +1125,7 @@ function selectAsset(id){
  renderLibrary();
  updateUI();
 }
-function renderLibrary(){let cats=['All','Botanical','Animals','Nature','Traditional','Geometric','Minimal','Utilities','Uploads'];$('filters').innerHTML=cats.filter(cat=>cat==='All'||ASSETS.some(a=>a.cat===cat)).map(cat=>`<button data-cat="${cat}" class="${cat===activeFilter?'on':''}">${escapeHTML(cat)}</button>`).join('');for(let b of $('filters').children)b.onclick=()=>{activeFilter=b.dataset.cat;renderLibrary()};
+function renderLibrary(){let cats=['All',SKIN_MARK_CATEGORY,'Botanical','Animals','Nature','Traditional','Geometric','Minimal','Utilities','Uploads'];$('filters').innerHTML=cats.filter(cat=>cat==='All'||ASSETS.some(a=>a.cat===cat)).map(cat=>`<button data-cat="${cat}" class="${cat===activeFilter?'on':''}">${escapeHTML(cat)}</button>`).join('');for(let b of $('filters').children)b.onclick=()=>{activeFilter=b.dataset.cat;renderLibrary()};
  const query=$('searchInput').value.toLowerCase().trim(),items=ASSETS.filter(a=>(activeFilter==='All'||a.cat===activeFilter)&&(!query||a.name.toLowerCase().includes(query)));$('library').innerHTML=items.length?items.map(a=>`<button class="asset ${pendingAsset===a.id?'on':''}" data-asset="${escapeHTML(a.id)}"><div class="preview"><img src="${escapeHTML(a.src)}" loading="lazy" alt="${escapeHTML(a.name)}"></div><div class="assetname">${escapeHTML(a.name)}</div><div class="assetkind">${escapeHTML(a.cat)} ${a.reference?'· reference':''}</div></button>`).join(''):'<div class="empty">No matching motifs found.</div>';
  for(let b of $('library').querySelectorAll('[data-asset]'))b.onclick=()=>selectAsset(b.dataset.asset);
 }
@@ -994,11 +1133,11 @@ function renderInspector(){const el=$('inspector'),t=tattoos.find(t=>t.id===sele
  let d=escapeHTML(a?.name||t.asset);const sizeBounds=tattooSizeBounds(t);
  el.innerHTML=`<div class="inspector-preview"><img src="${escapeHTML(a.src)}" alt=""><div><div class="nm">${d}</div><div class="place">${escapeHTML(nameOf(t.part))} · ${t.protected?'Protected marker':'Editable'} </div></div></div>
  ${t.protected?'<div class="select-help">This marks an existing tattoo or protected area. It can be resized, rotated, moved to any paintable body region, or deleted.</div>':''}
- <div class="control"><label for="sizeRange">Size</label><input id="sizeRange" type="range" min="${sizeBounds.min}" max="${sizeBounds.max}" step=".005" value="${t.size}"><output id="sizeOut">${Math.round(t.size*100)}%</output></div>
+ <div class="control"><label for="sizeRange">Size</label><input id="sizeRange" type="range" min="${sizeBounds.min}" max="${sizeBounds.max}" step="${a.skinMark?.001:.005}" value="${t.size}"><output id="sizeOut">${Math.round(t.size*100)}%</output></div>
  <div class="control"><label for="rotateRange">Rotation</label><input id="rotateRange" type="range" min="-180" max="180" step="1" value="${t.rotation}"><output id="rotationOut">${t.rotation}°</output></div>
- <div class="control"><label for="opacityRange">Ink</label><input id="opacityRange" type="range" min=".10" max="1" step=".01" value="${t.opacity}"><output id="opacityOut">${Math.round(t.opacity*100)}%</output></div>
+ <div class="control"><label for="opacityRange">${a.skinMark?'Strength':'Ink'}</label><input id="opacityRange" type="range" min=".10" max="1" step=".01" value="${t.opacity}"><output id="opacityOut">${Math.round(t.opacity*100)}%</output></div>
  <div class="btnrow"><button class="btn tiny" id="repositionBtn">Move on model</button><button class="btn tiny" id="duplicateBtn">Duplicate</button><button class="btn tiny danger" id="deleteBtn">Delete</button></div>
- <div class="detailtxt">Move: drag the selected tattoo across the 3D surface. Drag across body regions or choose “Move on model” and tap the destination.</div>
+ <div class="detailtxt">Drag the selected layer across the 3D surface. Drag across body regions or choose “Move on model” and tap the destination.</div>
  `;
  if(t.locked)return;
  const bindRange=(id,prop,out,fn)=>{let e=$(id);e.oninput=()=>{t[prop]=Number(e.value);$(out).textContent=fn(t[prop]);markDirty(t.part)};e.onchange=()=>{renderPlacements();saveLayout(false)}};
@@ -1015,7 +1154,7 @@ function startMoveTattoo(tattoo){
  moveExisting=tattoo.id;
  canvas.classList.add('placing');
  $('hint').textContent=`MOVE · Tap or click a new location for “${asset.name}”`;
- toast('Choose a visible surface to move this tattoo');
+ toast('Choose a visible surface to move “'+asset.name+'”');
 }
 function resetPlacementMode(){
  pendingAsset=null;
@@ -1085,22 +1224,22 @@ function pointerEnd(e){
  const hit=hitModel(...xy(e));
  if(moveExisting){
   const tattoo=tattoos.find(t=>t.id===moveExisting);
-  if(!hit){toast('Click a visible part of the body to move the tattoo');return;}
+  if(!hit){toast('Click or tap a visible spot to move the selected layer');return;}
   if(tattoo&&!tattoo.locked){
    markDirty(tattoo.part);
    attachTattooToHit(tattoo,hit);
    window.INK_ATLAS_SNAP_PLACEMENT?.(tattoo);
    markDirty(tattoo.part);selectTattoo(tattoo.id);saveLayout(false);
-   toast('Tattoo moved to '+nameOf(hit.part));
+   toast('Moved to '+nameOf(hit.part));
   }else cancelPending();
  }else if(pendingAsset){
-  if(!hit){toast('Click a visible part of the body to place the tattoo');return;}
+  if(!hit){toast('Click or tap a visible spot on the model');return;}
   const tattoo=addTattoo(pendingAsset,hit.part,hit.u,hit.v);
   if(!tattoo)return;
   attachTattooToHit(tattoo,hit);
   window.INK_ATLAS_SNAP_PLACEMENT?.(tattoo);
   selectTattoo(tattoo.id);saveLayout(false);
-  toast('Placed · Drag tattoo to fine-tune');
+  toast('Placed · Drag to fine-tune');
  }else if(finished.near){
   selectTattoo(finished.near.id);
  }else if(hit){
@@ -1115,7 +1254,15 @@ $('resetBtn').onclick=()=>setView('front');$('searchInput').oninput=renderLibrar
 function setPose(next){Object.assign(pose,next);for(let inp of document.querySelectorAll('[data-pose]')){let v=pose[inp.dataset.pose];inp.value=v;$('out-'+inp.id).textContent=v+'°';}applyPose();}
 for(let input of document.querySelectorAll('[data-pose]'))input.addEventListener('input',()=>setPose({[input.dataset.pose]:+input.value}));
 $('saveBtn').onclick=()=>saveLayout(true);
-$('clearBtn').onclick=()=>{if(confirm('Clear all planned tattoos? Existing tattoo markers will remain.')){markIntentionalEmptyLayout();tattoos=tattoos.filter(t=>t.protected);parts.forEach(p=>p.dirty=true);selectTattoo(null);saveLayout();}};
+$('clearBtn').onclick=()=>{
+ if(!confirm('Clear all planned tattoos? Existing tattoo markers and skin marks will remain.'))return;
+ const assets=assetMap();
+ tattoos=tattoos.filter(t=>t.protected||assets[t.asset]?.skinMark);
+ if(!tattoos.some(t=>!t.protected))markIntentionalEmptyLayout();
+ parts.forEach(p=>p.dirty=true);
+ selectTattoo(null);
+ saveLayout();
+};
 $('resetLayoutBtn').onclick=()=>{if(confirm('Load the demo layout? Your current placements will be replaced.')){defaultLayout();setView('front');selectTattoo(null);saveLayout();toast('Demo placements loaded')}};
 $('exportBtn').onclick=()=>{let obj={format:'InkAtlas/1',created:new Date().toISOString(),pose,tattoos,customAssets:ASSETS.filter(a=>a.cat==='Uploads')};let blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='ink-atlas-layout.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Tattoo layout exported')};
 $('importBtn').onclick=()=>$('jsonImport').click();
@@ -1228,7 +1375,7 @@ function readGLB(buffer){let dv=new DataView(buffer);if(dv.getUint32(0,true)!==0
  function accessor(aidx){let a=json.accessors?.[aidx];if(!a)throw Error('Missing glTF accessor '+aidx);if(a.sparse)throw Error('Sparse accessors are not supported; export without sparse accessors');if(a.bufferView===undefined)throw Error('Accessor has no bufferView');let bv=json.bufferViews[a.bufferView],type=GLBCOMPS[a.componentType],components=GLBSIZE[a.type];if(!type||!components)throw Error('Unsupported accessor encoding');let bytes=type.BYTES_PER_ELEMENT,start=(bv.byteOffset||0)+(a.byteOffset||0),stride=bv.byteStride||bytes*components;if(start+stride*(a.count-1)+bytes*components>bin.byteLength)throw Error('Accessor exceeds geometry chunk');let out=new Float64Array(a.count*components);let get={5120:'getInt8',5121:'getUint8',5122:'getInt16',5123:'getUint16',5125:'getUint32',5126:'getFloat32'}[a.componentType];for(let i=0;i<a.count;i++)for(let c=0;c<components;c++){let v=bdv[get](start+i*stride+c*bytes,true);if(a.normalized&&a.componentType!==5126){let d=(a.componentType===5120?127:a.componentType===5121?255:a.componentType===5122?32767:a.componentType===5123?65535:4294967295);v=a.componentType===5120||a.componentType===5122?Math.max(-1,v/d):v/d;}out[i*components+c]=v}return {data:out,count:a.count,components};}
  return {json,accessor};
 }
-function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=json.nodes||[],n=nodes.length,parent=new Int32Array(n).fill(-1),locals=nodes.map(Mtrs);
+function importRiggedGeometry(buffer,bundledModel=null){let {json,accessor}=readGLB(buffer),nodes=json.nodes||[],n=nodes.length,parent=new Int32Array(n).fill(-1),locals=nodes.map(Mtrs);
  for(let i=0;i<n;i++)for(let child of nodes[i].children||[])parent[child]=i;
  let bindWorld=new Array(n),seen=new Uint8Array(n);
  function bind(i){if(seen[i])return bindWorld[i];seen[i]=1;return bindWorld[i]=parent[i]<0?locals[i]:Mmultiply(bind(parent[i]),locals[i])}
@@ -1302,7 +1449,7 @@ function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=
     }
    }
   }
-  const strength=step01(.62,1.10,amount);
+  const strength=breastRounding(amount);
   const next=new Float32Array(breastContourStencil.length*3);
   // Alternate smoothing and expansion to soften facets while limiting shrinkage.
   for(let pass=0;pass<12;pass++){
@@ -1410,12 +1557,18 @@ function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=
     }
    }
    else if(Math.abs(pecAmount)>.001){const front=step01(-.16,.015,nz),outerGate=1-step01(.75,.97,ax),cleft=step01(.018,.066,ax),dx=nx-side*.34,dy=ny-1.68,dz=nz-.18,large=Math.max(0,pecAmount),width=.48+.025*large,height=.39+.025*large,depth=.39+.025*large,field=Math.exp(-Math.pow(dx/width,2)-Math.pow(dy/height,2)-Math.pow(dz/depth,2))*front*outerGate*cleft,plate=pecAmount*field;x+=dx*plate*.24+side*Math.max(0,plate)*.028;full[i+1]+=dy*plate*.15;z+=dz*plate*.13+plate*(.39+.08*large);}
-   if(Math.abs(buttAmount)>.001&&ny>-.70&&ny<.88){
+   if((bundledModel||Math.abs(buttAmount)>.001)&&ny>-.70&&ny<.88&&nz<gluteStart){
     const dx=ax-gluteX,dy=ny-gluteY;
     const field=Math.exp(-((dx/gluteWidth)**2+(dy/gluteHeight)**2))
       *smooth(gluteStart,gluteFull,nz)*band([-.70,-.16,.41,.88],ny)*smooth(.10,.24,ax);
-    z-=buttAmount*field*(female?.23:.24);
+    z-=field*((bundledModel ? .027 : 0)+buttAmount*(female ? .23 : .24));
     x+=side*dx*buttAmount*field*.08;
+   }
+   if(bundledModel&&ny>.66&&ny<2.22&&ax<.85){
+    const back=1-smooth(female?-.49:-.67,female?-.32:-.49,nz);
+    const shoulderBlade=Math.exp(-(((ax-.41)/.22)**2+((ny-1.72)/.37)**2));
+    const edge=(1-smooth(.70,.85,ax))*band([.66,1.23,1.91,2.22],ny);
+    z-=(female?.020:.028)*back*edge*shoulderBlade;
    }
    // Pose-space shoulder correctives preserve the deltoid cap and axillary volume
    // that linear skinning otherwise collapses at high arm abduction.
@@ -1423,7 +1576,7 @@ function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=
    x+=side*(lift*(.022*cap-.105*axilla)+reach*.012*cap);full[i+1]+=lift*(.020*cap+.014*axilla)+reach*.014*cap;z+=Math.sign(nz||1)*(lift*.016*cap+reach*.016*cap);
    full[i]=x;full[i+1]=(full[i+1]+3.41)*heightScale-3.41;full[i+2]=z;
   }
-  if(female&&breastAmount>.62)roundBreastContour(breastAmount);
+  if(female&&breastAmount>BREAST_ROUNDING_START)roundBreastContour(breastAmount);
   const targetMap=window.INK_ATLAS_ANATOMY_DECODED;if(targetMap){for(const key of ['noseShape','earShape','cheekShape']){const target=targetMap.get(measure[key]),field=anatomyMorph(target);if(!field)continue;for(let index=0;index<full.length/3;index++){const at=index*3;full[at]+=field[at];full[at+1]+=field[at+1]*heightScale;full[at+2]+=field[at+2];}}}
  }
  const accessoryJoints=new Map();
@@ -1472,7 +1625,7 @@ async function loadAnatomicalGLB(file,isCurrent=()=>true,bundledModel=null,resto
   if(file.size>90*1024*1024)throw Error('Model exceeds 90 MB browser limit');
   const bytes=await file.arrayBuffer();
   if(!isCurrent())return false;
-  const rig=importRiggedGeometry(bytes);
+  const rig=importRiggedGeometry(bytes,bundledModel);
   const next=createSkinParts(rig.geometry);
   rig.bundledModel=bundledModel;
   initializeImportedParts(next,rig);
@@ -1508,10 +1661,10 @@ try {
   window.INK_ATLAS_SELECTED_BODY_MODEL=localStorage.getItem('inkAtlas_body_model')||saved.bodySettings?.modelType||'male';
 } catch (_) { window.INK_ATLAS_SELECTED_BODY_MODEL='male'; }
 </script>
-<script src="appearance-catalog.js?v=1.6.261"></script>
+<script src="appearance-catalog.js?v=1.6.263"></script>
 <script src="base-vertex-map.js?v=1.6.158"></script>
 <script src="anatomy-targets.js?v=1.6.158"></script>
 <script src="pose-presets.js?v=1.6.158"></script>
-<script src="v6.js?v=1.6.261"></script>
-<script src="v7.js?v=1.6.261"></script>
+<script src="v6.js?v=1.6.263"></script>
+<script src="v7.js?v=1.6.263"></script>
 </body></html>
