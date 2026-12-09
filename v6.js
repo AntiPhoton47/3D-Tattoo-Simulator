@@ -2234,9 +2234,10 @@
     return candidates[0].binding;
   }
 
+  const limbPartPattern=/^(left|right)_(upper_arm|forearm|hand|thigh|calf|foot)$/;
   const limbCharts=new WeakMap();
   function getLimbChart(part){
-    const match=/^(left|right)_(upper_arm|forearm|hand|thigh|calf|foot)$/.exec(part.id);
+    const match=limbPartPattern.exec(part.id);
     if(!match)return null;
     const [,side,section]=match,arm=/arm|hand/.test(section);
     if(!limbCharts.has(importedRig))limbCharts.set(importedRig,new Map());
@@ -2330,7 +2331,7 @@
       fallbackByPart.set(target.id,{u,v,binding:nearest});
       return nearest;
     }
-    const chart={coordinate,radiusAt,component:vertex=>components.get(root(canonical(vertex)))||[],nearestAtlasPoint};
+    const chart={arm,coordinate,radiusAt,component:vertex=>components.get(root(canonical(vertex)))||[],nearestAtlasPoint};
     charts.set(key,chart);
     return chart;
   }
@@ -2388,8 +2389,7 @@
       vertex.normal=normal(vertex.normal);
       const regions=new Set(vertex.faces.map(face=>face.region));
       for(const region of regions){
-        const root=region.endsWith('_upper_arm')?'torso':region.endsWith('_thigh')?'pelvis':null;
-        if(!root||!regions.has(root))continue;
+        if(!region.endsWith('_upper_arm')||!regions.has('torso'))continue;
         if(!rootBoundaries.has(region))rootBoundaries.set(region,[]);
         rootBoundaries.get(region).push(vertex.point);
       }
@@ -2403,7 +2403,7 @@
     return normal(sub(tangent,scale(add(from,to),dot(tangent,to)/Math.max(.001,1+dot(from,to)))));
   }
 
-  function buildConnectedDecal(tattoo,asset,topology,anchor,width){
+  function buildConnectedDecal(tattoo,asset,topology,anchor,width,armBoundary){
     const seeds=anchor.ids.map(topology.vertex);
     if(seeds.some(vertex=>!vertex))return null;
     const center=bindingPosition(anchor),facing=bindingNormal(anchor);
@@ -2439,11 +2439,16 @@
       }
     }
     const c=Math.cos(tattoo.rotation*RAD),s=Math.sin(tattoo.rotation*RAD);
-    const mesh={nodes:[],uvs:[],indices:[],hitUVs:new Map(),grid:0,exactSurface:true,armBoundary:0};
+    const armSide=tattoo.part.split('_',1)[0];
+    const mesh={nodes:[],uvs:[],indices:[],hitUVs:new Map(),grid:0,exactSurface:true,armBoundary,
+      clipFoldedUVs:limbPartPattern.test(tattoo.part)};
     for(const face of faces){
       const coords=face.corners.map(vertex=>mapped.get(vertex));
       if(coords.some(point=>!point))continue;
-      const artwork=coords.map(({x,y})=>[.5+(x*c+y*s)/width,.5+(-x*s+y*c)/height]);
+      const artwork=coords.map(({x,y},index)=>[
+        .5+(x*c+y*s)/width,.5+(-x*s+y*c)/height,
+        armBoundary>0?(importedRig.armWeight(armSide,face.ids[index])??1):1
+      ]);
       addDecalFace(mesh,face,artwork);
     }
     return mesh.indices.length?finishDecalFaces(mesh):null;
@@ -2451,6 +2456,12 @@
 
   function addDecalFace(mesh,{region,offset,ids,local},artwork){
     if([0,1].some(axis=>artwork.every(uv=>uv[axis]<0)||artwork.every(uv=>uv[axis]>1)))return;
+    if(mesh.clipFoldedUVs){
+      // Round limb ends can turn a chart back over itself. Skip reversed UV
+      // faces so the same patch of ink is not mirrored onto another fold.
+      const [a,b,c]=artwork;
+      if((b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])<=0)return;
+    }
     const weights=[[1,0,0],[0,1,0],[0,0,1]];
     let polygon=artwork.map((uv,index)=>({uv,weights:weights[index]}));
     for(const [axis,bound,sign] of [[0,0,1],[0,1,-1],[1,0,1],[1,1,-1]]){
@@ -2484,11 +2495,11 @@
     // The rig's arm influence distinguishes those faces from the moving
     // arm, even if they share vertices in the underarm.
     const influence=anchorPoints.reduce((sum,point,index)=>sum+point.armInfluence*anchor.weights[index],0);
-    const armBoundary=clamp(influence-.12,0,.62);
+    const armBoundary=chart.arm?clamp(influence-.12,0,.62):0;
     const width=Math.max(.025,tattoo.size*part.circumference),height=width/(asset.ratio||1);
     const angle=(tattoo.rotation||0)*RAD,c=Math.cos(angle),s=Math.sin(angle);
     const radius=chart.radiusAt(originHeight);
-    const mesh={nodes:[],uvs:[],indices:[],hitUVs:new Map(),grid:0,exactSurface:true,armBoundary};
+    const mesh={nodes:[],uvs:[],indices:[],hitUVs:new Map(),grid:0,exactSurface:true,armBoundary,clipFoldedUVs:true};
     for(const face of chart.component(anchor.ids[0])){
       const angles=face.coordinates.map(point=>unwrap(point.angle,face.coordinates[0].angle));
       const midpoint=(angles[0]+angles[1]+angles[2])/3;
@@ -2502,33 +2513,72 @@
     return finishDecalFaces(mesh);
   }
 
+  // Count image samples with exactly one surface location. A clipped chart
+  // leaves samples empty, while a folded chart can paint the same ink twice.
+  function decalCoverage(mesh){
+    const side=16,samples=new Uint8Array(side*side);
+    if(!mesh)return 0;
+    for(let offset=0;offset<mesh.indices.length;offset+=3){
+      const a=mesh.indices[offset]*2,b=mesh.indices[offset+1]*2,c=mesh.indices[offset+2]*2;
+      const uv=mesh.uvs,ax=uv[a],ay=uv[a+1];
+      const bx=uv[b]-ax,by=uv[b+1]-ay,cx=uv[c]-ax,cy=uv[c+1]-ay;
+      const determinant=bx*cy-by*cx;
+      if(Math.abs(determinant)<1e-10)continue;
+      const x0=Math.max(0,Math.ceil(Math.min(ax,uv[b],uv[c])*side-.5));
+      const x1=Math.min(side-1,Math.floor(Math.max(ax,uv[b],uv[c])*side-.5));
+      const y0=Math.max(0,Math.ceil(Math.min(ay,uv[b+1],uv[c+1])*side-.5));
+      const y1=Math.min(side-1,Math.floor(Math.max(ay,uv[b+1],uv[c+1])*side-.5));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const dx=(x+.5)/side-ax,dy=(y+.5)/side-ay;
+        const s=(dx*cy-dy*cx)/determinant,t=(dy*bx-dx*by)/determinant;
+        if(s>=0&&t>=0&&s+t<1&&samples[y*side+x]<2)samples[y*side+x]++;
+      }
+    }
+    return samples.reduce((count,value)=>count+Number(value===1),0)/samples.length;
+  }
+
   function buildDecalBinding(tattoo, part, asset) {
     const centerBinding=placementBinding(part,tattoo.u,tattoo.v,tattoo.surface);
     if(!centerBinding)return null;
     const chart=getLimbChart(part);
     const width=Math.max(.025,tattoo.size*part.circumference);
-    const isRoot=part.id.endsWith('_upper_arm')||part.id.endsWith('_thigh');
-    if(!chart||isRoot){
-      const topology=decalTopology(importedRig);
-      const center=bindingPosition(centerBinding);
-      const nearRoot=isRoot&&topology.rootBoundaries.get(part.id)?.some(point=>
-        Math.hypot(...sub(point,center))<=Math.min(.23,.05+width*.28));
-      if(!chart||nearRoot){
-        const connected=buildConnectedDecal(tattoo,asset,topology,centerBinding,width);
-        if(connected)return connected;
-      }
+    const alwaysFollowSkin=!chart||part.id.endsWith('_thigh');
+    const limbEnd=/_(hand|foot)$/.test(part.id);
+    const center=bindingPosition(centerBinding);
+    const connectedDecal=(armBoundary=0)=>buildConnectedDecal(tattoo,asset,decalTopology(importedRig),centerBinding,width,armBoundary);
+    const nearShoulder=part.id.endsWith('_upper_arm')&&decalTopology(importedRig).rootBoundaries.get(part.id)?.some(point=>
+      Math.hypot(...sub(point,center))<=Math.min(.23,.05+width*.28));
+    if(alwaysFollowSkin||nearShoulder){
+      // The cylindrical chart ends at the hip and shoulder joins.
+      const connected=connectedDecal();
+      if(connected)return connected;
+      if(chart)return buildLimbDecal(tattoo,part,asset,chart,centerBinding);
+    }else if(limbEnd){
+      // The limb axis can pinch the chart on fingers and toes. Start with
+      // their actual surface and keep the cylinder as an alternative wrap.
+      const connected=connectedDecal(),coverage=decalCoverage(connected);
+      if(coverage>.98)return connected;
+      const wrapped=buildLimbDecal(tattoo,part,asset,chart,centerBinding);
+      return decalCoverage(wrapped)>coverage+.025?wrapped:connected||wrapped;
+    }else{
+      const wrapped=buildLimbDecal(tattoo,part,asset,chart,centerBinding);
+      const coverage=decalCoverage(wrapped);
+      if(coverage>.98)return wrapped;
+      // A low-influence shoulder face or an oblique footprint can hit the
+      // edge of a cylindrical chart even when its centre is far from a join.
+      const connected=connectedDecal(wrapped.armBoundary);
+      return decalCoverage(connected)>coverage+.025?connected:wrapped;
     }
-    if(chart)return buildLimbDecal(tattoo,part,asset,chart,centerBinding);
     const angle = tattoo.rotation * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
     const height = width / (asset.ratio || 1);
-    const limb = /(?:upper_arm|forearm|hand|thigh|calf|foot)$/.test(part.id);
+    const limb = limbPartPattern.test(part.id);
     // Keep triangles short over the curvature of a wrapped limb decal.
     const wrap = (Math.abs(width * c) + Math.abs(height * s)) / part.circumference;
     const grid = limb ? clamp(Math.ceil(wrap * 17) * 2 + 1, 15, 41) : 15;
     const nodes = [], uvs = new Float32Array(grid * grid * 2);
     // The nearest-triangle fallback keeps every valid point on sparse calf and
     // forearm UV islands placeable, including points close to their atlas seam.
-    const center = bindingPosition(centerBinding), facing = bindingNormal(centerBinding); if (!center || !facing) return null;
+    const facing = bindingNormal(centerBinding); if (!facing) return null;
     const du = .014, dv = .014, uBefore = bindingPosition(uvBinding(part, tattoo.u - du, tattoo.v)), uAfter = bindingPosition(uvBinding(part, tattoo.u + du, tattoo.v));
     const vBefore = bindingPosition(uvBinding(part, tattoo.u, clamp(tattoo.v - dv, 0, 1))), vAfter = bindingPosition(uvBinding(part, tattoo.u, clamp(tattoo.v + dv, 0, 1)));
     let vertical = vBefore && vAfter ? sub(vAfter, vBefore) : [0, 1, 0]; vertical = sub(vertical, scale(facing, dot(vertical, facing)));

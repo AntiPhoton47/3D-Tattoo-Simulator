@@ -1,5 +1,13 @@
 const {test, expect} = require('@playwright/test');
 
+async function selectSeamArtwork(page) {
+  await page.locator('#imageUpload').setInputFiles({
+    name:'Seam check.svg',mimeType:'image/svg+xml',
+    buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#bf3123"/><path d="M0 36h72M36 0v72" stroke="#fffacc" stroke-width="3"/></svg>')
+  });
+  await expect(page.locator('#library').getByRole('button',{name:/Seam check/})).toHaveClass(/\bon\b/);
+}
+
 async function focusShoulder(page) {
   return page.evaluate(() => {
     setView('front');
@@ -52,11 +60,7 @@ for(const model of ['male','female']){
     await page.addInitScript(model=>localStorage.setItem('inkAtlas_body_model',model),model);
     await page.goto('/');
     await expect(page.locator('#modelStatus')).toContainText('ready to pose');
-    await page.locator('#imageUpload').setInputFiles({
-      name:'Seam check.svg',mimeType:'image/svg+xml',
-      buffer:Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="72" height="72"><rect width="72" height="72" fill="#bf3123"/><path d="M0 36h72M36 0v72" stroke="#fffacc" stroke-width="3"/></svg>')
-    });
-    await expect(page.locator('#library').getByRole('button',{name:/Seam check/})).toHaveClass(/\bon\b/);
+    await selectSeamArtwork(page);
     const points=await focusShoulder(page);
     expect(points).not.toBeNull();
     await page.mouse.click(points.arm.x,points.arm.y);
@@ -106,6 +110,53 @@ for(const model of ['male','female']){
     expect(returned.part).toBe('left_upper_arm');
     expect(returned.width).toBeCloseTo(initial.width,6);
     expect(returned.coverage).toBeGreaterThan(.9);
+    expect(errors).toEqual([]);
+  });
+
+  test(`${model} outer thigh artwork stays whole at the hip from the side and rear`,async({page},testInfo)=>{
+    test.skip(testInfo.project.name!=='desktop');
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.addInitScript(model=>localStorage.setItem('inkAtlas_body_model',model),model);
+    await page.goto('/');
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    await selectSeamArtwork(page);
+    const location=await page.evaluate(()=>{
+      setView('left');
+      camTarget=[-.65,-.10,-.53];camDist=3.0;currentYaw=-2.2;currentPitch=.02;
+      requestDraw();drawScene();
+      const bounds=canvas.getBoundingClientRect();
+      return {x:bounds.x+bounds.width*.5,y:bounds.y+bounds.height*.5};
+    });
+    await page.mouse.click(location.x,location.y);
+    await expect(page.locator('#tatCount')).toHaveText('1 planned');
+    await page.locator('#tattooWidthCm').fill('13');
+    await page.locator('#tattooWidthCm').press('Tab');
+    const id=await page.evaluate(()=>tattoos[0].id);
+    const placement=await currentTattoo(page,id);
+    expect(placement.part).toBe('left_thigh');
+    expect(placement.width).toBeCloseTo(13,1);
+    expect(placement.coverage).toBeGreaterThan(.98);
+    expect(Object.keys(placement.stats.regions).length).toBeGreaterThan(1);
+    for(const [name,yaw] of [['hip-side',-1.6],['hip-rear',-2.65]]){
+      const pixels=await page.evaluate(yaw=>{
+        currentYaw=yaw;requestDraw();drawScene();
+        const rgba=new Uint8Array(canvas.width*canvas.height*4);
+        gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,rgba);
+        let red=0;
+        for(let index=0;index<rgba.length;index+=4){
+          if(rgba[index]>rgba[index+1]*1.65&&rgba[index]>rgba[index+2]*1.65)red++;
+        }
+        return red;
+      },yaw);
+      expect(pixels).toBeGreaterThan(1200);
+      await page.locator('#glCanvas').screenshot({path:testInfo.outputPath(name+'.png')});
+    }
+    await page.locator('#v7PoseLibrary').selectOption('stride');
+    await page.locator('#v7ApplyPoseLibrary').click();
+    const posed=await currentTattoo(page,id);
+    expect(posed.surface).toEqual(placement.surface);
+    expect(posed.coverage).toBe(placement.coverage);
     expect(errors).toEqual([]);
   });
 }
