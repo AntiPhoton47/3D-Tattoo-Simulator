@@ -53,6 +53,44 @@ async function textureHashes(page, names) {
 }
 
 for (const model of ['male', 'female']) {
+  test(`${model} cheek blush updates the face and survives undo, redo and reload`, async ({page}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    await openModel(page, model);
+    const blush = page.getByRole('slider', {name:'Cheek blush'});
+    const capture = yaw => page.evaluate(yaw => {
+      camTarget = InkAtlasV7Bridge.bodyPartStats('head').center;
+      currentYaw = yaw;
+      currentPitch = 0;
+      camDist = 1.9;
+      requestDraw();
+      drawScene();
+      const pixels = new Uint8Array(canvas.width * canvas.height * 4);
+      gl.readPixels(0, 0, canvas.width, canvas.height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      let red = 0, green = 0;
+      for (let index = 0; index < pixels.length; index += 4) {
+        red += pixels[index];
+        green += pixels[index + 1];
+      }
+      return {red, green};
+    }, yaw);
+    const initial = await blush.inputValue();
+    const front = await capture(0);
+    const back = await capture(Math.PI);
+    await blush.fill('100');
+    const flushed = await capture(0);
+    expect(flushed.red).toBeGreaterThan(front.red);
+    expect(flushed.green).toBeLessThan(front.green);
+    const backWithBlush = await capture(Math.PI);
+    expect(Math.abs(backWithBlush.green - back.green)).toBeLessThan((front.green - flushed.green) * .01);
+    await page.getByRole('button', {name:'Undo', exact:true}).click();
+    await expect(blush).toHaveValue(initial);
+    await page.getByRole('button', {name:'Redo', exact:true}).click();
+    await expect(blush).toHaveValue('100');
+    await page.reload();
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    await expect(blush).toHaveValue('100');
+  });
+
   test(`${model} grooming styles sit on the head and respond to colour`, async ({page}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop');
     const errors = [];

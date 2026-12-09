@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#111418"/><meta name="description" content="A local-first 3D tattoo placement simulator with pose analysis, colour planning and printable stencils."/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a221e'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23ebc9a4'/%3E%3C/svg%3E"/>
-<link rel="stylesheet" href="v6.css?v=1.6.260"/>
-<link rel="stylesheet" href="v7.css?v=1.6.260"/>
+<link rel="stylesheet" href="v6.css?v=1.6.261"/>
+<link rel="stylesheet" href="v7.css?v=1.6.261"/>
 <style>
 :root{--bg:#101318;--panel:#171b21;--elev:#20262e;--stroke:#313a44;--text:#f0ede6;--muted:#9da7ad;--accent:#d5a779;--accent2:#ebc9a4;--danger:#ea928e;--good:#98c5ad}*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}.app{display:grid;grid-template-rows:68px minmax(0,1fr);height:100dvh;min-height:620px}.top{display:flex;align-items:center;gap:18px;padding:12px 24px;border-bottom:1px solid var(--stroke);background:#15191e;z-index:5}.brand{display:flex;align-items:center;gap:12px;min-width:210px}.logo{width:38px;height:38px;border:1px solid #b88c65;border-radius:12px;display:grid;place-items:center;font-size:22px;font-family:Georgia,serif;color:var(--accent2);background:#2a221e}.wordmark{font-size:18px;font-weight:750;letter-spacing:.19em}.wordmark span{color:var(--accent)}.subbrand{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:3px}.top .intro{color:var(--muted);font-size:12px;flex:1;line-height:1.4}.btn{background:var(--elev);color:var(--text);border:1px solid var(--stroke);padding:9px 12px;border-radius:9px;white-space:nowrap;font-size:12px;font-weight:650;transition:background .12s,border .12s}.btn:hover{background:#303841}.btn.gold{background:#bd9168;color:#101318;border-color:#d9ad83}.btn.gold:hover{background:#e0b78f}.btn.ghost{background:transparent}.btn.danger{color:#efb1ae}.btn.tiny{font-size:11px;padding:7px 9px}.topbuttons{display:flex;gap:8px}.layout{min-height:0;display:grid;grid-template-columns:290px minmax(350px,1fr) 294px;overflow:hidden}.sidebar{background:var(--panel);overflow-y:auto;scrollbar-color:#47505b transparent;padding:18px;border-right:1px solid var(--stroke)}.right{border-right:0;border-left:1px solid var(--stroke)}.sidebar h2{font-family:Georgia,serif;font-size:23px;margin:2px 0 3px;font-weight:400;letter-spacing:-.02em}.eyebrow{font-size:10px;letter-spacing:.17em;color:var(--accent);font-weight:750;text-transform:uppercase}.muted{color:var(--muted)}.sidebar p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:11px;color:#b5bec5;font-weight:650}.search{width:100%;border:1px solid var(--stroke);background:#11161b;padding:10px 12px;border-radius:9px;color:var(--text);outline:0}.filter{display:flex;gap:5px;overflow-x:auto;margin-bottom:12px;padding-bottom:5px}.filter button{background:transparent;border:1px solid var(--stroke);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:11px;white-space:nowrap}.filter button.on{background:#41362d;border-color:#a87a59;color:#f4cdab}.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.asset{border:1px solid var(--stroke);background:#1e242b;border-radius:12px;min-height:148px;text-align:left;color:var(--text);padding:9px;display:flex;flex-direction:column;gap:7px}.asset:hover,.asset.on{border-color:var(--accent);background:#272831}.asset .preview{height:83px;border-radius:8px;background:linear-gradient(145deg,#ebdfcf,#c6bba9);display:grid;place-items:center;overflow:hidden}.asset img{display:block;width:80%;height:82%;object-fit:contain;filter:contrast(1.18)}.assetname{font-size:11px;font-weight:650;line-height:1.3;min-height:26px}.assetkind{color:#a4abb1;font-size:10px}.separator{border-top:1px solid var(--stroke);margin:18px 0}.canvas-wrap{position:relative;background:radial-gradient(ellipse at 50% 45%,#29313b 0%,#151a21 70%,#101419 100%);overflow:hidden;touch-action:none}#glCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#glCanvas.grabbing{cursor:grabbing}#glCanvas.placing{cursor:crosshair}.viewtools{position:absolute;top:20px;left:18px;right:18px;display:flex;align-items:start;justify-content:space-between;gap:10px;pointer-events:none}.viewtools>*{pointer-events:auto}.viewheading{font-size:10px;color:#d0b497;letter-spacing:.18em;font-weight:800}.viewtitle{font-size:21px;font-family:Georgia,serif;letter-spacing:-.02em;margin-top:3px}.viewopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}.viewopts .btn{background:#242a32df;backdrop-filter:blur(9px)}.hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);border:1px solid #53585e77;background:#1f252cdd;border-radius:99px;padding:10px 16px;color:#c3c6cb;font-size:11px;white-space:nowrap;max-width:94%;text-overflow:ellipsis;overflow:hidden;pointer-events:none}.model-note{position:absolute;top:90px;left:18px;max-width:200px;font-size:11px;line-height:1.5;color:#a6b0b8}.scene-foot{position:absolute;bottom:16px;right:18px;font-size:10px;color:#79838d;pointer-events:none}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.pill{background:#292f37;border:1px solid var(--stroke);border-radius:99px;padding:5px 9px;font-size:10px;color:#d3b28c}.select-help{padding:16px;border:1px dashed #48505a;border-radius:12px;color:var(--muted);font-size:12px;line-height:1.7;margin-top:12px}.control{display:flex;align-items:center;gap:8px;margin:10px 0}.control label{width:62px;color:#b4bdc3;font-size:11px;flex:none}.control input[type=range]{flex:1;min-width:50px;accent-color:var(--accent)}.control output{width:40px;text-align:right;font-size:11px;color:#ece0d5;font-variant-numeric:tabular-nums}.inspector-preview{display:flex;align-items:center;gap:10px;padding:12px;background:#22272e;border-radius:11px;margin:12px 0}.inspector-preview img{width:52px;height:52px;object-fit:contain;background:#ddd2c2;border-radius:8px;padding:5px}.inspector-preview .nm{font-size:13px;font-weight:700}.inspector-preview .place{font-size:10px;color:var(--muted);margin-top:4px}.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.section-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:19px 0 10px;font-weight:800}.placements{display:flex;flex-direction:column;gap:5px}.placed{display:flex;align-items:center;text-align:left;gap:9px;padding:8px;border:1px solid transparent;background:transparent;color:var(--text);border-radius:8px;width:100%}.placed:hover,.placed.on{background:#2a3038;border-color:#414b55}.placed .dot{width:26px;height:26px;flex:none;border-radius:7px;background:#e3d7c7;display:grid;place-items:center;color:#34302e;font-size:12px;font-family:Georgia,serif}.placed .body{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.placed small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.footertext{font-size:10px;color:#7d8791;line-height:1.6;margin-top:14px}.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:#e9d1b5;color:#16191d;border-radius:12px;padding:11px 17px;font-size:12px;font-weight:700;box-shadow:0 15px 35px #0006;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}.empty{font-size:12px;color:var(--muted);line-height:1.5;padding:14px}.mobilehelp{display:none}.tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#ccaa82}.uploadbox{margin:14px 0 0}.uploadbox input{display:none}.uploadbox button{display:block;width:100%;padding:11px;border:1px dashed #8c7968;background:#27241f;border-radius:9px;color:#ecd3b6;font-size:12px;text-align:center;cursor:pointer}.top svg{width:14px;height:14px}.detailtxt{font-size:11px;line-height:1.65;color:#9da7ad}.intro a{color:var(--accent)}
 @media(max-width:1050px){.layout{grid-template-columns:240px minmax(340px,1fr) 250px}.sidebar{padding:13px}.top{padding:10px 14px}.top .intro{display:none}.brand{min-width:unset;flex:1}.btn{padding:9px}}
@@ -332,16 +332,19 @@ attribute vec3 aPosition;
 attribute vec3 aNormal;
 attribute vec2 aUV;
 attribute vec4 aSkin;
+attribute vec4 aSkinFeatures;
 uniform mat4 uViewProjection;
 varying vec3 vNormal;
 varying vec3 vPosition;
 varying vec2 vUV;
 varying vec4 vSkin;
+varying vec4 vSkinFeatures;
 void main() {
   vNormal=aNormal;
   vPosition=aPosition;
   vUV=aUV;
   vSkin=aSkin;
+  vSkinFeatures=aSkinFeatures;
   gl_Position=uViewProjection*vec4(aPosition,1.);
 }
 `;
@@ -352,6 +355,8 @@ uniform sampler2D uSkinPattern;
 uniform vec3 uCameraEye;
 uniform float uMaterial;
 uniform float uSkinDetail;
+uniform float uCheekBlush;
+uniform vec4 uNavel;
 uniform float uDefinition;
 uniform float uBodyScale;
 uniform float uClipCount;
@@ -361,6 +366,7 @@ varying vec3 vNormal;
 varying vec3 vPosition;
 varying vec2 vUV;
 varying vec4 vSkin;
+varying vec4 vSkinFeatures;
 ${studioLighting}
 
 float torsoDefinition(vec3 p) {
@@ -373,8 +379,20 @@ float torsoDefinition(vec3 p) {
   float absBands=(exp(-150.*(y-1.12)*(y-1.12))+exp(-150.*(y-.78)*(y-.78))+exp(-150.*(y-.44)*(y-.44)))*absColumn;
   float oblique=exp(-70.*(x-(.40+.08*y))*(x-(.40+.08*y)))*smoothstep(.18,.42,y)*(1.-smoothstep(1.12,1.42,y));
   float clavicle=exp(-105.*(y-(1.94-.16*x))*(y-(1.94-.16*x)))*smoothstep(.16,.56,x)*(1.-smoothstep(.68,.88,x));
-  float navel=exp(-210.*x*x-230.*(y-.23)*(y-.23));
-  return 1.-front*(uDefinition*(.145*sternum+.105*linea+.095*pecFold+.085*absBands+.070*oblique+.070*clavicle)+(.045+.075*uDefinition)*navel);
+  return 1.-front*uDefinition*(.145*sternum+.105*linea+.095*pecFold+.085*absBands+.070*oblique+.070*clavicle);
+}
+
+// Rest-space relief follows the abdominal surface through measurement changes.
+float abdominalRelief(inout vec3 n) {
+  if(uNavel.y<=0.||abs(vSkin.x)>.16||abs(vSkin.y-uNavel.x)>.18||vSkin.z<uNavel.w-.17)return 1.;
+  vec2 p=vec2(vSkin.x,vSkin.y-uNavel.x)/uNavel.yz;
+  p.x*=1.+.18*clamp(p.y,-1.,1.);
+  float radius2=dot(p,p);
+  float basin=exp(-1.9*radius2);
+  float hood=exp(-2.6*p.x*p.x-6.*(p.y-.34)*(p.y-.34));
+  float edge=exp(-10.*(radius2-.80)*(radius2-.80))*smoothstep(-.1,.8,-p.y);
+  n=normalize(n-vec3(p.x,p.y,0.)*basin*.89);
+  return 1.-.33*basin-.20*hood+.085*edge;
 }
 
 vec4 skinPattern(vec3 p,vec3 n) {
@@ -389,6 +407,7 @@ void main() {
     if(float(ci)<uClipCount&&all(greaterThan(vPosition,uClipMin[ci]))&&all(lessThan(vPosition,uClipMax[ci])))discard;
   }
   vec3 n=normalize(vNormal),view=normalize(uCameraEye-vPosition);
+  float relief=uMaterial==1.?abdominalRelief(n):1.;
   vec3 albedo=texture2D(uTexture,vUV).rgb,light=studioLight(n);
   float halfAngle=max(0.,dot(n,normalize(studioKey()+view)));
   float sheen=pow(halfAngle,21.)*.022;
@@ -398,26 +417,37 @@ void main() {
     float mottling=(pattern.r-.5)*.09+(pattern.g-.5)*.05;
     float warmth=vSkin.w+(pattern.g-.5)*.21;
     float detail=uSkinDetail*(1.-smoothstep(2.4,8.,length(uCameraEye-vPosition)));
+    float folds=vSkinFeatures.y;
+    float bones=vSkinFeatures.z;
+    float pads=vSkinFeatures.w;
     if(detail>.012){
       vec4 surface=skinPattern(vSkin.xyz*3.6,n);
-      mottling+=(surface.b-.5)*.044*detail-surface.a*.042*detail;
+      mottling+=(surface.b-.5)*(.044+.060*bones)*detail-surface.a*(.042+.034*folds)*detail;
+      if(folds>.02){
+        float creasePhase=vSkin.y+.18*vSkin.z+(surface.r-.5)*.021;
+        float fineCreases=pow(.5+.5*cos(174.*creasePhase),5.);
+        mottling-=.084*folds*fineCreases*detail;
+      }
       sheen*=1.+(surface.b-.5)*.64*detail;
     }
     // Warmer thin skin and cooler shadow remain tied to the selected tone.
     albedo*=1.+mottling;
     albedo*=1.+warmth*vec3(.088,-.079,-.108)*(1.-.75*lip);
+    albedo*=1.+uCheekBlush*vSkinFeatures.x*vec3(.126,-.177,-.154);
+    albedo*=1.-folds*vec3(.10,.126,.132)+bones*vec3(.052,.038,.024)+pads*vec3(.033,.062,.058);
+    sheen*=1.+.6*bones-.45*folds-.35*pads;
     float grazing=pow(1.-clamp(dot(n,view),0.,1.),2.);
     float softScatter=clamp((dot(n,studioKey())+.36)/1.36,0.,1.);
     light+=vec3(.065,.021,.012)*softScatter*grazing;
     sheen+=lip*pow(halfAngle,30.)*.032;
   }
   float definition=torsoDefinition(vPosition);
-  gl_FragColor=vec4(clamp(albedo*light*definition+sheen,0.,1.),1.);
+  gl_FragColor=vec4(clamp(albedo*light*definition*relief+sheen,0.,1.),1.);
 }
 `;
 function shader(type,code){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s}
-let program,aPos,aNorm,aUV,aSkin,uVP,uClipCount,uDefinition,uBodyScale,uClipMin,uClipMax;
-let uSkinPattern,uCameraEye,uMaterial,uSkinDetail,skinTexture;
+let program,aPos,aNorm,aUV,aSkin,aSkinFeatures,uVP,uClipCount,uDefinition,uBodyScale,uClipMin,uClipMax;
+let uSkinPattern,uCameraEye,uMaterial,uSkinDetail,uCheekBlush,uNavel,skinTexture;
 function initializeBodyProgram(){
  program=gl.createProgram();
  gl.attachShader(program,shader(gl.VERTEX_SHADER,vShader));
@@ -428,10 +458,13 @@ function initializeBodyProgram(){
  aNorm=gl.getAttribLocation(program,'aNormal');
  aUV=gl.getAttribLocation(program,'aUV');
  aSkin=gl.getAttribLocation(program,'aSkin');
+ aSkinFeatures=gl.getAttribLocation(program,'aSkinFeatures');
  uSkinPattern=gl.getUniformLocation(program,'uSkinPattern');
  uCameraEye=gl.getUniformLocation(program,'uCameraEye');
  uMaterial=gl.getUniformLocation(program,'uMaterial');
  uSkinDetail=gl.getUniformLocation(program,'uSkinDetail');
+ uCheekBlush=gl.getUniformLocation(program,'uCheekBlush');
+ uNavel=gl.getUniformLocation(program,'uNavel');
  uVP=gl.getUniformLocation(program,'uViewProjection');
  uClipCount=gl.getUniformLocation(program,'uClipCount');
  uDefinition=gl.getUniformLocation(program,'uDefinition');
@@ -473,6 +506,98 @@ function createSkinPattern(){
  gl.generateMipmap(gl.TEXTURE_2D);
  return tex;
 }
+// The abdomen meshes already have a shallow, model-specific umbilical depression.
+const bundledNavels={female:[.815,.040,.060,.137],male:[.840,.051,.041,-.044]};
+const noNavel=[0,0,0,0];
+const CHEEK_BLUSH_DEFAULT=20;
+const skinBlush=()=>clamp(Number(window.INK_ATLAS_MEASUREMENTS?.cheekBlush??CHEEK_BLUSH_DEFAULT)||0,0,100)/100;
+const skinBell=x=>Math.exp(-x*x);
+
+function limbSkinLandmarks(rig,side){
+ const joint=key=>rig.accessoryJoint(side,key,true);
+ const elbow=joint('lowerarm01'),wrist=joint('wrist'),knee=joint('lowerleg01'),ankle=joint('foot');
+  const middle=joint('finger31'),index=joint('finger21'),little=joint('finger51');
+ const flexion=(center,distal)=>center&&distal&&{center,axis:normal(sub(distal,center))};
+ const digits=(kind,count)=>Array.from({length:5},(_,digit)=>{
+  const joints=Array.from({length:count},(_,index)=>joint(kind+(digit+1)+(index+1)));
+  return joints.flatMap((center,index)=>{
+   const next=joints[index+1],previous=joints[index-1];
+   return center&&(next||previous)?[{center,axis:normal(next?sub(next,center):sub(center,previous)),base:index===0}]:[];
+  });
+ }).flat();
+ const hand=flexion(wrist,middle);
+ if(hand&&index&&little){
+  const width=sub(little,index);
+  hand.across=normal(sub(width,scale(hand.axis,dot(width,hand.axis))));
+  const facing=normal(cross(hand.axis,hand.across));
+  hand.palm=scale(facing,facing[0]*wrist[0]<0?1:-1);
+  hand.length=Math.hypot(...sub(middle,wrist));
+  hand.width=Math.hypot(...width);
+ }
+ return {elbow:flexion(elbow,wrist),knee:flexion(knee,ankle),hand,ankle,
+  fingers:digits('finger',3),toes:digits('toe',2)};
+}
+
+function addLimbSkinFeatures(point,surface,landmarks,target,index){
+ const [x,y]=point,{elbow,knee,hand,ankle,fingers,toes}=landmarks;
+ const bell=skinBell;
+ let folds=0,bones=0,pads=0;
+ // Flexion folds are on the front of the elbow and the back of the knee.
+ for(const [joint,front,width] of [[elbow,1,.20],[knee,-1,.26]]){
+  if(!joint||Math.abs(x-joint.center[0])>width*2||Math.abs(y-joint.center[1])>width*2)continue;
+  const delta=sub(point,joint.center),along=dot(delta,joint.axis);
+  const radial=sub(delta,scale(joint.axis,along));
+  const side=dot(normal(radial),[0,0,front]);
+  const across=bell(radial[0]/width);
+  const inside=step01(.05,.81,side)*across;
+  const offset=along-.21*radial[0]*radial[0]/width;
+  folds+=inside*(.73*bell(offset/(width*.13))+.30*bell((offset-width*.22)/(width*.12)));
+  const outside=step01(.07,.82,-side)*across;
+  bones+=outside*.86*bell((along-width*.07)/(width*.65));
+  folds+=outside*.17*bell((along+width*.35)/(width*.20));
+ }
+ if(hand?.palm&&Math.abs(x)>1.53&&y<1.10){
+  const delta=sub(point,hand.center),along=dot(delta,hand.axis);
+  const radial=sub(delta,scale(hand.axis,along));
+  const palm=step01(.10,.85,dot(surface,hand.palm));
+  const proximity=bell(Math.hypot(...radial)/.19);
+  pads+=palm*proximity*.54*bell((along-.20)/.16);
+  folds+=palm*proximity*(.54*bell(along/.023)+.31*bell((along-.048)/.023));
+  const t=clamp(along/hand.length,0,1);
+  const across=dot(delta,hand.across)/hand.width;
+  const transverse=bell(across/.50)*bell((t-.75+.19*across+.32*across*across)/.060);
+  const thenar=bell((t-.44)/.28)*bell((across+.24-.88*(t-.46)**2)/.068);
+  folds+=palm*(.66*transverse+.54*thenar);
+  for(const digit of fingers){
+   if(digit.base&&t>.08&&t<.96){
+    const tendon=sub(digit.center,hand.center);
+    const radial=sub(delta,scale(tendon,clamp(dot(delta,tendon)/dot(tendon,tendon),0,1)));
+    bones+=(1-palm)*.14*bell(Math.hypot(...radial)/.088)*Math.sin(t*Math.PI);
+   }
+  }
+ }
+ if(ankle&&y<-2.9){
+  const [dx,dy,dz]=sub(point,ankle);
+  const heel=bell(dx/.16)*bell((dy+.19)/.17)*bell((dz+.14)/.17);
+  const sole=step01(.15,.83,-surface[1]);
+  pads+=.55*heel+.43*sole;
+  bones+=.50*bell((Math.abs(dx)-.135)/.064)*bell(dy/.112)*bell(dz/.17);
+ }
+ const digitJoints=y<-2.93?toes:Math.abs(x)>1.72&&y<1?fingers:[];
+ for(const digit of digitJoints){
+  const delta=sub(point,digit.center),radius=digit.base?.078:.058;
+  if(Math.abs(delta[0])>radius*1.6||Math.abs(delta[1])>radius*1.6||Math.abs(delta[2])>radius*1.6)continue;
+  const along=dot(delta,digit.axis);
+  const radial=sub(delta,scale(digit.axis,along));
+  const strength=bell(Math.hypot(...radial)/radius);
+  folds+=strength*.43*bell(along/.016);
+  bones+=strength*.45*bell((along-.025)/.025);
+ }
+ target[index+1]=Math.min(1,folds);
+ target[index+2]=Math.min(1,bones);
+ target[index+3]=Math.min(1,pads);
+}
+
 function buildSkinCoordinates(rig){
  const head=partById.head,eyes=partById.eyes;
  const face=head&&{
@@ -491,11 +616,15 @@ function buildSkinCoordinates(rig){
    if(center)regions.push({center,radii,strength});
   }
  }
- const bell=x=>Math.exp(-x*x);
+ const limbs=rig.bundledModel&&{
+  left:limbSkinLandmarks(rig,'left'),right:limbSkinLandmarks(rig,'right')
+ };
+ const bell=skinBell;
  for(const p of parts){
   p.skinCoordinates=new Float32Array(p.sourceIndices.length*4);
+  p.skinFeatures=new Float32Array(p.sourceIndices.length*4);
   for(let vertex=0;vertex<p.sourceIndices.length;vertex++){
-   const at=vertex*3,x=p.restPositions[at],y=p.restPositions[at+1],z=p.restPositions[at+2];
+   const index=vertex*4,at=vertex*3,x=p.restPositions[at],y=p.restPositions[at+1],z=p.restPositions[at+2];
    let warmth=0;
    if(p.color==='skin'&&rig.bundledModel){
     for(const {center:[cx,cy,cz],radii:[rx,ry,rz],strength} of regions){
@@ -503,19 +632,28 @@ function buildSkinCoordinates(rig){
      if(Math.abs(u)<2&&Math.abs(v)<2&&Math.abs(w)<2)warmth+=strength*Math.exp(-(u*u+v*v+w*w));
     }
     if(face&&y>face.y-face.height*.45){
-     const front=step01(face.z-.43,face.z-.13,z);
-     warmth+=.54*front*bell((Math.abs(x)-face.x)/.115)*bell((y-face.y+face.height*.16)/.108);
+     const front=step01(face.z-.43,face.z-.13,z),distance=Math.abs(x)-face.x;
+     const cheekHeight=y-face.y+face.height*.19-distance*.24;
+     const cheek=front*bell(distance/.123)*bell(cheekHeight/.100);
+     if(p.id==='head'&&rig.primitiveKind(p.sourceIndices[vertex])==='surface'){
+      p.skinFeatures[index]=cheek*step01(.08,.15,Math.abs(x));
+     }
      warmth+=.32*front*bell(x/.079)*bell((y-face.y+face.height*.11)/.081);
      if(rig.primitiveKind(p.sourceIndices[vertex])==='earSkin')warmth+=.66;
     }
+    if((Math.abs(x)>1.05&&y<1.78&&y>-.2)||(Math.abs(x)>.18&&y< -1.02)){
+     addLimbSkinFeatures([x,y,z],p.restNormals.subarray(at,at+3),limbs[x<0?'left':'right'],p.skinFeatures,index);
+    }
    }
-   const index=vertex*4;
    p.skinCoordinates[index]=x;
    p.skinCoordinates[index+1]=y;
    p.skinCoordinates[index+2]=z;
    p.skinCoordinates[index+3]=Math.min(1,warmth);
   }
-  if(!software)p.skinBuffer=buf(gl.ARRAY_BUFFER,p.skinCoordinates);
+  if(!software){
+   p.skinBuffer=buf(gl.ARRAY_BUFFER,p.skinCoordinates);
+   p.skinFeatureBuffer=buf(gl.ARRAY_BUFFER,p.skinFeatures);
+  }
  }
 }
 function canvasTexture(p){let texCan=document.createElement('canvas');texCan.width=p.paintable?1024:128;texCan.height=p.paintable?1024:128;p.canvas=texCan;p.ctx=texCan.getContext('2d');p.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,p.texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);p.dirty=true;}
@@ -583,6 +721,8 @@ function drawScene(){let dpr=Math.min(window.INK_ATLAS_DPR_CAP||2,window.deviceP
  if(!dirtyScene)return false;dirtyScene=false;updateCamera();if(software){drawSoftware();renderSelection();return true}gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clearColor(.083,.108,.137,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.uniformMatrix4fv(uVP,false,viewProjection);gl.uniform1f(uDefinition,clamp((Number(window.INK_ATLAS_MEASUREMENTS?.muscleDefinition)||0)/100,0,1));gl.uniform1f(uBodyScale,clamp((Number(window.INK_ATLAS_MEASUREMENTS?.heightCm)||178)/178,.78,1.22));const clipBoxes=(window.INK_ATLAS_BODY_CLIP_BOXES||[]).slice(0,16),clipMin=new Float32Array(48).fill(999),clipMax=new Float32Array(48).fill(-999);for(let i=0;i<clipBoxes.length;i++){clipMin.set(clipBoxes[i].min,i*3);clipMax.set(clipBoxes[i].max,i*3);}gl.uniform1f(uClipCount,clipBoxes.length);gl.uniform3fv(uClipMin,clipMin);gl.uniform3fv(uClipMax,clipMax);
  gl.uniform3fv(uCameraEye,cam.eye);
  gl.uniform1f(uSkinDetail,window.INK_ATLAS_DPR_CAP===1?.45:1);
+ gl.uniform1f(uCheekBlush,skinBlush());
+ gl.uniform4fv(uNavel,bundledNavels[importedRig?.bundledModel]||noNavel);
  gl.activeTexture(gl.TEXTURE1);
  gl.bindTexture(gl.TEXTURE_2D,skinTexture);
  gl.uniform1i(uSkinPattern,1);
@@ -592,6 +732,9 @@ function drawScene(){let dpr=Math.min(window.INK_ATLAS_DPR_CAP||2,window.deviceP
  gl.bindBuffer(gl.ARRAY_BUFFER,p.skinBuffer);
  gl.vertexAttribPointer(aSkin,4,gl.FLOAT,false,0,0);
  gl.enableVertexAttribArray(aSkin);
+ gl.bindBuffer(gl.ARRAY_BUFFER,p.skinFeatureBuffer);
+ gl.vertexAttribPointer(aSkinFeatures,4,gl.FLOAT,false,0,0);
+ gl.enableVertexAttribArray(aSkinFeatures);
  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.ib);gl.bindTexture(gl.TEXTURE_2D,p.texture);gl.drawElements(gl.TRIANGLES,p.count,p.indexType||gl.UNSIGNED_SHORT,0)}
  renderSelection();return true;}
 
@@ -602,6 +745,7 @@ function drawSoftware(){
  let triangles=[];
  const keyDirection=[-.406,.61,.68],fillDirection=[.76,.19,.62],backDirection=[.19,.62,-.76];
  const skinWarmth=[.088,-.079,-.108];
+ const blush=skinBlush(),blushTint=[.126,-.177,-.154];
  for(let p of parts){
   if(p.dirty)refreshTexture(p);
   const base=p.softwareColour||[222,198,176],p3=p.positions,ii=p.indices,normals=p.normals;
@@ -614,7 +758,9 @@ function drawSoftware(){
    const back=clamp(.17+.83*dot(norm,backDirection),0,1);
    const light=.46+.43*key+.18*fill+.18*back;
    const warmth=p.skinCoordinates?(p.skinCoordinates[a*4+3]+p.skinCoordinates[b*4+3]+p.skinCoordinates[c*4+3])/3:0;
-   const co=base.map((value,axis)=>Math.round(clamp(value*light*(1+warmth*skinWarmth[axis]),0,255)));
+   const feature=channel=>p.skinFeatures?(p.skinFeatures[a*4+channel]+p.skinFeatures[b*4+channel]+p.skinFeatures[c*4+channel])/3:0;
+   const cheek=feature(0)*blush,shade=1-.12*feature(1)+.04*feature(2)+.04*feature(3);
+   const co=base.map((value,axis)=>Math.round(clamp(value*light*shade*(1+warmth*skinWarmth[axis])*(1+cheek*blushTint[axis]),0,255)));
    let depth=dot(sub(world,cam.eye),cam.forward);
    let orient=dot(norm,normal(sub(cam.eye,world)));if(orient<-.07)continue;
    triangles.push({A,B,C,depth,color:`rgb(${co[0]},${co[1]},${co[2]})`});
@@ -656,6 +802,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   part.ub=buf(gl.ARRAY_BUFFER,part.uvs);
   part.ib=buf(gl.ELEMENT_ARRAY_BUFFER,part.indices);
   part.skinBuffer=buf(gl.ARRAY_BUFFER,part.skinCoordinates);
+  part.skinFeatureBuffer=buf(gl.ARRAY_BUFFER,part.skinFeatures);
   canvasTexture(part);
  }
  window.INK_ATLAS_RESTORE_GRAPHICS?.();
@@ -1252,8 +1399,8 @@ function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=
    // instead of replacing it. The fields are deliberately low-amplitude and
    // overlap softly, so added tone sharpens landmarks without producing
    // polygonal edges when measurements or poses change.
-   if(definition>0){const tone=definition*(female?1:1.42),front=female?step01(.015,.18,nz):step01(-.16,.015,nz),back=female?step01(.015,.18,-nz):step01(.12,.34,-nz),gauss=(a,c,w)=>Math.exp(-Math.pow((a-c)/w,2)),pec=gauss(ax,.34,.34)*gauss(ny,1.68,.38)*front,sternum=gauss(ax,0,.075)*gauss(ny,1.57,.54)*front,abs=gauss(ax,.20,.17)*step01(-.05,.18,ny)*(1-step01(1.23,1.42,ny))*front*(.58+.42*Math.cos((ny-.08)*Math.PI*3.15)),navel=gauss(ax,0,.075)*gauss(ny,.23,.095)*front,oblique=gauss(ax,.48,.20)*gauss(ny,.55,.72)*front,ribs=gauss(ax,.50,.23)*gauss(ny,1.26,.40)*front,collar=gauss(ax,.43,.30)*gauss(ny,2.18,.13)*front,neck=gauss(ax,.18,.17)*gauss(ny,2.43,.25),axilla=gauss(ax,.73,.15)*gauss(ny,1.70,.24),lat=gauss(ax,.53,.28)*gauss(ny,1.30,.62)*back,spine=gauss(ax,0,.095)*gauss(ny,.82,1.15)*back,glute=gauss(ax,.38,.30)*gauss(ny,-.58,.42)*back,gluteCrease=gauss(ax,.10,.10)*gauss(ny,-.67,.50)*back,deltoid=gauss(ax,.91,.28)*gauss(ny,2.08,.35),elbow=gauss(ax,1.43,.22)*gauss(ny,.86,.27),hand=gauss(ax,1.77,.24)*gauss(ny,.20,.48),knee=gauss(ax,.43,.22)*gauss(ny,-2.18,.24),calf=gauss(ax,.47,.19)*gauss(ny,-2.67,.45),ankle=gauss(ax,.42,.15)*gauss(ny,-3.05,.20),foot=gauss(ax,.42,.22)*gauss(ny,-3.25,.18),iliac=gauss(ax,.43,.22)*gauss(ny,-.13,.18)*front;
-    z+=tone*(.095*pec-.003*sternum+.038*abs-.015*navel+.028*oblique+.018*ribs+.020*collar+.012*neck*Math.sign(nz||1)-.018*axilla*Math.sign(nz||1)-.040*lat+.020*spine-.055*glute+.018*gluteCrease+.016*iliac+.020*knee*Math.sign(nz||1)+.024*calf*Math.sign(nz||1)+.010*ankle*Math.sign(nz||1)+.008*foot*Math.sign(nz||1));
+   if(definition>0){const tone=definition*(female?1:1.42),front=female?step01(.015,.18,nz):step01(-.16,.015,nz),back=female?step01(.015,.18,-nz):step01(.12,.34,-nz),gauss=(a,c,w)=>Math.exp(-Math.pow((a-c)/w,2)),pec=gauss(ax,.34,.34)*gauss(ny,1.68,.38)*front,sternum=gauss(ax,0,.075)*gauss(ny,1.57,.54)*front,abs=gauss(ax,.20,.17)*step01(-.05,.18,ny)*(1-step01(1.23,1.42,ny))*front*(.58+.42*Math.cos((ny-.08)*Math.PI*3.15)),oblique=gauss(ax,.48,.20)*gauss(ny,.55,.72)*front,ribs=gauss(ax,.50,.23)*gauss(ny,1.26,.40)*front,collar=gauss(ax,.43,.30)*gauss(ny,2.18,.13)*front,neck=gauss(ax,.18,.17)*gauss(ny,2.43,.25),axilla=gauss(ax,.73,.15)*gauss(ny,1.70,.24),lat=gauss(ax,.53,.28)*gauss(ny,1.30,.62)*back,spine=gauss(ax,0,.095)*gauss(ny,.82,1.15)*back,glute=gauss(ax,.38,.30)*gauss(ny,-.58,.42)*back,gluteCrease=gauss(ax,.10,.10)*gauss(ny,-.67,.50)*back,deltoid=gauss(ax,.91,.28)*gauss(ny,2.08,.35),elbow=gauss(ax,1.43,.22)*gauss(ny,.86,.27),hand=gauss(ax,1.77,.24)*gauss(ny,.20,.48),knee=gauss(ax,.43,.22)*gauss(ny,-2.18,.24),calf=gauss(ax,.47,.19)*gauss(ny,-2.67,.45),ankle=gauss(ax,.42,.15)*gauss(ny,-3.05,.20),foot=gauss(ax,.42,.22)*gauss(ny,-3.25,.18),iliac=gauss(ax,.43,.22)*gauss(ny,-.13,.18)*front;
+    z+=tone*(.095*pec-.003*sternum+.038*abs+.028*oblique+.018*ribs+.020*collar+.012*neck*Math.sign(nz||1)-.018*axilla*Math.sign(nz||1)-.040*lat+.020*spine-.055*glute+.018*gluteCrease+.016*iliac+.020*knee*Math.sign(nz||1)+.024*calf*Math.sign(nz||1)+.010*ankle*Math.sign(nz||1)+.008*foot*Math.sign(nz||1));
     x+=side*tone*(.075*deltoid+.015*elbow+.008*hand+.014*knee+.018*calf+.008*ankle+.007*foot+.012*iliac-.010*axilla);
    }
    if(female){
@@ -1281,7 +1428,7 @@ function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=
  }
  const accessoryJoints=new Map();
  for(const joint of names){
-  const key=joint.name.match(/^(wrist|lowerarm0[12]|upperarm01|upperleg01|lowerleg01|foot|finger4[12])[lr]$/)?.[1];
+  const key=joint.name.match(/^(wrist|lowerarm0[12]|upperarm01|upperleg01|lowerleg01|foot|finger[1-5][1-3]|toe[1-5][12])[lr]$/)?.[1];
   if(!key)continue;
   const side=bindWorld[joint.i][12]<midX?'left':'right';
   accessoryJoints.set(side+key,joint.i);
@@ -1308,7 +1455,7 @@ function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=
  const vertexPrimitive=new Int16Array(positions.length/3).fill(-1);for(const range of primitiveRanges)vertexPrimitive.fill(range.primitive,range.offset,range.offset+range.count);const rig={geometry:{v:fitted,tri:new Uint32Array(tris),triPrimitive:new Uint16Array(triPrimitive),primitiveKinds},vertexCount:positions.length/3,faceCount:tris.length/3,surfaceVertexCount,surfaceTriangles:new Uint32Array(surfaceTris),controls,supportBones,accessoryJoint,armWeight:(side,index)=>armWeights[side]?.[index],neutralPoint:i=>[fitted[i*3],fitted[i*3+1],fitted[i*3+2]],worldPoint:i=>[full[i*3],full[i*3+1],full[i*3+2]],peerIndices:i=>vertexPeers[i]||[i],primitiveKind:i=>primitiveKinds[vertexPrimitive[i]]||'detail',surfaceAttachment,anatomyMorphStats:id=>anatomyMorphCache.get(id)?.stats||null,poseUpdate:updateAngles,neutralPose};
  updateAngles(neutralPose);return rig;
 }
-function clearImportedParts(){if(!software)for(let p of parts){for(let buffer of [p.pb,p.nb,p.ub,p.ib,p.skinBuffer])if(buffer)gl.deleteBuffer(buffer);if(p.texture)gl.deleteTexture(p.texture);}}
+function clearImportedParts(){if(!software)for(let p of parts){for(let buffer of [p.pb,p.nb,p.ub,p.ib,p.skinBuffer,p.skinFeatureBuffer])if(buffer)gl.deleteBuffer(buffer);if(p.texture)gl.deleteTexture(p.texture);}}
 function initializeImportedParts(next,rig){const haveuint=!software&&(gl instanceof WebGLRenderingContext ? !!gl.getExtension('OES_element_index_uint'):true);
  for(let p of next){if(p.indices instanceof Uint32Array&&!haveuint)throw Error('Imported model exceeds 16-bit index limits; use a WebGL2 browser or simplify the model.');}
  clearImportedParts();parts=next;for(let k of Object.keys(partById))delete partById[k];Object.assign(partById,Object.fromEntries(parts.map(p=>[p.id,p])));
@@ -1361,10 +1508,10 @@ try {
   window.INK_ATLAS_SELECTED_BODY_MODEL=localStorage.getItem('inkAtlas_body_model')||saved.bodySettings?.modelType||'male';
 } catch (_) { window.INK_ATLAS_SELECTED_BODY_MODEL='male'; }
 </script>
-<script src="appearance-catalog.js?v=1.6.260"></script>
+<script src="appearance-catalog.js?v=1.6.261"></script>
 <script src="base-vertex-map.js?v=1.6.158"></script>
 <script src="anatomy-targets.js?v=1.6.158"></script>
 <script src="pose-presets.js?v=1.6.158"></script>
-<script src="v6.js?v=1.6.260"></script>
-<script src="v7.js?v=1.6.260"></script>
+<script src="v6.js?v=1.6.261"></script>
+<script src="v7.js?v=1.6.261"></script>
 </body></html>
