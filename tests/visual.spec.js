@@ -1076,12 +1076,13 @@ test('mobile shell fits without menu collisions', async ({ page }, testInfo) => 
   const layout = await page.evaluate(() => {
     const rect = selector => document.querySelector(selector)?.getBoundingClientRect();
     const top = rect('.top'), toolbar = rect('.v7-toolbar'), canvas = rect('.canvas-wrap'), nav = rect('.mobile-nav');
-    return { overflow: document.documentElement.scrollWidth - innerWidth, topBottom: top?.bottom, toolbarTop: toolbar?.top, toolbarBottom: toolbar?.bottom, canvasTop: canvas?.top, canvasBottom: canvas?.bottom, navTop: nav?.top };
+    return { overflow: document.documentElement.scrollWidth - innerWidth, topBottom: top?.bottom, toolbarTop: toolbar?.top, toolbarBottom: toolbar?.bottom, canvasTop: canvas?.top, canvasBottom: canvas?.bottom, navTop: nav?.top, toastBottom: rect('#toast')?.bottom };
   });
   expect(layout.overflow).toBeLessThanOrEqual(1);
   expect(layout.toolbarTop).toBeGreaterThanOrEqual(layout.topBottom - 1);
   expect(layout.canvasTop).toBeGreaterThanOrEqual(layout.toolbarBottom - 1);
   expect(layout.navTop).toBeGreaterThanOrEqual(layout.canvasBottom - 2);
+  expect(layout.toastBottom).toBeLessThanOrEqual(layout.navTop - 8);
   await page.screenshot({ path: testInfo.outputPath('mobile-model-render.png') });
   await expect(page).toHaveScreenshot('mobile-studio.png', { mask: [page.locator('#glCanvas')] });
 });

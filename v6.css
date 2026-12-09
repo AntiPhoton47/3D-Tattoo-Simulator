@@ -977,10 +977,11 @@ body .app .pose-presets button {
     display: none;
   }
 
-  .toast {
-    bottom: calc(74px + env(safe-area-inset-bottom));
+  #toast {
+    bottom: calc(70px + env(safe-area-inset-bottom));
     max-width: calc(100% - 28px);
     text-align: center;
+    z-index: 31;
   }
 
   .library {
