@@ -61,7 +61,7 @@ for (const model of ['male', 'female']) {
     });
     const bare = await rearScalpPixels(page);
     expect(bare.mean).toBeGreaterThan(88);
-    await applyGrooming(page, 'v7HairStyle', 'Short Messy', true);
+    await applyGrooming(page, 'v7HairStyle', 'Short Messy Crop', true);
     const hair = await rearScalpPixels(page);
     expect(hair.dark).toBeGreaterThan(hair.total * .85);
     await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('scalp-rear.png')});
@@ -69,9 +69,22 @@ for (const model of ['male', 'female']) {
     const lighter = await rearScalpPixels(page);
     expect(lighter.mean).toBeGreaterThan(hair.mean + 45);
     await page.locator('#v7HeadHairTone').fill('18');
-    await applyGrooming(page, 'v7HairStyle', 'Rev Fr Braid Bun', true);
+    for (const label of [
+      'Journalist Side Sweep', 'MakeHuman Centre-Part Updo', 'Maxwell Quiff',
+      'Reverse French Braid Bun', 'Witchy Fringe Bob'
+    ]) {
+      const id = await applyGrooming(page, 'v7HairStyle', label, true);
+      const cap = await page.evaluate(id => {
+        const {max: headMax, min: headMin} = InkAtlasV7Bridge.bodyPartStats('head');
+        const {max, min} = InkAtlasV7Bridge.appearanceAssetStats(id);
+        const height = headMax[1] - headMin[1];
+        return {rise: (max[1] - headMax[1]) / height, reachesScalp: min[1] < headMax[1] - height * .38};
+      }, id);
+      expect(cap.reachesScalp, label).toBe(true);
+      expect(cap.rise, label).toBeLessThan(.32);
+    }
     await page.locator('#v7HairStyle').selectOption({label:'None'});
-    const moustache = await applyGrooming(page, 'v7FacialHair', 'Moustache Viking', true);
+    const moustache = await applyGrooming(page, 'v7FacialHair', 'Viking Moustache', true);
     const lipClearance = await page.evaluate(id => {
       const mouth = partById.mouth_inner.positions;
       let top = -Infinity;
@@ -79,8 +92,8 @@ for (const model of ['male', 'female']) {
       return InkAtlasV7Bridge.appearanceAssetStats(id).min[1] - top;
     }, moustache);
     expect(lipClearance).toBeGreaterThan(.001);
-    await applyGrooming(page, 'v7EyebrowStyle', 'Style 14');
-    await applyGrooming(page, 'v7EyelashStyle', 'Style 02');
+    await applyGrooming(page, 'v7EyebrowStyle', 'Short Defined Arch');
+    await applyGrooming(page, 'v7EyelashStyle', 'Long Fanned Lashes');
     await page.locator('#v7FacialHairTone').fill('48');
     await page.locator('#v7EyebrowTone').fill('42');
     await page.locator('#v7EyelashTone').fill('30');
@@ -93,7 +106,7 @@ for (const model of ['male', 'female']) {
     await page.evaluate(() => { currentYaw = -1.02; requestDraw(); drawScene(); });
     await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('face-oblique.png')});
     await page.reload();
-    await expect(page.locator('#v7FacialHair option:checked')).toHaveText('Moustache Viking');
+    await expect(page.locator('#v7FacialHair option:checked')).toHaveText('Viking Moustache');
     await expect(page.locator('#v7FacialHairTone')).toHaveValue('48');
     await expect(page.locator('#v7EyebrowTone')).toHaveValue('42');
     await expect(page.locator('#v7EyelashTone')).toHaveValue('30');

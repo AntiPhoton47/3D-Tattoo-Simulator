@@ -331,16 +331,8 @@
       const select=$(spec.id);
       if(!select)continue;
       const items=itemsFor(spec);
-      const optionLabel=item=>{
-        const sameName=items.filter(candidate=>candidate.name===item.name);
-        if(sameName.length===1)return item.name;
-        const fit={male:'Masculine fit',female:'Feminine fit'}[item.compatibility];
-        const sameFit=sameName.filter(candidate=>candidate.compatibility===item.compatibility);
-        const variant=sameFit.length>1?`Option ${sameFit.indexOf(item)+1}`:'';
-        return [item.name,fit,variant].filter(Boolean).join(' · ');
-      };
       select.innerHTML='<option value="none">None</option>'+items.map(item=>
-        `<option value="asset:${esc(item.id)}">${esc(optionLabel(item))}</option>`).join('');
+        `<option value="asset:${esc(item.id)}">${esc(item.name)}</option>`).join('');
       select.onchange=event=>{event.stopPropagation();choose(select,spec);};
     }
     const quick=$('v7Outfit');quick.innerHTML='<option value="none">No clothing</option><option value="custom" disabled>Custom combination</option>'+outfits.map((outfit,index)=>`<option value="outfit:${index}">${esc(outfit.name)}</option>`).join('');quick.onchange=async event=>{

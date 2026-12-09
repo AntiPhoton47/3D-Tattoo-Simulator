@@ -78,8 +78,13 @@ if(anatomyTargets.some(item=>item.positionType!=='q16'||!item.positions||item.po
 if (posePresets.length < 110) fail(`MakeHuman pose library is unexpectedly small: ${posePresets.length}`);
 if(generatedScope.window.INK_ATLAS_BASE_VERTEX_MAPS?.count!==19158)fail('Canonical hm08 vertex map is missing or incomplete');
 let lazyBytes = 0, textureBytes=0;
+const appearanceNames = new Set();
 for (const item of appearanceCatalog) {
   if (!item.id || !item.name || !item.category || !item.author || !item.license || !item.file) fail(`Incomplete appearance catalog item: ${JSON.stringify(item)}`);
+  const label = item.name.trim().toLowerCase();
+  if (!label || /^(?:(?:m?style|option)\s*\d+|none)$/.test(label)) fail(`Generic appearance name for ${item.id}: ${item.name}`);
+  if (appearanceNames.has(label)) fail(`Duplicate appearance name: ${item.name}`);
+  appearanceNames.add(label);
   const stats=statSync(item.file,{throwIfNoEntry:false});if(!stats?.isFile())fail(`Missing lazy appearance payload: ${item.file}`);lazyBytes+=stats.size;if(stats.size>15_000_000)fail(`Appearance payload exceeds per-item budget: ${item.file}`);const source=readFileSync(item.file,'utf8');
   if(item.pack!=='polyhaven_cc0')for(const field of ['"bindWeightType":"q16x2"','"bindOffsetType":"q8"','"bindScaleRefs"'])if(!source.includes(field))fail(`Appearance payload omits authored MakeHuman binding data (${field}): ${item.file}`);
   if(item.hiddenBodyVertices>0&&!source.includes('"deleteVerts"'))fail(`Appearance payload omits its MakeHuman body mask: ${item.file}`);

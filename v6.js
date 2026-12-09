@@ -647,6 +647,34 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     groomingHeadGeometry={part,revision:appearanceFitRevision,bounds,depth};
     return groomingHeadGeometry;
   }
+  const scalpFitByStyle={
+    hair02_ccby_elvs_short_side_do: {width:.96,crown:.85,depth:.87,drop:.02,napeDepth:1.04},
+    hair01_cc0_faydaen_hair_1: {width:.94,crown:.84,depth:.86,drop:.005},
+    hair02_ccby_elvs_maxwell_hair: {width:.95,crown:.77,depth:.89,drop:.022},
+    hair01_cc0_elvs_reverse_french_braid_bun: {width:.96,crown:.88,depth:.87,drop:.025},
+    hair02_ccby_elvs_witchy_lil_bob: {width:.93,crown:.88,depth:.79,drop:.015,napeDepth:1.02}
+  };
+  function registerHairstyleCap(mesh,bounds,fit){
+    const height=bounds.max[1]-bounds.min[1],earLevel=bounds.max[1]-height*.56;
+    const [centerX,,centerZ]=bounds.center,headDepth=bounds.max[2]-bounds.min[2];
+    let motion=0;
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const x=mesh.positions[at],y=mesh.positions[at+1],z=mesh.positions[at+2];
+      // Correct the cap around the head while retaining the free ends of the style.
+      const grip=step01(earLevel-height*.26,earLevel,y);
+      const dx=(x-centerX)*(fit.width-1)*grip;
+      const dy=Math.max(0,y-earLevel)*(fit.crown-1)-height*fit.drop;
+      // Keep layered cards clear at the back when the front overhang moves in.
+      const rear=1-step01(centerZ-headDepth*.25,centerZ,z);
+      const depth=fit.depth+((fit.napeDepth??fit.depth)-fit.depth)*rear;
+      const dz=(z-centerZ)*(depth-1)*grip;
+      mesh.positions[at]+=dx;
+      mesh.positions[at+1]+=dy;
+      mesh.positions[at+2]+=dz;
+      motion=Math.max(motion,Math.hypot(dx,dy,dz));
+    }
+    return motion;
+  }
   function fitAuthoredHair(mesh,proxyBound){
     const head=groomingHead();
     if(!head)return 0;
@@ -703,7 +731,9 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
         }
       }
     }
-    return Math.max(Math.abs(vertical),seatHairOnScalp(mesh,head));
+    const fit=scalpFitByStyle[mesh.id];
+    const capMotion=fit?registerHairstyleCap(mesh,bounds,fit):0;
+    return Math.max(Math.abs(vertical),capMotion,seatHairOnScalp(mesh,head));
   }
   function scalpCorrection(point,head,clearance){
     const {bounds,depth}=head;
@@ -2001,7 +2031,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   // scene background. Physical depth plus fitted garment clearance is the
   // source of truth here, so the anatomical surface always remains continuous.
   const opaqueAppearanceCategories=new Set(['Tops','Dresses','Bottoms','Skirts','Underlayers','Shoes','Gloves']);
-  function appearanceUsesTextureTransparency(mesh){const opacity=Number(mesh?.material?.opacity);if(Number.isFinite(opacity)&&opacity<.985)return true;return /fishnet|transparent|sheer|lace|mesh|netting|tulle|veil/i.test(`${mesh?.id||''} ${mesh?.catalog?.name||''}`);}
+  function appearanceUsesTextureTransparency(mesh){const opacity=Number(mesh?.material?.opacity);if(Number.isFinite(opacity)&&opacity<.985)return true;return /fishnet|transparent|sheer|lace|mesh|netting|tulle|veil/i.test(mesh?.id||'');}
   function renderMeshAppearanceAssets(){
     if(software||!importedRig)return;const active=activeMeshAppearanceAssets();if(!active.length)return;ensureMeshAppearanceProgram();const pgr=meshAppearanceProgram;gl.useProgram(pgr.instance);gl.uniformMatrix4fv(pgr.vp,false,viewProjection);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     for(const entry of active){

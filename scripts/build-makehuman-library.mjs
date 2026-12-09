@@ -31,10 +31,8 @@ const cleanName=(value,author='',category='')=>{
   name=name.replace(/\bTshirt\b/ig,'T-shirt').replace(/\bWifebeater\b/ig,'Tank Top').replace(/\bLongscruffy\b/ig,'Long Scruffy').replace(/\bDiscotop\b/ig,'Disco Top').replace(/\bLusekofta\b/ig,'Norwegian Sweater').replace(/\s+/g,' ').trim();
   name=name.replace(/50\s*Supdo/i,'Updo').replace(/Daisyhair/i,'Daisy').replace(/Elvscurly Bob/i,'Curly Bob').replace(/Grumphair/i,'Tousled Hair').replace(/Hippyhair/i,'Hippie Hair').replace(/Inverted Curlybob/i,'Inverted Curly Bob').replace(/Junglebookhair/i,'Jungle Book Hair').replace(/Katherinehair/i,'Katherine').replace(/Laracroft/i,'Lara Croft').replace(/Thejournalist/i,'Journalist').replace(/Witchybob/i,'Witchy Bob').replace(/Mhbraidfr/i,'French Braid').replace(/Braidbun/i,'Braid Bun');
   name=name.replace(/Ladieshoodiedown/i,'Hoodie').replace(/Ladiestank/i,'Tank Top').replace(/\bLady\s+/i,'').replace(/Hero Heroine/i,'Costume').replace(/Heroine/i,'Costume').replace(/\bHero\s+/i,'Costume ').replace(/Offshoulder/ig,'Off-shoulder').replace(/Peasantblouse/ig,'Peasant Blouse').replace(/Fashiondress/ig,'Fashion Dress').replace(/Fringedress/ig,'Fringe Dress').replace(/Halterdress/ig,'Halter Dress').replace(/Partydress/ig,'Party Dress').replace(/Goddessdress/ig,'Goddess Dress').replace(/Hippydress/ig,'Hippie Dress').replace(/Elephantpant/ig,'Elephant Pants').replace(/Discopant/ig,'Disco Pants').replace(/Flatshoe/ig,'Flat Shoe').replace(/Elfshoe/ig,'Elf Shoe').replace(/Heelboot/ig,'Heel Boot').replace(/Martialartshoes/ig,'Martial Art Shoes').replace(/Overknee/ig,'Over-knee').replace(/Maleflipflops/ig,'Flip-flops').replace(/Basicflatshoes/ig,'Basic Flat Shoes').replace(/Tophat/ig,'Top Hat').replace(/3 Dglasses/ig,'3D Glasses').replace(/Sunglass\b/ig,'Sunglasses').replace(/Mma\b/ig,'MMA');
-  if(category==='Hair')name=name.replace(/\bMayhair\b/i,'May').replace(/\bHair\s*1$/i,'').replace(/\s+1$/,'').replace(/Hair\s+(\d+)$/i,'Style $1');
+  if(category==='Hair')name=name.replace(/\bMayhair\b/i,'May').replace(/\bHair\s*1$/i,'').replace(/\s+1$/,'');
   if(category==='Facial hair')name=name.replace(/^Beard\s+(.+)/i,'$1 Beard').replace(/^(.+)\s+Beard\s+Beard$/i,'$1 Beard').replace(/^1 Long Scruffy 3 Beard$/i,'Long Scruffy Beard');
-  if(category==='Eyebrows')name=name.replace(/^Eyebrows\s+/i,'Style ');
-  if(category==='Eyelashes')name=name.replace(/^Eyelashes\s+/i,'Style ');
   if(category==='Nails')name=name.replace(/^Nails\s+/i,'').replace(/^01 Short$/,'Short Nails').replace(/^02 Medium$/,'Medium Nails').replace(/^03 Long$/,'Long Nails').replace(/^Toes 01$/,'Toe Nails');
   return name.replace(/\s+[AFM]$/,'').replace(/\s+/g,' ').trim()||`MakeHuman ${category||'asset'}`;
 };
@@ -118,7 +116,14 @@ function quantizeRange(values,levels=65535,Type=Uint16Array,components=3) {
 
 const outputDir = 'assets/appearance-library',textureDir='assets/appearance-textures',temporary=mkdtempSync(join(tmpdir(),'ink-atlas-materials-'));
 if(!append){rmSync(outputDir, { recursive: true, force: true });rmSync(textureDir,{recursive:true,force:true});}mkdirSync(outputDir, { recursive: true });mkdirSync(textureDir,{recursive:true});
-let catalog=[];if(append&&existsSync('appearance-catalog.js')){const context={window:{}};vm.runInNewContext(readFileSync('appearance-catalog.js','utf8'),context);catalog=Array.isArray(context.window.INK_ATLAS_APPEARANCE_CATALOG)?context.window.INK_ATLAS_APPEARANCE_CATALOG:[];}
+const priorCatalog=[];
+if(existsSync('appearance-catalog.js')){
+  const context={window:{}};
+  vm.runInNewContext(readFileSync('appearance-catalog.js','utf8'),context);
+  if(Array.isArray(context.window.INK_ATLAS_APPEARANCE_CATALOG))priorCatalog.push(...context.window.INK_ATLAS_APPEARANCE_CATALOG);
+}
+const priorNames=new Map(priorCatalog.map(({id,name})=>[id,name]));
+const catalog=append?priorCatalog:[];
 const existingIds=new Set(catalog.map(item=>item.id)),packs = readdirSync(downloads).filter(name => packPattern.test(name)).sort(), skipped = [];
 for (const packFile of packs) {
   const zip = join(downloads, packFile), pack = packFile.replace(/\.zip$/i, ''), entries = zipList(zip);
@@ -141,7 +146,7 @@ for (const packFile of packs) {
       if(texture&&material.opacity<=0)material.opacity=1;
       payload.material=material;if(texture)payload.texture=texture;
       writeFileSync(join(outputDir, `${slug}.js`), `window.INK_ATLAS_ASSET_PAYLOADS=window.INK_ATLAS_ASSET_PAYLOADS||{};window.INK_ATLAS_ASSET_PAYLOADS[${JSON.stringify(slug)}]=${JSON.stringify(payload)};\n`);
-      const record={ id:slug, name:cleanName(mhName,author,category), category, pack, license:clean(meta.license) || (/cc0/i.test(pack)?'CC0':'CC-BY'), author, source:clean(meta.source), compatibility, bound:Boolean(bindings), textured:Boolean(texture), hiddenBodyVertices:deleteVerts.length, vertices:geometry.vertexCount, triangles:geometry.triangleCount, file:`assets/appearance-library/${slug}.js` };if(existingIds.has(slug)){catalog[catalog.findIndex(item=>item.id===slug)]=record;}else{catalog.push(record);existingIds.add(slug);}
+      const record={ id:slug, name:priorNames.get(slug)||cleanName(mhName,author,category), category, pack, license:clean(meta.license) || (/cc0/i.test(pack)?'CC0':'CC-BY'), author, source:clean(meta.source), compatibility, bound:Boolean(bindings), textured:Boolean(texture), hiddenBodyVertices:deleteVerts.length, vertices:geometry.vertexCount, triangles:geometry.triangleCount, file:`assets/appearance-library/${slug}.js` };if(existingIds.has(slug)){catalog[catalog.findIndex(item=>item.id===slug)]=record;}else{catalog.push(record);existingIds.add(slug);}
     } catch (error) { skipped.push(`${packFile}: ${basename(mhEntry)} (${error.message})`); }
   }
 }
