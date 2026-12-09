@@ -68,12 +68,21 @@ test('refresh during wardrobe loading restores a rendered body and saved project
   let releaseBody;
   const bodyGate=new Promise(resolve=>{releaseBody=resolve;});
   await page.route('**/female-base-mesh-base_female.glb',async route=>{await bodyGate;await route.continue();});
+  await page.addInitScript(()=>{
+    const nextFrame=window.requestAnimationFrame.bind(window),callbacks=[];
+    window.requestAnimationFrame=callback=>callbacks.push(callback);
+    window.resumeTestFrames=()=>{
+      window.requestAnimationFrame=nextFrame;
+      for(const callback of callbacks)nextFrame(callback);
+    };
+  });
   await page.reload({waitUntil:'domcontentloaded'});
   try{
     await expect.poll(()=>page.evaluate(id=>Boolean(window.INK_ATLAS_APPEARANCE_ASSETS?.[id]||window.INK_ATLAS_ASSET_PAYLOADS?.[id]),trousers)).toBe(true);
     expect(await page.evaluate(()=>importedRig)).toBe(null);
   }finally{releaseBody();}
-  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose',{timeout:30_000});
+  await page.evaluate(()=>window.resumeTestFrames());
   await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.finite,trousers)).toBe(true);
   expect(await page.evaluate(id=>tattoos.some(tattoo=>tattoo.id===id),placement)).toBe(true);
   expect(await page.evaluate(()=>{

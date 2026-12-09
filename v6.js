@@ -2948,10 +2948,9 @@
       await initialLayoutReady;
       const restoredPose = stateRestored ? { ...pose } : null;
       const file = new File([blob], V6.modelFile, { type: 'model/gltf-binary' });
-      const loaded=await loadAnatomicalGLB(file,()=>generation===bundledModelLoadGeneration,selectedBodyModel);
+      const loaded=await loadAnatomicalGLB(file,()=>generation===bundledModelLoadGeneration,selectedBodyModel,restoredPose);
       if(!loaded||generation!==bundledModelLoadGeneration)return;
       updateAppearanceBodyMask();
-      if (restoredPose) setPose(restoredPose,false);
       $('glCanvas').style.visibility = 'visible';
       const heightScale = bodySettings.heightCm / 178, armFactor = Math.max(pose.leftShoulder || 0, pose.rightShoulder || 0) / 155, legFactor=Math.max(Math.abs(pose.leftHip||0),Math.abs(pose.rightHip||0))/55;
       camTarget = [0, (.08 + armFactor * .32 + 3.41) * heightScale - 3.41, 0];
