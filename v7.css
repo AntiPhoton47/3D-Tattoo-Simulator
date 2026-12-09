@@ -48,3 +48,8 @@ input[type="range"]:not(#v7SkinTone):not(#v7LipTone):not(#v7FacialHairTone){appe
   .v7-dialog-actions.v7-mobile-project-files { display: flex; }
   .v7-tools > .v7-tool { flex-shrink: 0; }
 }
+
+.v7-detail-fields{border:0;border-bottom:1px solid #3a3b3d;min-width:0;margin:6px 0 11px;padding:4px 0 7px}
+.v7-detail-fields:last-child{border-bottom:0}
+.v7-detail-fields legend{font-weight:700;color:#e2d7ca;font-size:12px;padding:0}
+.v7-detail-fields label{margin:5px 0}

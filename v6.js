@@ -24,9 +24,11 @@
   window.INK_ATLAS_ASSET_PAYLOADS = window.INK_ATLAS_ASSET_PAYLOADS || {};
   const bodySettings = { profile: 'balanced', frame: 'balanced', skinTone: '#dfc8b3', skinTonePosition: 72, lipColor:'#ba9485', lipTonePosition:50, cheekBlush:CHEEK_BLUSH_DEFAULT, hairColor:'#35261f', hairTonePosition:18, facialHairColor:'#3b2a22', facialHairTonePosition:24, eyebrowColor:'#3b2a22', eyebrowTonePosition:24, eyelashColor:'#171412', eyelashTonePosition:0, nippleSize:50, bodyHairDensity:50, bodyHairHeight:50, armpitHair:false, torsoHair:false, backHair:false, buttHair:false, armHair:false, legHair:false, modelType: selectedBodyModel, eyeStyle:defaultEyeId, eyebrowStyle:'none', eyelashStyle:'none', fingerNailStyle:'none', toeNailStyle:'none', noseShape:'none', earShape:'none', cheekShape:'none', eyeColor:'#514c48', renderQuality: 'auto', equippedAssets: defaultEyeId==='none'?[]:[defaultEyeId], ...bodyDefaults };
   const syncNativeEyeVisibility=()=>{window.INK_ATLAS_EXTERNAL_EYES_ACTIVE=(bodySettings.equippedAssets||[]).some(id=>appearanceById.get(id)?.category==='Eyes');};
+  Object.assign(bodySettings,cleanDetailSettings());
   syncNativeEyeVisibility();
   try {
     const prior = readStoredLayout()?.bodySettings;
+    Object.assign(bodySettings,cleanDetailSettings(prior));
     if (prior && ['balanced', 'athletic', 'broad', 'lean'].includes(prior.profile)) bodySettings.profile = prior.profile;
     if (prior && Number.isFinite(prior.heightCm)) bodySettings.heightCm = Math.max(130, Math.min(220, prior.heightCm));
     if (prior) for (const key of ['frame', 'skinTone', 'skinTonePosition', 'lipColor', 'lipTonePosition', 'cheekBlush', 'hairColor', 'hairTonePosition', 'facialHairColor', 'facialHairTonePosition', 'eyebrowColor', 'eyebrowTonePosition', 'eyelashColor', 'eyelashTonePosition', 'nippleSize', 'bodyHairDensity', 'bodyHairHeight', 'armpitHair', 'torsoHair', 'backHair', 'buttHair', 'armHair', 'legHair', 'chestCm', 'waistCm', 'hipsCm', 'bicepsCm', 'thighsCm', 'shoulderCm', 'breastSize', 'pecSize', 'buttSize', 'muscleDefinition', 'eyeStyle', 'eyebrowStyle', 'eyelashStyle', 'fingerNailStyle', 'toeNailStyle', 'noseShape', 'earShape', 'cheekShape', 'eyeColor', 'renderQuality']) if (prior[key] !== undefined) bodySettings[key] = prior[key];
@@ -590,19 +592,65 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     }
     return largest;
   }
+  function anchorLashesToLids(mesh,guide){
+    if(!mesh.lashRoots){
+      const positions=mesh.restPositions, bounds={};
+      const components=meshTopologyComponents(mesh).map(vertices=>{
+        const rear=vertices.slice().sort((a,b)=>positions[a*3+2]-positions[b*3+2]).slice(0,5);
+        const root=[0,1,2].map(axis=>rear.reduce((sum,id)=>sum+positions[id*3+axis]/rear.length,0));
+        const side=root[0]<0?'left':'right';
+        bounds[side]??={lo:[Infinity,Infinity],hi:[-Infinity,-Infinity]};
+        for(let axis=0;axis<2;axis++){
+          bounds[side].lo[axis]=Math.min(bounds[side].lo[axis],root[axis]);
+          bounds[side].hi[axis]=Math.max(bounds[side].hi[axis],root[axis]);
+        }
+        return {vertices,root,side};
+      });
+      mesh.lashRoots=components.map(strand=>{
+        const {root,side}=strand,{lo,hi}=bounds[side];
+        return {...strand,t:clamp((root[0]-lo[0])/(hi[0]-lo[0]||1),0,1),
+          upper:root[1]>(lo[1]+hi[1])*.5};
+      });
+    }
+    const size=1+(bodySettings.lashSize||0)/100*1.6;
+    const placement=(bodySettings.lashPlacement||0)*.00023;
+    let maxMotion=0,anchored=0;
+    for(const strand of mesh.lashRoots){
+      const {vertices,root,side,t,upper}=strand,eye=guide[side];
+      if(!eye)continue;
+      const curve=upper?eye.upper:eye.lower;
+      const target=liveLidPoint(curve,t,importedRig.worldPoint);
+      target[1]+=placement*(upper?1:-1);
+      target[2]+=.0013;
+      for(const id of vertices){
+        const at=id*3;
+        for(let axis=0;axis<3;axis++){
+          const value=target[axis]+(mesh.restPositions[at+axis]-root[axis])*size;
+          maxMotion=Math.max(maxMotion,Math.abs(value-mesh.positions[at+axis]));
+          mesh.positions[at+axis]=value;
+        }
+      }
+      anchored++;
+    }
+    mesh.lidRootCount=anchored;
+    return maxMotion;
+  }
   function alignPeriocularAsset(mesh){
     const sockets=partById.eyes?.positions,head=groomingHead();
     if(!sockets||!head)return 0;
     let largest=0;
     const brow=mesh.catalog.category==='Eyebrows';
+    if(!brow&&importedRig.eyelids?.left&&importedRig.eyelids?.right)return anchorLashesToLids(mesh,importedRig.eyelids);
     for(const side of ['left','right']){
       const source=sideBounds(mesh.positions,side),eye=sideBounds(sockets,side);
       if(!source||!eye)continue;
       const sourceSize=boundsSize(source),eyeSize=boundsSize(eye);
-      const uniform=clamp(eyeSize[0]*(brow?1.14:.99)/sourceSize[0],.68,1.45);
+      const uniform=clamp(eyeSize[0]*(brow?1.14:.99)/sourceSize[0],.68,1.45)
+        *(brow?1+(bodySettings.browSize||0)*.014:1);
       const targetY=brow?eye.max[1]-.008:eye.center[1]+eyeSize[1]*.03;
       const sourceFront=(source.max[2]-source.center[2])*uniform+source.center[2];
-      const translation=[eye.center[0]-source.center[0],targetY-source.center[1],eye.max[2]+(brow?.013:.006)-sourceFront];
+      const spacing=brow?(side==='left'?-1:1)*(bodySettings.browSpacing||0)*.00115:0;
+      const translation=[eye.center[0]-source.center[0]+spacing,targetY-source.center[1],eye.max[2]+(brow?.013:.006)-sourceFront];
       const points=[];
       for(let at=0;at<mesh.positions.length;at+=3){
         if((mesh.positions[at]<0?'left':'right')!==side)continue;
@@ -2028,7 +2076,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       if(mesh.catalog.category==='Eyes')maxMotion=Math.max(maxMotion,alignEyesToSockets(mesh));
       else if(['Eyebrows','Eyelashes'].includes(mesh.catalog.category))maxMotion=Math.max(maxMotion,alignPeriocularAsset(mesh));
       else if(mesh.catalog.category==='Eyewear')maxMotion=Math.max(maxMotion,alignEyewearToFace(mesh));
-      mesh.fitStats={bound:true,deformationMode:paired?'paired anatomical head frames':'rigid anatomical head frame',maxMotion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:invalid/3,sourceError:mesh.bindSourceError};
+      mesh.fitStats={bound:true,deformationMode:mesh.lidRootCount?'paired anatomical head frames + eyelid skin anchors':paired?'paired anatomical head frames':'rigid anatomical head frame',lidRootCount:mesh.lidRootCount||undefined,maxMotion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:invalid/3,sourceError:mesh.bindSourceError};
     }else if(prepareSurfaceBindings(mesh)){
       let maxMotion=0,maxOffset=0,maxClearanceCorrection=0,invalid=0;const preserveAuthoredShape=['Tops','Dresses','Bottoms','Skirts','Underlayers','Shoes','Gloves'].includes(mesh.catalog?.category),clearance=appearanceClearance(mesh.catalog?.category);
       for(let vertex=0;vertex<mesh.restPositions.length/3;vertex++){
@@ -2201,7 +2249,10 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       const edge=sub(vertices[1],vertices[0]),other=sub(vertices[2],vertices[0]);
       const first=dot(edge,edge),second=dot(other,other),shared=dot(edge,other),det=first*second-shared*shared;
       if(det<1e-13)continue;
-      const expected=Math.sqrt(det)*650;
+      const centerY=(vertices[0][1]+vertices[1][1]+vertices[2][1])/3;
+      const pelvisFace=importedRig?.bundledModel&&trunk&&centerY<.39&&centerY>-.27;
+      const morePelvisSamples=pelvisFace&&vertices.every(v=>v[2]>depth+.20&&Math.abs(v[0])<.31);
+      const expected=Math.sqrt(det)*(morePelvisSamples?1450:650);
       const count=Math.floor(expected+random());
       if(!count)continue;
       const us=ids.map(index=>uvs[index*2]),vs=ids.map(index=>1-uvs[index*2+1]);
@@ -2243,7 +2294,10 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
           ?.77*envelope(armPosition,.06,1.02,.16)*step01(.30,.80,armInfluence)*(.75+.25*step01(-.25,.65,nz))
           :0;
         const leg=onLeg?(thigh?.61*(1-step01(-.79,-.29,y)):.77)*(.67+.33*step01(-.49,.49,nz)):0;
-        const coverage=[axilla,chest,backWeight,glute,arm,leg];
+        const pubicWidth=.060+.144*step01(-.24,.21,y);
+        const pubic=pelvisFace?front*.98*envelope(y,male?-.22:-.25,male?.35:.28,.095)
+          *(1-step01(pubicWidth,pubicWidth+.072,ax)):0;
+        const coverage=[axilla,chest,backWeight,glute,arm,leg,pubic];
         const threshold=random();
         if(Math.max(...coverage)<threshold)continue;
         const u=us.reduce((sum,value,index)=>sum+value*weights[index],0)%1;
@@ -2307,7 +2361,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       }
     }
     if(p.color==='skin'&&p.restPositions&&p.uvs){
-      const switches=['armpitHair','torsoHair','backHair','buttHair','armHair','legHair'].map(key=>bodySettings[key]);
+      const switches=['armpitHair','torsoHair','backHair','buttHair','armHair','legHair','pubicHair'].map(key=>bodySettings[key]);
       const density=clamp(finiteNumber(bodySettings.bodyHairDensity,50),0,100)/100;
       if(density>0&&switches.some(Boolean)){
         const height=.45+clamp(finiteNumber(bodySettings.bodyHairHeight,50),0,100)/100*1.35;
@@ -2318,8 +2372,9 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
           const coverage=Math.max(...sample.coverage.map((value,index)=>switches[index]?value:0));
           if(sample.threshold>density*coverage)continue;
           const underarm=switches[0]&&sample.coverage[0]>.24;
-          const length=(underarm ? .028+sample.length*.049 : .011+sample.length*.028)*height;
-          const direction=sample.tilt*(underarm?1.9:1.25);
+          const pubic=switches[6]&&sample.coverage[6]>.24;
+          const length=(pubic?.015+sample.length*.026:underarm?.028+sample.length*.049:.011+sample.length*.028)*height;
+          const direction=sample.tilt*(pubic?2.45:underarm?1.9:1.25);
           const size=[W,H];
           const tip=size.map((pixels,axis)=>
             clamp((sample.forward[axis]*Math.cos(direction)+sample.crosswise[axis]*Math.sin(direction))*length,-.024,.024)*pixels);
@@ -2330,7 +2385,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
           const pixelsPerUnit=Math.abs(sample.crosswise[0]*W*dy-sample.crosswise[1]*H*dx)/Math.max(.15,Math.hypot(dx,dy));
           // The same strand diameter should not become a wide mark where the
           // atlas compresses the skin around the armpit or a joint.
-          const brush=pixelsPerUnit*(underarm?.0038:.0031);
+          const brush=pixelsPerUnit*(pubic?.0036:underarm?.0038:.0031);
           ctx.globalAlpha=(.28+sample.opacity*.48)*clamp(brush/.50,.28,1);
           ctx.lineWidth=clamp(brush,.24,1.14);
           const wraps=x<reach?[x,x+W]:x>W-reach?[x,x-W]:[x];
@@ -2343,6 +2398,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
         ctx.restore();
       }
     }
+    if(p.id==='head')paintEyeMakeup(p,importedRig?.eyelids,bodySettings);
     for (const copy of (importedRig ? [] : decalsForPart(p))) {
       const tattoo = copy.tattoo;
       const asset = assetMap()[tattoo.asset];
@@ -3340,6 +3396,7 @@ void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink
 
   window.INK_ATLAS_IMPORT_BODY=settings=>{
     if(!settings||typeof settings!=='object'||Array.isArray(settings))return null;
+    Object.assign(bodySettings,cleanDetailSettings(settings));
     const importedModel = settings.modelType === 'female' ? 'female' : settings.modelType === 'male' ? 'male' : null;
     const switchModel = importedModel && importedModel !== bodySettings.modelType;
     if (importedModel) bodySettings.modelType = importedModel;

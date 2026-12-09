@@ -1,7 +1,7 @@
-const VERSION='1.6.263';
+const VERSION='1.6.265';
 const CACHE='ink-atlas-v'+VERSION;
 const SHELL=[
-  './','./index.html',`./v6.css?v=${VERSION}`,`./v7.css?v=${VERSION}`,
+  './','./index.html',`./body-detail.js?v=${VERSION}`,`./v6.css?v=${VERSION}`,`./v7.css?v=${VERSION}`,
   `./v6.js?v=${VERSION}`,`./v7.js?v=${VERSION}`,`./appearance-catalog.js?v=${VERSION}`,
   './base-vertex-map.js?v=1.6.158','./anatomy-targets.js?v=1.6.158','./pose-presets.js?v=1.6.158',
   './assets/male-base-mesh-base_male.glb','./assets/female-base-mesh-base_female.glb',

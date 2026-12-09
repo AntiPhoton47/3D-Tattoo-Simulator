@@ -53,6 +53,47 @@ async function textureHashes(page, names) {
 }
 
 for (const model of ['male', 'female']) {
+  test(`${model} lashes follow eyelid skin and cosmetic controls survive reload`, async ({page}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    await openModel(page, model);
+    const strands = await applyGrooming(page, 'v7EyelashStyle', 'Long Fanned Lashes');
+    const eyelids = await page.evaluate(id=>({
+      roots:InkAtlasV7Bridge.appearanceAssetStats(id).lidRootCount,
+      anchors:Object.values(importedRig.eyelids).flatMap(eye=>[...eye.upper,...eye.lower])
+        .every(anchor=>anchor.ids.every(i=>importedRig.primitiveKind(i)==='surface'))
+    }), strands);
+    expect(eyelids.roots).toBeGreaterThan(500);
+    expect(eyelids.anchors).toBe(true);
+
+    await page.getByText('Makeup',{exact:true}).click();
+    const bare = await textureHashes(page,['head','torso','pelvis']);
+    await page.locator('#v7Detail-eyeliner').fill('75');
+    await page.locator('#v7Detail-eyeshadow').fill('60');
+    await page.locator('[data-makeup-color="eyeshadowColor"]').fill('#914d65');
+    const makeup = await textureHashes(page,['head','torso','pelvis']);
+    expect(makeup[0]).not.toBe(bare[0]);
+    expect(makeup.slice(1)).toEqual(bare.slice(1));
+    await page.getByText('Facial proportions',{exact:true}).click();
+    const bareEyes=await page.evaluate(()=>InkAtlasV7Bridge.bodyPartStats('eyes'));
+    await page.locator('#v7Detail-eyeSpacing').fill('16');
+    await page.locator('#v7Detail-eyeSize').fill('15');
+    await page.locator('#v7Detail-lashSize').fill('12');
+    await expect.poll(()=>page.evaluate(()=>InkAtlasV7Bridge.bodyPartStats('eyes').max[0])).toBeGreaterThan(bareEyes.max[0]+.015);
+    await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id).lidRootCount,strands)).toBe(eyelids.roots);
+
+    await page.locator('#v7BodyHairDensity').fill('100');
+    await page.getByRole('checkbox',{name:'Pubic hair'}).check();
+    const withHair = await textureHashes(page,['head','torso','pelvis']);
+    expect(withHair.slice(0,2)).toEqual(makeup.slice(0,2));
+    expect(withHair[2]).not.toBe(makeup[2]);
+    await page.reload();
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    await expect(page.locator('#v7Detail-eyeSpacing')).toHaveValue('16');
+    await expect(page.locator('#v7Detail-eyeliner')).toHaveValue('75');
+    await expect(page.locator('[data-makeup-color="eyeshadowColor"]')).toHaveValue('#914d65');
+    await expect(page.getByRole('checkbox',{name:'Pubic hair'})).toBeChecked();
+  });
+
   test(`${model} cheek blush updates the face and survives undo, redo and reload`, async ({page}, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop');
     await openModel(page, model);

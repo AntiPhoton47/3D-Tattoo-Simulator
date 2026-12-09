@@ -560,6 +560,44 @@ test('body-volume controls use their full ranges and hair does not cover the fac
   await page.evaluate(async id=>{await InkAtlasV7Bridge.equipAppearanceAsset(id);return InkAtlasV7Bridge.visibleAppearanceAssetIds();},'hair01_cc0_learning_anime_hair');await page.waitForTimeout(300);const hair=await page.evaluate(()=>InkAtlasV7Bridge.appearanceAssetStats('hair01_cc0_learning_anime_hair'));expect(hair.finite).toBe(true);expect(hair.deformationMode).toContain('authored scalp fit');expect(await page.evaluate(()=>InkAtlasV7Bridge.visibleAppearanceAssetIds())).toContain('hair01_cc0_learning_anime_hair');expect(await renderedHash()).not.toBe(bare);expect(await page.evaluate(()=>InkAtlasV7Bridge.appearancePassStats())).toEqual([]);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('female-authored-hair.png')});expect(errors).toEqual([]);
 });
 
+for (const model of ['female','male']) {
+  test(`${model} segment length and thickness controls keep artwork attached and save the shape`,async({page},testInfo)=>{
+    test.skip(testInfo.project.name!=='desktop');
+    await page.addInitScript(model=>localStorage.setItem('inkAtlas_body_model',model),model);
+    await page.goto('/');
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    await page.evaluate(()=>InkAtlasV7Bridge.layoutReady);
+    await page.getByText('Segment proportions',{exact:true}).click();
+    await expect(page.getByText('Segment proportions',{exact:true}).locator('..').locator('[data-detail]')).toHaveCount(20);
+    const id=await page.evaluate(()=>{
+      const ink=addTattoo('rose','right_forearm',.51,.45,.17);
+      saveLayout(false);
+      return ink.id;
+    });
+    const measurements=()=>page.evaluate(()=>{
+      const p=key=>importedRig.accessoryJoint('right',key);
+      return {
+        forearm:Math.hypot(...sub(p('lowerarm01'),p('wrist'))),
+        upperArm:Math.hypot(...sub(p('lowerarm01'),p('upperarm01'))),
+        calf:Math.hypot(...sub(p('foot'),p('lowerleg01')))
+      };
+    });
+    const baseline=await measurements();
+    await page.locator('#v7Detail-forearmLength').fill('20');
+    await expect.poll(async()=>(await measurements()).forearm).toBeGreaterThan(baseline.forearm*1.14);
+    expect((await measurements()).upperArm).toBeCloseTo(baseline.upperArm,2);
+    await page.locator('#v7Detail-lowerLegLength').fill('-17');
+    await expect.poll(async()=>(await measurements()).calf).toBeLessThan(baseline.calf*.88);
+    await page.locator('#v7Detail-lowerLegThickness').fill('14');
+    expect(await page.evaluate(id=>InkAtlasV7Bridge.decalMeshStats(id)?.exactSurface,id)).toBe(true);
+    await page.reload();
+    await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+    await expect(page.locator('#v7Detail-forearmLength')).toHaveValue('20');
+    await expect(page.locator('#v7Detail-lowerLegThickness')).toHaveValue('14');
+    expect(await page.evaluate(id=>tattoos.some(t=>t.id===id),id)).toBe(true);
+  });
+}
+
 test('breast and butt volume isolate the intended anatomy',async({page},testInfo)=>{
   test.skip(testInfo.project.name!=='desktop');
   const distance=(a,b)=>Math.hypot(...a.map((value,index)=>value-b[index]));
@@ -1041,9 +1079,9 @@ test('periodic saving cannot replace a valid tattoo layout with a transient empt
 
 test('nipple size and body-hair controls persist per body model',async({browser},testInfo)=>{
   test.skip(testInfo.project.name!=='desktop');const context=await browser.newContext();const page=await context.newPage();await page.goto('/');await page.evaluate(()=>{localStorage.clear();localStorage.setItem('inkAtlas_body_model','female');});await page.reload();await expect(page.locator('#modelStatus')).toContainText(/base mesh|vertices/,{timeout:30_000});
-  await expect(page.locator('#v7NippleSize')).toBeVisible();await expect(page.locator('#v7NippleSize')).toHaveAttribute('max','200');await expect(page.locator('[data-body-hair]')).toHaveCount(6);await expect(page.locator('#v7BodyHairDensity')).toBeVisible();await expect(page.locator('#v7BodyHairHeight')).toBeVisible();await page.locator('#v7NippleSize').fill('188');await page.locator('#v7BodyHairDensity').fill('82');await page.locator('#v7BodyHairHeight').fill('71');await page.locator('[data-body-hair="armpitHair"]').check();await page.locator('[data-body-hair="legHair"]').check();await page.locator('[data-body-hair="torsoHair"]').check();await page.evaluate(()=>saveLayout(false));await page.reload();
+  await expect(page.locator('#v7NippleSize')).toBeVisible();await expect(page.locator('#v7NippleSize')).toHaveAttribute('max','200');await expect(page.locator('[data-body-hair]')).toHaveCount(7);await expect(page.locator('#v7BodyHairDensity')).toBeVisible();await expect(page.locator('#v7BodyHairHeight')).toBeVisible();await page.locator('#v7NippleSize').fill('188');await page.locator('#v7BodyHairDensity').fill('82');await page.locator('#v7BodyHairHeight').fill('71');await page.locator('[data-body-hair="armpitHair"]').check();await page.locator('[data-body-hair="legHair"]').check();await page.locator('[data-body-hair="torsoHair"]').check();await page.evaluate(()=>saveLayout(false));await page.reload();
   await expect(page.locator('#v7NippleSize')).toHaveValue('188');await expect(page.locator('#v7BodyHairDensity')).toHaveValue('82');await expect(page.locator('#v7BodyHairHeight')).toHaveValue('71');await expect(page.locator('[data-body-hair="armpitHair"]')).toBeChecked();await expect(page.locator('[data-body-hair="legHair"]')).toBeChecked();await expect(page.locator('[data-body-hair="torsoHair"]')).toBeChecked();
-  await page.evaluate(()=>localStorage.setItem('inkAtlas_body_model','male'));await page.reload();await expect(page.locator('[data-body-hair]')).toHaveCount(6);await expect(page.locator('[data-body-hair="torsoHair"]')).toBeVisible();await expect(page.locator('[data-body-hair="backHair"]')).toBeVisible();await expect(page.locator('[data-body-hair="buttHair"]')).toBeVisible();
+  await page.evaluate(()=>localStorage.setItem('inkAtlas_body_model','male'));await page.reload();await expect(page.locator('[data-body-hair]')).toHaveCount(7);await expect(page.locator('[data-body-hair="torsoHair"]')).toBeVisible();await expect(page.locator('[data-body-hair="backHair"]')).toBeVisible();await expect(page.locator('[data-body-hair="buttHair"]')).toBeVisible();
   const renderedHash=()=>page.evaluate(()=>{drawScene();const pixels=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);let hash=2166136261;for(let at=0;at<pixels.length;at+=17)hash=Math.imul(hash^pixels[at],16777619);return hash>>>0;});
   const textureHash=id=>page.evaluate(id=>{drawScene();const part=partById[id],data=part.ctx.getImageData(0,0,part.canvas.width,part.canvas.height).data;let hash=2166136261;for(let at=0;at<data.length;at+=23)hash=Math.imul(hash^data[at],16777619);return hash>>>0;},id);await page.locator('[data-body-hair="armpitHair"]').uncheck();await page.waitForTimeout(120);const bareTorso=await textureHash('torso'),bareArm=await textureHash('left_forearm');await page.locator('[data-body-hair="armpitHair"]').check();await page.waitForTimeout(200);expect(await textureHash('torso')).not.toBe(bareTorso);expect(await textureHash('left_forearm')).toBe(bareArm);await page.locator('#abductL').fill('110');await page.locator('#abductR').fill('110');await page.evaluate(()=>InkAtlasV7Bridge.focusBodyRegion('torso'));await page.waitForTimeout(200);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('armpit-hair-anatomical-placement.png')});
   const bare=await renderedHash();for(const key of ['armHair','legHair','torsoHair','backHair','buttHair'])await page.locator(`[data-body-hair="${key}"]`).check();await page.waitForTimeout(250);const haired=await renderedHash();expect(haired).not.toBe(bare);await page.screenshot({path:testInfo.outputPath('body-hair-controls.png')});await context.close();

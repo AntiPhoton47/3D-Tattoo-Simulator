@@ -71,10 +71,43 @@
     return true;
   }
 
+  const detailOutput=value=>`${value>0?'+':''}${value}%`;
+  function detailSlider(label,key,makeup=false){
+    const value=settings[key]||0;
+    return `<label>${label}<span><input id="v7Detail-${key}" data-detail="${key}" type="range"
+      min="${makeup?0:-25}" max="${makeup?100:25}" value="${value}" aria-label="${label}">
+      <output>${makeup?`${value}%`:detailOutput(value)}</output></span></label>`;
+  }
+  function bodyDetailFields(){
+    return `<details class="v7-clothing"><summary>Segment proportions</summary><p data-custom-model-note hidden>Segment proportions use the built-in body landmarks.</p>
+      ${BODY_SEGMENT_CONTROLS.map(([label,key])=>`<fieldset class="v7-detail-fields"><legend>${label}</legend>
+        ${detailSlider(label+' length',key+'Length')}${detailSlider(label+' thickness',key+'Thickness')}</fieldset>`).join('')}
+      </details>`;
+  }
+  function facialDetailFields(){
+    return `<details class="v7-clothing"><summary>Facial proportions</summary><p data-custom-model-note hidden>Facial proportions use the built-in face landmarks.</p>
+      ${FACE_DETAIL_CONTROLS.map(([label,controls])=>`<fieldset class="v7-detail-fields"><legend>${label}</legend>
+        ${controls.map(([label,key])=>detailSlider(label,key)).join('')}</fieldset>`).join('')}
+      </details>`;
+  }
+  function makeupDetailFields(){
+    return `<details class="v7-clothing"><summary>Makeup</summary><p data-custom-model-note hidden>Makeup uses the built-in skin and eyelid maps.</p>
+      ${MAKEUP_CONTROLS.map(([label,key,colour])=>`<fieldset class="v7-detail-fields"><legend>${label}</legend>
+        ${detailSlider(label+' intensity',key,true)}
+        ${colour?`<label>${label} colour<input type="color" data-makeup-color="${key}Color" value="${esc(settings[key+'Color'])}"></label>`:''}
+      </fieldset>`).join('')}
+      </details>`;
+  }
+
   function syncBodyLabControls() {
     const direct=[['v7Frame','frame'],['v7BreastSize','breastSize','v7BreastSizeOut'],['v7PecSize','pecSize','v7PecSizeOut'],['v7ButtSize','buttSize','v7ButtSizeOut'],['v7MuscleDefinition','muscleDefinition','v7MuscleDefinitionOut'],['v7NippleSize','nippleSize','v7NippleSizeOut'],['v7CheekBlush','cheekBlush','v7CheekBlushOut'],['v7BodyHairDensity','bodyHairDensity','v7BodyHairDensityOut'],['v7BodyHairHeight','bodyHairHeight','v7BodyHairHeightOut'],['v7RenderQuality','renderQuality']];
     for(const [id,key,outputId] of direct){const input=$(id);if(!input||settings[key]===undefined)continue;input.value=settings[key];const output=outputId&&$(outputId);if(output)output.value=settings[key];}
     document.querySelectorAll('[data-measure]').forEach(input=>{const value=settings[input.dataset.measure];if(value===undefined)return;input.value=value;if(input.nextElementSibling)input.nextElementSibling.value=`${value} cm`;});
+    document.querySelectorAll('[data-detail]').forEach(input=>{
+      input.value=settings[input.dataset.detail]||0;
+      input.nextElementSibling.value=Number(input.min)<0?detailOutput(Number(input.value)):`${input.value}%`;
+    });
+    document.querySelectorAll('[data-makeup-color]').forEach(input=>input.value=settings[input.dataset.makeupColor]);
     document.querySelectorAll('[data-body-hair]').forEach(input=>input.checked=!!settings[input.dataset.bodyHair]);
     for(const [id,key] of [['bodyHeight','heightCm'],['bodyProfile','profile'],['v7EyeColor','eyeColor'],['v7NoseShape','noseShape'],['v7EarShape','earShape'],['v7CheekShape','cheekShape']]){
       if($(id)&&settings[key]!==undefined)$(id).value=settings[key];
@@ -102,7 +135,7 @@
     cancelPending();
     tattoos = clone(state.tattoos || []);
     if(!tattoos.some(t=>!t.protected))window.INK_ATLAS_MARK_EMPTY_INTENT?.();
-    Object.assign(settings, {cheekBlush:CHEEK_BLUSH_DEFAULT}, state.body || {});
+    Object.assign(settings, {cheekBlush:CHEEK_BLUSH_DEFAULT}, state.body || {}, cleanDetailSettings(state.body));
     clearLegacyAppearance();
     if (settings.modelType && settings.modelType !== window.INK_ATLAS_SELECTED_BODY_MODEL) {
       localStorage.setItem('inkAtlas_body_model', settings.modelType);
@@ -262,9 +295,12 @@
       <label>Skin tone<span class="v7-skin-slider"><input id="v7SkinTone" type="range" min="0" max="100" step="1" value="${settings.skinTonePosition}" aria-label="Continuous skin tone"><output id="v7SkinToneOut">Tone ${Math.round(settings.skinTonePosition)}</output></span></label>
       <label>Lip colour<span class="v7-lip-slider"><input id="v7LipTone" type="range" min="0" max="100" step="1" value="${settings.lipTonePosition}" aria-label="Continuous lip colour"><output id="v7LipToneOut">Tone ${Math.round(settings.lipTonePosition)}</output></span></label>
       <label>Cheek blush<span><input id="v7CheekBlush" type="range" min="0" max="100" step="1" value="${settings.cheekBlush}" aria-label="Cheek blush"><output id="v7CheekBlushOut">${settings.cheekBlush}</output></span></label>
+      ${bodyDetailFields()}
       <div class="v7-clothing"><div class="v7-lab-heading"><b>Wardrobe</b><span>fitted clothing and accessories</span></div><label>Quick outfit<select id="v7Outfit"></select></label><div class="v7-style-grid"><label>Top<select id="v7TopAsset"></select></label><label>Dress<select id="v7DressAsset"></select></label><label>Bottoms<select id="v7BottomAsset"></select></label><label>Skirt<select id="v7SkirtAsset"></select></label><label>Bra<select id="v7BraAsset"></select></label><label>Underwear<select id="v7UnderwearAsset"></select></label><label>Socks & stockings<select id="v7SocksAsset"></select></label><label>Arm sleeves<select id="v7ArmSleevesAsset"></select></label><label>Other underlayer<select id="v7OtherUnderlayerAsset"></select></label><label>Shoes<select id="v7Shoes"></select></label><label>Gloves<select id="v7Gloves"></select></label><label>Hat<select id="v7Hat"></select></label><label>Eyewear<select id="v7Eyewear"></select></label><label>Watches & wristwear<select id="v7WristAccessories"></select></label><label>Rings<select id="v7Rings"></select></label><label>Necklaces<select id="v7Necklaces"></select></label></div><p>Clothing and accessories retain their supplied materials and follow body-form and pose changes.</p></div>
-      <div class="v7-clothing"><div class="v7-lab-heading"><b>Hair & grooming</b><span>fitted styles and body hair</span></div><div class="v7-style-grid"><label>Hairstyle<select id="v7HairStyle"></select></label><label>Facial hair<select id="v7FacialHair"></select></label></div><label>Head-hair colour<span class="v7-head-hair-slider"><input id="v7HeadHairTone" type="range" min="0" max="100" step="1" value="${settings.hairTonePosition}" aria-label="Head-hair colour including vivid colours"><output id="v7HeadHairToneOut">Tone ${Math.round(settings.hairTonePosition)}</output></span></label><label>Facial-hair colour<span class="v7-hair-tone-slider"><input id="v7FacialHairTone" type="range" min="0" max="100" step="1" value="${settings.facialHairTonePosition}" aria-label="Natural facial-hair colour"><output id="v7FacialHairToneOut">Tone ${Math.round(settings.facialHairTonePosition)}</output></span></label><label>Eyebrow colour<span class="v7-hair-tone-slider"><input id="v7EyebrowTone" type="range" min="0" max="100" step="1" value="${settings.eyebrowTonePosition}" aria-label="Natural eyebrow colour"><output id="v7EyebrowToneOut">Tone ${Math.round(settings.eyebrowTonePosition)}</output></span></label><label>Eyelash colour<span class="v7-hair-tone-slider"><input id="v7EyelashTone" type="range" min="0" max="100" step="1" value="${settings.eyelashTonePosition}" aria-label="Natural eyelash colour"><output id="v7EyelashToneOut">Tone ${Math.round(settings.eyelashTonePosition)}</output></span></label><label>Body-hair density<span><input id="v7BodyHairDensity" type="range" min="0" max="100" step="1" value="${settings.bodyHairDensity??50}" aria-label="Body-hair density"><output id="v7BodyHairDensityOut">${settings.bodyHairDensity??50}</output></span></label><label>Body-hair height<span><input id="v7BodyHairHeight" type="range" min="0" max="100" step="1" value="${settings.bodyHairHeight??50}" aria-label="Body-hair height"><output id="v7BodyHairHeightOut">${settings.bodyHairHeight??50}</output></span></label><div class="v7-style-grid v7-body-hair">${[['Armpit hair','armpitHair'],['Arm hair','armHair'],['Leg hair','legHair'],['Torso hair','torsoHair'],['Back hair','backHair'],['Butt hair','buttHair']].map(([label,key])=>`<label><input type="checkbox" data-body-hair="${key}" ${settings[key]?'checked':''}> ${label}</label>`).join('')}</div><p>Hair colour is shared with the selected head-hair tone. Body hair follows the body texture and pose without adding collision geometry.</p></div>
+      <div class="v7-clothing"><div class="v7-lab-heading"><b>Hair & grooming</b><span>fitted styles and body hair</span></div><div class="v7-style-grid"><label>Hairstyle<select id="v7HairStyle"></select></label><label>Facial hair<select id="v7FacialHair"></select></label></div><label>Head-hair colour<span class="v7-head-hair-slider"><input id="v7HeadHairTone" type="range" min="0" max="100" step="1" value="${settings.hairTonePosition}" aria-label="Head-hair colour including vivid colours"><output id="v7HeadHairToneOut">Tone ${Math.round(settings.hairTonePosition)}</output></span></label><label>Facial-hair colour<span class="v7-hair-tone-slider"><input id="v7FacialHairTone" type="range" min="0" max="100" step="1" value="${settings.facialHairTonePosition}" aria-label="Natural facial-hair colour"><output id="v7FacialHairToneOut">Tone ${Math.round(settings.facialHairTonePosition)}</output></span></label><label>Eyebrow colour<span class="v7-hair-tone-slider"><input id="v7EyebrowTone" type="range" min="0" max="100" step="1" value="${settings.eyebrowTonePosition}" aria-label="Natural eyebrow colour"><output id="v7EyebrowToneOut">Tone ${Math.round(settings.eyebrowTonePosition)}</output></span></label><label>Eyelash colour<span class="v7-hair-tone-slider"><input id="v7EyelashTone" type="range" min="0" max="100" step="1" value="${settings.eyelashTonePosition}" aria-label="Natural eyelash colour"><output id="v7EyelashToneOut">Tone ${Math.round(settings.eyelashTonePosition)}</output></span></label><label>Body-hair density<span><input id="v7BodyHairDensity" type="range" min="0" max="100" step="1" value="${settings.bodyHairDensity??50}" aria-label="Body-hair density"><output id="v7BodyHairDensityOut">${settings.bodyHairDensity??50}</output></span></label><label>Body-hair height<span><input id="v7BodyHairHeight" type="range" min="0" max="100" step="1" value="${settings.bodyHairHeight??50}" aria-label="Body-hair height"><output id="v7BodyHairHeightOut">${settings.bodyHairHeight??50}</output></span></label><div class="v7-style-grid v7-body-hair">${[['Armpit hair','armpitHair'],['Arm hair','armHair'],['Leg hair','legHair'],['Torso hair','torsoHair'],['Back hair','backHair'],['Butt hair','buttHair'],['Pubic hair','pubicHair']].map(([label,key])=>`<label><input type="checkbox" data-body-hair="${key}" ${settings[key]?'checked':''}> ${label}</label>`).join('')}</div><p>Hair colour is shared with the selected head-hair tone. Body hair follows the body texture and pose without adding collision geometry.</p></div>
       <div class="v7-clothing v7-face-detail"><div class="v7-lab-heading"><b>Face & body details</b><span>facial features and fine details</span></div><div class="v7-style-grid"><label>Eyes<select id="v7EyeStyle"></select></label><label>Eye colour<input id="v7EyeColor" type="color" value="${esc(settings.eyeColor||'#514c48')}"></label><label>Eyebrows<select id="v7EyebrowStyle"></select></label><label>Eyelashes<select id="v7EyelashStyle"></select></label><label>Fingernails<select id="v7FingerNailStyle"></select></label><label>Toenails<select id="v7ToeNailStyle"></select></label><label>Nose shape<select id="v7NoseShape"></select></label><label>Ear shape<select id="v7EarShape"></select></label><label>Cheek shape<select id="v7CheekShape"></select></label></div><p>Facial features remain registered to the eyes, brows, nose, ears, mouth and jaw while the face changes.</p><div class="btnrow"><button type="button" class="btn tiny" id="v7SkinMarks">Browse scars &amp; facial lines</button></div></div>
+      ${facialDetailFields()}
+      ${makeupDetailFields()}
       <label>Rendering<select id="v7RenderQuality"><option value="auto">Adaptive · recommended</option><option value="high">High detail</option><option value="battery">Battery saver</option></select></label>
       <p>The unclothed model uses a smooth anatomical surface. Appearance layers follow the rig; tattoos remain saved beneath clothing and reappear when uncovered.</p></div>`;
     left.insertBefore(section, placement?.previousElementSibling || null); $('v7Frame').value=settings.frame||'balanced';
@@ -300,6 +336,24 @@
     installHairTone('v7EyelashTone','v7EyelashToneOut','eyelashTonePosition','eyelashColor');
     for(const [id,key,outId] of [['v7BodyHairDensity','bodyHairDensity','v7BodyHairDensityOut'],['v7BodyHairHeight','bodyHairHeight','v7BodyHairHeightOut']]){const input=$(id),output=$(outId);input.oninput=()=>{output.value=input.value;applyBodyChange(key,Number(input.value),false);};input.onchange=()=>saveLayout(false);}
     section.querySelectorAll('[data-body-hair]').forEach(input=>input.onchange=()=>applyBodyChange(input.dataset.bodyHair,input.checked));
+    section.querySelectorAll('[data-detail]').forEach(input=>{
+      input.oninput=()=>{
+        input.nextElementSibling.value=Number(input.min)<0?detailOutput(Number(input.value)):`${input.value}%`;
+        applyBodyChange(input.dataset.detail,Number(input.value),false);
+      };
+      input.onchange=()=>saveLayout(false);
+    });
+    section.querySelectorAll('[data-makeup-color]').forEach(input=>{
+      input.oninput=()=>applyBodyChange(input.dataset.makeupColor,input.value,false);
+      input.onchange=()=>saveLayout(false);
+    });
+    const syncDetailAvailability=()=>{
+      const custom=!!importedRig&&!importedRig.bundledModel;
+      section.querySelectorAll('.v7-detail-fields,[data-body-hair="pubicHair"]').forEach(control=>control.disabled=custom);
+      section.querySelectorAll('[data-custom-model-note]').forEach(note=>note.hidden=!custom);
+    };
+    document.addEventListener('inkatlas:bodymeshchanged',syncDetailAvailability);
+    syncDetailAvailability();
     installIntegratedAssets();
   }
   function installIntegratedAssets(){
@@ -372,9 +426,11 @@
   let bodyMorphFrame=0;
   function applyBodyChange(key,value,save=true){
     settings[key]=value;
-    if(key==='cheekBlush'){
+    if(['cheekBlush','foundation','highlighter'].includes(key)){
       requestDraw();
-    }else if(['skinTone','lipColor','nippleSize','bodyHairDensity','bodyHairHeight','armpitHair','torsoHair','backHair','buttHair','armHair','legHair'].includes(key)){
+    }else if(/^(eyeliner|eyeshadow)/.test(key)){
+      markDirty('head');
+    }else if(['skinTone','lipColor','nippleSize','bodyHairDensity','bodyHairHeight','armpitHair','torsoHair','backHair','buttHair','armHair','legHair','pubicHair'].includes(key)){
       bridge.markAllDirty();
     }else if(['eyeColor','hairColor','facialHairColor','eyebrowColor','eyelashColor'].includes(key)){
       bridge.updateClothing?.();

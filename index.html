@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#111418"/><meta name="description" content="A local-first 3D tattoo placement simulator with pose analysis, colour planning and printable stencils."/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a221e'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23ebc9a4'/%3E%3C/svg%3E"/>
-<link rel="stylesheet" href="v6.css?v=1.6.263"/>
-<link rel="stylesheet" href="v7.css?v=1.6.263"/>
+<link rel="stylesheet" href="v6.css?v=1.6.265"/>
+<link rel="stylesheet" href="v7.css?v=1.6.265"/>
 <style>
 :root{--bg:#101318;--panel:#171b21;--elev:#20262e;--stroke:#313a44;--text:#f0ede6;--muted:#9da7ad;--accent:#d5a779;--accent2:#ebc9a4;--danger:#ea928e;--good:#98c5ad}*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}.app{display:grid;grid-template-rows:68px minmax(0,1fr);height:100dvh;min-height:620px}.top{display:flex;align-items:center;gap:18px;padding:12px 24px;border-bottom:1px solid var(--stroke);background:#15191e;z-index:5}.brand{display:flex;align-items:center;gap:12px;min-width:210px}.logo{width:38px;height:38px;border:1px solid #b88c65;border-radius:12px;display:grid;place-items:center;font-size:22px;font-family:Georgia,serif;color:var(--accent2);background:#2a221e}.wordmark{font-size:18px;font-weight:750;letter-spacing:.19em}.wordmark span{color:var(--accent)}.subbrand{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:3px}.top .intro{color:var(--muted);font-size:12px;flex:1;line-height:1.4}.btn{background:var(--elev);color:var(--text);border:1px solid var(--stroke);padding:9px 12px;border-radius:9px;white-space:nowrap;font-size:12px;font-weight:650;transition:background .12s,border .12s}.btn:hover{background:#303841}.btn.gold{background:#bd9168;color:#101318;border-color:#d9ad83}.btn.gold:hover{background:#e0b78f}.btn.ghost{background:transparent}.btn.danger{color:#efb1ae}.btn.tiny{font-size:11px;padding:7px 9px}.topbuttons{display:flex;gap:8px}.layout{min-height:0;display:grid;grid-template-columns:290px minmax(350px,1fr) 294px;overflow:hidden}.sidebar{background:var(--panel);overflow-y:auto;scrollbar-color:#47505b transparent;padding:18px;border-right:1px solid var(--stroke)}.right{border-right:0;border-left:1px solid var(--stroke)}.sidebar h2{font-family:Georgia,serif;font-size:23px;margin:2px 0 3px;font-weight:400;letter-spacing:-.02em}.eyebrow{font-size:10px;letter-spacing:.17em;color:var(--accent);font-weight:750;text-transform:uppercase}.muted{color:var(--muted)}.sidebar p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:11px;color:#b5bec5;font-weight:650}.search{width:100%;border:1px solid var(--stroke);background:#11161b;padding:10px 12px;border-radius:9px;color:var(--text);outline:0}.filter{display:flex;gap:5px;overflow-x:auto;margin-bottom:12px;padding-bottom:5px}.filter button{background:transparent;border:1px solid var(--stroke);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:11px;white-space:nowrap}.filter button.on{background:#41362d;border-color:#a87a59;color:#f4cdab}.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.asset{border:1px solid var(--stroke);background:#1e242b;border-radius:12px;min-height:148px;text-align:left;color:var(--text);padding:9px;display:flex;flex-direction:column;gap:7px}.asset:hover,.asset.on{border-color:var(--accent);background:#272831}.asset .preview{height:83px;border-radius:8px;background:linear-gradient(145deg,#ebdfcf,#c6bba9);display:grid;place-items:center;overflow:hidden}.asset img{display:block;width:80%;height:82%;object-fit:contain;filter:contrast(1.18)}.assetname{font-size:11px;font-weight:650;line-height:1.3;min-height:26px}.assetkind{color:#a4abb1;font-size:10px}.separator{border-top:1px solid var(--stroke);margin:18px 0}.canvas-wrap{position:relative;background:radial-gradient(ellipse at 50% 45%,#29313b 0%,#151a21 70%,#101419 100%);overflow:hidden;touch-action:none}#glCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#glCanvas.grabbing{cursor:grabbing}#glCanvas.placing{cursor:crosshair}.viewtools{position:absolute;top:20px;left:18px;right:18px;display:flex;align-items:start;justify-content:space-between;gap:10px;pointer-events:none}.viewtools>*{pointer-events:auto}.viewheading{font-size:10px;color:#d0b497;letter-spacing:.18em;font-weight:800}.viewtitle{font-size:21px;font-family:Georgia,serif;letter-spacing:-.02em;margin-top:3px}.viewopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}.viewopts .btn{background:#242a32df;backdrop-filter:blur(9px)}.hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);border:1px solid #53585e77;background:#1f252cdd;border-radius:99px;padding:10px 16px;color:#c3c6cb;font-size:11px;white-space:nowrap;max-width:94%;text-overflow:ellipsis;overflow:hidden;pointer-events:none}.model-note{position:absolute;top:90px;left:18px;max-width:200px;font-size:11px;line-height:1.5;color:#a6b0b8}.scene-foot{position:absolute;bottom:16px;right:18px;font-size:10px;color:#79838d;pointer-events:none}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.pill{background:#292f37;border:1px solid var(--stroke);border-radius:99px;padding:5px 9px;font-size:10px;color:#d3b28c}.select-help{padding:16px;border:1px dashed #48505a;border-radius:12px;color:var(--muted);font-size:12px;line-height:1.7;margin-top:12px}.control{display:flex;align-items:center;gap:8px;margin:10px 0}.control label{width:62px;color:#b4bdc3;font-size:11px;flex:none}.control input[type=range]{flex:1;min-width:50px;accent-color:var(--accent)}.control output{width:40px;text-align:right;font-size:11px;color:#ece0d5;font-variant-numeric:tabular-nums}.inspector-preview{display:flex;align-items:center;gap:10px;padding:12px;background:#22272e;border-radius:11px;margin:12px 0}.inspector-preview img{width:52px;height:52px;object-fit:contain;background:#ddd2c2;border-radius:8px;padding:5px}.inspector-preview .nm{font-size:13px;font-weight:700}.inspector-preview .place{font-size:10px;color:var(--muted);margin-top:4px}.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.section-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:19px 0 10px;font-weight:800}.placements{display:flex;flex-direction:column;gap:5px}.placed{display:flex;align-items:center;text-align:left;gap:9px;padding:8px;border:1px solid transparent;background:transparent;color:var(--text);border-radius:8px;width:100%}.placed:hover,.placed.on{background:#2a3038;border-color:#414b55}.placed .dot{width:26px;height:26px;flex:none;border-radius:7px;background:#e3d7c7;display:grid;place-items:center;color:#34302e;font-size:12px;font-family:Georgia,serif}.placed .body{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.placed small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.footertext{font-size:10px;color:#7d8791;line-height:1.6;margin-top:14px}.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:#e9d1b5;color:#16191d;border-radius:12px;padding:11px 17px;font-size:12px;font-weight:700;box-shadow:0 15px 35px #0006;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}.empty{font-size:12px;color:var(--muted);line-height:1.5;padding:14px}.mobilehelp{display:none}.tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#ccaa82}.uploadbox{margin:14px 0 0}.uploadbox input{display:none}.uploadbox button{display:block;width:100%;padding:11px;border:1px dashed #8c7968;background:#27241f;border-radius:9px;color:#ecd3b6;font-size:12px;text-align:center;cursor:pointer}.top svg{width:14px;height:14px}.detailtxt{font-size:11px;line-height:1.65;color:#9da7ad}.intro a{color:var(--accent)}
 @media(max-width:1050px){.layout{grid-template-columns:240px minmax(340px,1fr) 250px}.sidebar{padding:13px}.top{padding:10px 14px}.top .intro{display:none}.brand{min-width:unset;flex:1}.btn{padding:9px}}
@@ -173,6 +173,7 @@ for(const asset of SKIN_MARKS){
 }
 const assetMap=()=>Object.fromEntries(ASSETS.map(a=>[a.id,a]));
 </script>
+<script src="body-detail.js?v=1.6.265"></script>
 <script>
 // A tiny standalone 3D engine using native WebGL. No remote scripts, build tools or subscriptions.
 const vec=(x,y,z)=>[x,y,z], add=(a,b)=>a.map((v,i)=>v+b[i]), sub=(a,b)=>a.map((v,i)=>v-b[i]), scale=(a,k)=>a.map(v=>v*k), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],normal=(a)=>scale(a,1/(Math.hypot(...a)||1));
@@ -431,6 +432,7 @@ uniform float uCheekBlush;
 uniform vec4 uNavel;
 uniform vec4 uFaceGuide;
 uniform float uAnatomyModel;
+uniform vec2 uComplexion;
 uniform float uDefinition;
 uniform float uBodyScale;
 uniform float uClipCount;
@@ -553,6 +555,12 @@ void main() {
       }
       sheen*=1.+(surface.b-.5)*.64*detail;
     }
+    float faceCoverage=step(0.5,uAnatomyModel)*smoothstep(2.64,2.77,vSkin.y)
+       *smoothstep(uFaceGuide.z-.35,uFaceGuide.z-.14,vSkin.z)*(1.-lip);
+    float foundation=uComplexion.x*faceCoverage;
+    mottling*=1.-.75*foundation;
+    sheen*=1.-.87*foundation;
+    sheen+=faceCoverage*uComplexion.y*vSkinFeatures.x*pow(halfAngle,9.)*.095;
     // Warmer thin skin and cooler shadow remain tied to the selected tone.
     albedo*=1.+mottling;
     albedo*=1.+warmth*vec3(.088,-.079,-.108)*(1.-.75*lip);
@@ -570,7 +578,7 @@ void main() {
 `;
 function shader(type,code){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s}
 let program,aPos,aNorm,aUV,aSkin,aSkinFeatures,uVP,uClipCount,uDefinition,uBodyScale,uClipMin,uClipMax;
-let uSkinPattern,uCameraEye,uMaterial,uSkinDetail,uCheekBlush,uNavel,uFaceGuide,uAnatomyModel,skinTexture;
+let uSkinPattern,uCameraEye,uMaterial,uSkinDetail,uCheekBlush,uNavel,uFaceGuide,uAnatomyModel,uComplexion,skinTexture;
 function initializeBodyProgram(){
  program=gl.createProgram();
  gl.attachShader(program,shader(gl.VERTEX_SHADER,vShader));
@@ -590,6 +598,7 @@ function initializeBodyProgram(){
  uNavel=gl.getUniformLocation(program,'uNavel');
  uFaceGuide=gl.getUniformLocation(program,'uFaceGuide');
  uAnatomyModel=gl.getUniformLocation(program,'uAnatomyModel');
+ uComplexion=gl.getUniformLocation(program,'uComplexion');
  uVP=gl.getUniformLocation(program,'uViewProjection');
  uClipCount=gl.getUniformLocation(program,'uClipCount');
  uDefinition=gl.getUniformLocation(program,'uDefinition');
@@ -851,6 +860,8 @@ function drawScene(){let dpr=Math.min(window.INK_ATLAS_DPR_CAP||2,window.deviceP
  gl.uniform4fv(uNavel,bundledNavels[importedRig?.bundledModel]||noNavel);
  gl.uniform4fv(uFaceGuide,importedRig?.skinFaceGuide||noNavel);
  gl.uniform1f(uAnatomyModel,importedRig?.bundledModel==='male'?2:importedRig?.bundledModel==='female'?1:0);
+ const makeup=window.INK_ATLAS_MEASUREMENTS;
+ gl.uniform2f(uComplexion,(makeup?.foundation||0)/100,(makeup?.highlighter||0)/100);
  gl.activeTexture(gl.TEXTURE1);
  gl.bindTexture(gl.TEXTURE_2D,skinTexture);
  gl.uniform1i(uSkinPattern,1);
@@ -1471,7 +1482,9 @@ function importRiggedGeometry(buffer,bundledModel=null){let {json,accessor}=read
    }
   }
  }
+ let proportionEditor=null;
  function updateAngles(angles){let done=new Uint8Array(n);
+  proportionEditor=null;
   function nodeWorld(i){if(done[i])return worldNow[i];done[i]=1;let pw=parent[i]<0?Midentity():nodeWorld(parent[i]);let w=Mmultiply(pw,locals[i]),rotations=[];
    for(let [k,index] of Object.entries(controls))if(index===i){let theta=(angles[k]||0)*Math.PI/180;if(k.endsWith('Shoulder')){let side=k.startsWith('left')?'left':'right',direction=side==='left'?-1:1,abduction=(angles[side+'Shoulder']||0)*Math.PI/180*direction*.48,forward=-(angles[side+'ShoulderForward']||0)*Math.PI/180*.72,ca=Math.cos(abduction),sa=Math.sin(abduction),cf=Math.cos(forward),sf=Math.sin(forward),base=[direction*.226,-.974,0],ax=ca*base[0]-sa*base[1],ay=sa*base[0]+ca*base[1],twistAxis=[ax,cf*ay,sf*ay];rotations.push({theta:abduction,axis:[0,0,1]},{theta:forward,axis:[1,0,0]},{theta:(angles[side+'ArmTwist']||0)*Math.PI/180*.68,axis:twistAxis})}else if(k.endsWith('Elbow')){let side=k.startsWith('left')?'left':'right',direction=side==='left'?-1:1,abduction=(angles[side+'Shoulder']||0)*Math.PI/180*direction*.48,forward=-(angles[side+'ShoulderForward']||0)*Math.PI/180*.72,axis=[Math.cos(abduction),Math.cos(forward)*Math.sin(abduction),Math.sin(forward)*Math.sin(abduction)];rotations.push({theta:-theta,axis})}else if(k.endsWith('Hip')){let side=k.startsWith('left')?'left':'right',direction=side==='left'?-1:1;rotations.push({theta:theta*direction,axis:[0,0,1]})}else{let side=k.startsWith('left')?'left':'right',direction=side==='left'?-1:1,hip=(angles[side+'Hip']||0)*Math.PI/180*direction;rotations.push({theta,axis:[Math.cos(hip),Math.sin(hip),0]})}}
    for(let [k,index] of Object.entries(supportBones))if(index===i&&index>=0){let side=k.startsWith('left')?'left':'right',direction=side==='left'?-1:1,elevation=clamp(((angles[side+'Shoulder']||0)-30)/120,0,1),rhythm=elevation*elevation*(3-2*elevation),fraction=k.endsWith('Clavicle')?.13+.035*rhythm:.09-.025*rhythm;rotations.push({theta:(angles[side+'Shoulder']||0)*Math.PI/180*direction*fraction,axis:[0,0,1]},{theta:-(angles[side+'ShoulderForward']||0)*Math.PI/180*fraction*.54,axis:[1,0,0]})}
@@ -1578,6 +1591,16 @@ function importRiggedGeometry(buffer,bundledModel=null){let {json,accessor}=read
   }
   if(female&&breastAmount>BREAST_ROUNDING_START)roundBreastContour(breastAmount);
   const targetMap=window.INK_ATLAS_ANATOMY_DECODED;if(targetMap){for(const key of ['noseShape','earShape','cheekShape']){const target=targetMap.get(measure[key]),field=anatomyMorph(target);if(!field)continue;for(let index=0;index<full.length/3;index++){const at=index*3;full[at]+=field[at];full[at+1]+=field[at+1]*heightScale;full[at+2]+=field[at+2];}}}
+  if(bundledModel)proportionEditor=detailShapeEditor(rig,measure,(side,key,neutral)=>accessoryJoint(side,key,neutral,1));
+  if(proportionEditor){
+   for(let at=0;at<full.length;at+=3){
+    if(!proportionEditor.bodyActive&&fitted[at+1]<2.44)continue;
+    const id=at/3,rest=[fitted[at],fitted[at+1],fitted[at+2]],side=rest[0]<0?'left':'right';
+    const point=[full[at],(full[at+1]+3.41)/heightScale-3.41,full[at+2]];
+    const changed=proportionEditor.transform(point,rest,armWeights[side]?.[id]||0,rig.primitiveKind(id));
+    full[at]=changed[0];full[at+1]=(changed[1]+3.41)*heightScale-3.41;full[at+2]=changed[2];
+   }
+  }
  }
  const accessoryJoints=new Map();
  for(const joint of names){
@@ -1590,7 +1613,14 @@ function importRiggedGeometry(buffer,bundledModel=null){let {json,accessor}=read
   const index=accessoryJoints.get(side+key),matrix=(neutral?bindWorld:worldNow)[index];
   if(!matrix)return null;
   const heightScale=scaleOverride??(neutral?1:clamp((window.INK_ATLAS_MEASUREMENTS?.heightCm||178)/178,.78,1.22));
-  return [(matrix[12]-midX)*sc,(matrix[13]-bmin[1])*sc*heightScale-3.41,(matrix[14]-midZ)*sc];
+  const point=[(matrix[12]-midX)*sc,(matrix[13]-bmin[1])*sc-3.41,(matrix[14]-midZ)*sc];
+  if(!neutral&&proportionEditor?.bodyActive){
+   const rest=accessoryJoint(side,key,true);
+   const arm=/^(wrist|finger|lowerarm|upperarm)/.test(key)?1:0;
+   proportionEditor.transform(point,rest,arm,'joint');
+  }
+  point[1]=(point[1]+3.41)*heightScale-3.41;
+  return point;
  }
  const armWeights={};
  for(const side of ['left','right']){
@@ -1605,7 +1635,7 @@ function importRiggedGeometry(buffer,bundledModel=null){let {json,accessor}=read
   armWeights[side]=Float32Array.from(influences,influence=>influence.joints.reduce(
    (weight,joint,index)=>weight+(armBones.has(influence.skin.joints[joint])?influence.weights[index]:0),0));
  }
- const vertexPrimitive=new Int16Array(positions.length/3).fill(-1);for(const range of primitiveRanges)vertexPrimitive.fill(range.primitive,range.offset,range.offset+range.count);const rig={geometry:{v:fitted,tri:new Uint32Array(tris),triPrimitive:new Uint16Array(triPrimitive),primitiveKinds},vertexCount:positions.length/3,faceCount:tris.length/3,surfaceVertexCount,surfaceTriangles:new Uint32Array(surfaceTris),controls,supportBones,accessoryJoint,armWeight:(side,index)=>armWeights[side]?.[index],neutralPoint:i=>[fitted[i*3],fitted[i*3+1],fitted[i*3+2]],worldPoint:i=>[full[i*3],full[i*3+1],full[i*3+2]],peerIndices:i=>vertexPeers[i]||[i],primitiveKind:i=>primitiveKinds[vertexPrimitive[i]]||'detail',surfaceAttachment,anatomyMorphStats:id=>anatomyMorphCache.get(id)?.stats||null,poseUpdate:updateAngles,neutralPose};
+ const vertexPrimitive=new Int16Array(positions.length/3).fill(-1);for(const range of primitiveRanges)vertexPrimitive.fill(range.primitive,range.offset,range.offset+range.count);const rig={bundledModel,geometry:{v:fitted,tri:new Uint32Array(tris),triPrimitive:new Uint16Array(triPrimitive),primitiveKinds},vertexCount:positions.length/3,faceCount:tris.length/3,surfaceVertexCount,surfaceTriangles:new Uint32Array(surfaceTris),controls,supportBones,accessoryJoint,armWeight:(side,index)=>armWeights[side]?.[index],neutralPoint:i=>[fitted[i*3],fitted[i*3+1],fitted[i*3+2]],worldPoint:i=>[full[i*3],full[i*3+1],full[i*3+2]],peerIndices:i=>vertexPeers[i]||[i],primitiveKind:i=>primitiveKinds[vertexPrimitive[i]]||'detail',surfaceAttachment,anatomyMorphStats:id=>anatomyMorphCache.get(id)?.stats||null,poseUpdate:updateAngles,neutralPose};
  updateAngles(neutralPose);return rig;
 }
 function clearImportedParts(){if(!software)for(let p of parts){for(let buffer of [p.pb,p.nb,p.ub,p.ib,p.skinBuffer,p.skinFeatureBuffer])if(buffer)gl.deleteBuffer(buffer);if(p.texture)gl.deleteTexture(p.texture);}}
@@ -1614,6 +1644,7 @@ function initializeImportedParts(next,rig){const haveuint=!software&&(gl instanc
  clearImportedParts();parts=next;for(let k of Object.keys(partById))delete partById[k];Object.assign(partById,Object.fromEntries(parts.map(p=>[p.id,p])));
  tattoos=tattoos.filter(t=>assetMap()[t.asset]&&partById[t.part]?.paintable);
  for(let p of parts){p.pb=buf(gl.ARRAY_BUFFER,p.positions);p.nb=buf(gl.ARRAY_BUFFER,p.normals);p.ub=buf(gl.ARRAY_BUFFER,p.uvs);p.ib=buf(gl.ELEMENT_ARRAY_BUFFER,p.indices);p.indexType=p.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;p.count=p.indices.length;canvasTexture(p);p.restPositions=p.positions.slice();p.restNormals=p.normals.slice();getBBox(p)}
+ rig.eyelids=rig.bundledModel?buildEyelidGuide(partById.head,partById.eyes):null;
  buildSkinCoordinates(rig);
  if(!tattoos.some(tattoo=>tattoo.id===selectedId))selectedId=null;
 }
@@ -1627,9 +1658,9 @@ async function loadAnatomicalGLB(file,isCurrent=()=>true,bundledModel=null,resto
   if(!isCurrent())return false;
   const rig=importRiggedGeometry(bytes,bundledModel);
   const next=createSkinParts(rig.geometry);
-  rig.bundledModel=bundledModel;
   initializeImportedParts(next,rig);
   importedRig=rig;
+  document.dispatchEvent(new Event('inkatlas:bodymeshchanged'));
   setPose(restoredPose??rig.neutralPose,!bundledModel);
   updateUI();
   camDist=16.8;setView('front');camDist=15.0;
@@ -1661,10 +1692,10 @@ try {
   window.INK_ATLAS_SELECTED_BODY_MODEL=localStorage.getItem('inkAtlas_body_model')||saved.bodySettings?.modelType||'male';
 } catch (_) { window.INK_ATLAS_SELECTED_BODY_MODEL='male'; }
 </script>
-<script src="appearance-catalog.js?v=1.6.263"></script>
+<script src="appearance-catalog.js?v=1.6.265"></script>
 <script src="base-vertex-map.js?v=1.6.158"></script>
 <script src="anatomy-targets.js?v=1.6.158"></script>
 <script src="pose-presets.js?v=1.6.158"></script>
-<script src="v6.js?v=1.6.263"></script>
-<script src="v7.js?v=1.6.263"></script>
+<script src="v6.js?v=1.6.265"></script>
+<script src="v7.js?v=1.6.265"></script>
 </body></html>

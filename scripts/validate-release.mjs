@@ -4,7 +4,7 @@ import { extname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 
 const required = [
-  'index.html', 'v6.js', 'v6.css', 'v7.js', 'v7.css', 'model-data.js', 'female-model-data.js', 'appearance-catalog.js', 'base-vertex-map.js', 'anatomy-targets.js', 'pose-presets.js',
+  'index.html', 'body-detail.js', 'v6.js', 'v6.css', 'v7.js', 'v7.css', 'model-data.js', 'female-model-data.js', 'appearance-catalog.js', 'base-vertex-map.js', 'anatomy-targets.js', 'pose-presets.js',
   'assets/male-base-mesh-base_male.glb', 'assets/female-base-mesh-base_female.glb', 'manifest.json', 'sw.js', 'icon.svg',
   'README.md', 'LICENSE', 'MODEL_LICENSE.md', 'THIRD_PARTY_NOTICES.md',
   'PRIVACY.md', 'SECURITY.md', 'CITATION.cff'
@@ -15,7 +15,7 @@ for (const file of required) {
   if (!statSync(file, { throwIfNoEntry: false })?.isFile()) fail(`Missing required file: ${file}`);
 }
 
-for (const file of ['appearance-catalog.js', 'base-vertex-map.js', 'anatomy-targets.js', 'pose-presets.js', 'v6.js', 'v7.js', 'sw.js', 'playwright.config.js', 'tests/visual.spec.js']) {
+for (const file of ['body-detail.js','appearance-catalog.js', 'base-vertex-map.js', 'anatomy-targets.js', 'pose-presets.js', 'v6.js', 'v7.js', 'sw.js', 'playwright.config.js', 'tests/visual.spec.js']) {
   try { new Function(readFileSync(file, 'utf8')); }
   catch (error) { fail(`${file} does not parse: ${error.message}`); }
 }
