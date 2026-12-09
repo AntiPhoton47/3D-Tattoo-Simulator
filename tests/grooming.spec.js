@@ -1,0 +1,136 @@
+const {test, expect} = require('@playwright/test');
+
+async function openModel(page, model) {
+  await page.addInitScript(model => localStorage.setItem('inkAtlas_body_model', model), model);
+  await page.goto('/');
+  await expect(page.locator('#modelStatus')).toContainText('ready to pose');
+}
+
+async function applyGrooming(page, control, label, textured = false) {
+  const selector = page.locator('#' + control);
+  await selector.selectOption({label});
+  const id = (await selector.inputValue()).slice(6);
+  await expect.poll(() => page.evaluate(({id, textured}) => {
+    requestDraw(); drawScene();
+    const bridge = InkAtlasV7Bridge, fit = bridge.appearanceAssetStats(id);
+    return bridge.visibleAppearanceAssetIds().includes(id) && fit?.finite &&
+      fit.renderedVertices > 0 && (!textured || !!fit.alphaCoverage);
+  }, {id, textured})).toBe(true);
+  return id;
+}
+
+async function rearScalpPixels(page) {
+  return page.evaluate(() => {
+    requestDraw(); drawScene();
+    const size = 56, rgba = new Uint8Array(size ** 2 * 4);
+    gl.readPixels(Math.floor(canvas.width / 2 - size / 2), Math.floor(canvas.height / 2 - size / 2),
+      size, size, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+    let dark = 0, totalRed = 0;
+    for (let index = 0; index < rgba.length; index += 4) {
+      if (rgba[index] < 81) dark++;
+      totalRed += rgba[index];
+    }
+    return {dark, mean: totalRed / size ** 2, total: size ** 2};
+  });
+}
+
+async function textureHashes(page, names) {
+  return page.evaluate(names => {
+    requestDraw(); drawScene();
+    return names.map(name => {
+      const {ctx, canvas} = partById[name];
+      const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      let hash = 2166136261;
+      for (let index = 0; index < pixels.length; index += 29) hash = Math.imul(hash ^ pixels[index], 16777619);
+      return hash >>> 0;
+    });
+  }, names);
+}
+
+for (const model of ['male', 'female']) {
+  test(`${model} grooming styles sit on the head and respond to colour`, async ({page}, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await openModel(page, model);
+    await page.evaluate(() => {
+      const {max, center} = InkAtlasV7Bridge.bodyPartStats('head');
+      camTarget = [0, max[1] - .22, center[2]];
+      currentYaw = Math.PI; currentPitch = 0; camDist = 2.45;
+      requestDraw(); drawScene();
+    });
+    const bare = await rearScalpPixels(page);
+    expect(bare.mean).toBeGreaterThan(88);
+    await applyGrooming(page, 'v7HairStyle', 'Short Messy', true);
+    const hair = await rearScalpPixels(page);
+    expect(hair.dark).toBeGreaterThan(hair.total * .85);
+    await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('scalp-rear.png')});
+    await page.locator('#v7HeadHairTone').fill('44');
+    const lighter = await rearScalpPixels(page);
+    expect(lighter.mean).toBeGreaterThan(hair.mean + 45);
+    await page.locator('#v7HeadHairTone').fill('18');
+    await applyGrooming(page, 'v7HairStyle', 'Rev Fr Braid Bun', true);
+    await page.locator('#v7HairStyle').selectOption({label:'None'});
+    const moustache = await applyGrooming(page, 'v7FacialHair', 'Moustache Viking', true);
+    const lipClearance = await page.evaluate(id => {
+      const mouth = partById.mouth_inner.positions;
+      let top = -Infinity;
+      for (let at = 1; at < mouth.length; at += 3) top = Math.max(top, mouth[at]);
+      return InkAtlasV7Bridge.appearanceAssetStats(id).min[1] - top;
+    }, moustache);
+    expect(lipClearance).toBeGreaterThan(.001);
+    await applyGrooming(page, 'v7EyebrowStyle', 'Style 14');
+    await applyGrooming(page, 'v7EyelashStyle', 'Style 02');
+    await page.locator('#v7FacialHairTone').fill('48');
+    await page.locator('#v7EyebrowTone').fill('42');
+    await page.locator('#v7EyelashTone').fill('30');
+    await page.evaluate(() => {
+      const {center} = InkAtlasV7Bridge.bodyPartStats('head');
+      camTarget = center; camDist = 2.38; currentPitch = 0; currentYaw = 0;
+      requestDraw(); drawScene();
+    });
+    await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('face-front.png')});
+    await page.evaluate(() => { currentYaw = -1.02; requestDraw(); drawScene(); });
+    await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('face-oblique.png')});
+    await page.reload();
+    await expect(page.locator('#v7FacialHair option:checked')).toHaveText('Moustache Viking');
+    await expect(page.locator('#v7FacialHairTone')).toHaveValue('48');
+    await expect(page.locator('#v7EyebrowTone')).toHaveValue('42');
+    await expect(page.locator('#v7EyelashTone')).toHaveValue('30');
+    expect(errors).toEqual([]);
+  });
+
+  test(`${model} body-hair controls change their own areas and preserve the selected strand length`, async ({page},testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    await openModel(page, model);
+    const names = ['torso','pelvis','left_upper_arm','left_forearm','left_thigh','left_calf','head'];
+    const baseline = await textureHashes(page, names);
+    const toggle = key => page.locator(`[data-body-hair="${key}"]`);
+    await page.locator('#v7BodyHairDensity').fill('100');
+    for (const [key, affected] of Object.entries({
+      armpitHair:[0, 2], torsoHair:[0], backHair:[0], buttHair:[1, 4], armHair:[2, 3], legHair:[4, 5]
+    })) {
+      await toggle(key).check();
+      const withHair = await textureHashes(page, names);
+      expect(affected.some(index => withHair[index] !== baseline[index]), key).toBe(true);
+      expect(withHair.at(-1), key).toBe(baseline.at(-1));
+      if (key === 'armpitHair') {
+        expect(withHair[3]).toBe(baseline[3]);
+        expect(withHair[1]).toBe(baseline[1]);
+      }
+      await toggle(key).uncheck();
+      expect(await textureHashes(page,names)).toEqual(baseline);
+    }
+    await toggle('armHair').check();
+    await page.locator('#v7BodyHairHeight').fill('12');
+    const short = await textureHashes(page,names);
+    await page.locator('#v7BodyHairHeight').fill('87');
+    expect(await textureHashes(page,names)).not.toEqual(short);
+    await page.locator('#v7BodyHairDensity').fill('0');
+    expect(await textureHashes(page,names)).toEqual(baseline);
+    await page.reload();
+    await expect(page.locator('#v7BodyHairDensity')).toHaveValue('0');
+    await expect(page.locator('#v7BodyHairHeight')).toHaveValue('87');
+    await expect(toggle('armHair')).toBeChecked();
+  });
+}

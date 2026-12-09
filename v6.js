@@ -421,7 +421,12 @@
   function ensureMeshAppearanceProgram() {
     if (meshAppearanceProgram || software) return;
     const vertex = `attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;uniform mat4 uViewProjection;uniform float uDepthBias;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vNormal=aNormal;vPosition=aPosition;vUV=aUV;gl_Position=uViewProjection*vec4(aPosition,1.);gl_Position.z-=uDepthBias*gl_Position.w;}`;
-    const fragment = `precision mediump float;uniform vec4 uColour;uniform vec3 uAccent;uniform vec3 uAtlasFallback;uniform float uFabric;uniform float uUseTexture;uniform float uForceOpaque;uniform float uAlphaCutout;uniform float uShininess;uniform float uEye;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vec3 n=normalize(vNormal)*(gl_FrontFacing?1.:-1.);float key=max(0.,dot(n,normalize(vec3(-.55,.82,1.1))));float fill=max(0.,dot(n,normalize(vec3(.72,.22,.40))));float light=.50+.39*key+.11*fill;float grain=uFabric*.018*sin(vPosition.x*155.)*sin(vPosition.y*190.);vec4 sample=texture2D(uTexture,vUV);float texelVisible=step(.035,sample.a);vec3 sampleColour=mix(uAtlasFallback,sample.rgb,texelVisible);float luma=dot(sampleColour,vec3(.299,.587,.114));float sourceChroma=max(sampleColour.r,max(sampleColour.g,sampleColour.b))-min(sampleColour.r,min(sampleColour.g,sampleColour.b));float iris=smoothstep(.035,.12,sourceChroma)*(1.-smoothstep(.86,.98,luma))*uEye;vec3 selectedIris=mix(uAccent*.40,uAccent*1.16,clamp(luma*1.45,0.,1.));vec3 textured=mix(sampleColour,selectedIris,iris*.96);vec3 plain=mix(uAccent,uColour.rgb,.90+.06*key),colour=mix(plain,textured*uColour.rgb,uUseTexture);float spec=pow(max(0.,dot(reflect(-normalize(vec3(-.55,.82,1.1)),n),normalize(vec3(0.,0.,1.)))),mix(8.,72.,uShininess))*.18*uShininess;float sampledAlpha=mix(sample.a,step(.012,sample.a),step(.2,uFabric));sampledAlpha=mix(sampledAlpha,step(.20,sample.a),uAlphaCutout);float alpha=uColour.a*mix(1.,sampledAlpha,uUseTexture);alpha=mix(alpha,uColour.a,uForceOpaque);if(alpha<.035)discard;gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
+    const fragment = `precision mediump float;uniform vec4 uColour;uniform vec3 uAccent;uniform vec3 uAtlasFallback;uniform float uFabric;uniform float uUseTexture;uniform float uForceOpaque;uniform float uAlphaCutout;uniform float uShininess;uniform float uEye;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vec3 n=normalize(vNormal)*(gl_FrontFacing?1.:-1.);float key=max(0.,dot(n,normalize(vec3(-.55,.82,1.1))));float fill=max(0.,dot(n,normalize(vec3(.72,.22,.40))));float light=.50+.39*key+.11*fill;float grain=uFabric*.018*sin(vPosition.x*155.)*sin(vPosition.y*190.);vec4 sample=texture2D(uTexture,vUV);float texelVisible=step(.035,sample.a);vec3 sampleColour=mix(uAtlasFallback,sample.rgb,texelVisible);float luma=dot(sampleColour,vec3(.299,.587,.114));float sourceChroma=max(sampleColour.r,max(sampleColour.g,sampleColour.b))-min(sampleColour.r,min(sampleColour.g,sampleColour.b));float iris=smoothstep(.035,.12,sourceChroma)*(1.-smoothstep(.86,.98,luma))*uEye;vec3 selectedIris=mix(uAccent*.40,uAccent*1.16,clamp(luma*1.45,0.,1.));vec3 textured=mix(sampleColour,selectedIris,iris*.96);float grooming=step(.5,uAlphaCutout);vec3 plain=mix(mix(uAccent,uColour.rgb,.90+.06*key),uColour.rgb,grooming);
+float referenceLuma=dot(uAtlasFallback,vec3(.299,.587,.114));float strands=clamp(sqrt((luma+.025)/(referenceLuma+.025)),.55,1.48);
+vec3 colour=mix(plain,mix(textured*uColour.rgb,uColour.rgb*strands,grooming),uUseTexture);float spec=pow(max(0.,dot(reflect(-normalize(vec3(-.55,.82,1.1)),n),normalize(vec3(0.,0.,1.)))),mix(8.,72.,uShininess))*.18*uShininess;float sampledAlpha=mix(sample.a,step(.012,sample.a),step(.2,uFabric));sampledAlpha=mix(sampledAlpha,smoothstep(.07,.65,sample.a),grooming);float alpha=uColour.a*mix(1.,sampledAlpha,uUseTexture);alpha=mix(alpha,uColour.a,uForceOpaque);if(alpha<.035)discard;
+if(uAlphaCutout>1.5&&uAlphaCutout<2.5&&alpha<.84)discard;
+if(uAlphaCutout>2.5&&alpha>=.84)discard;
+gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     const instance = gl.createProgram(); gl.attachShader(instance, shader(gl.VERTEX_SHADER, vertex)); gl.attachShader(instance, shader(gl.FRAGMENT_SHADER, fragment)); gl.linkProgram(instance);
     meshAppearanceProgram = { instance, pos:gl.getAttribLocation(instance,'aPosition'), norm:gl.getAttribLocation(instance,'aNormal'), uv:gl.getAttribLocation(instance,'aUV'), vp:gl.getUniformLocation(instance,'uViewProjection'), depthBias:gl.getUniformLocation(instance,'uDepthBias'), colour:gl.getUniformLocation(instance,'uColour'), accent:gl.getUniformLocation(instance,'uAccent'), atlasFallback:gl.getUniformLocation(instance,'uAtlasFallback'), fabric:gl.getUniformLocation(instance,'uFabric'), useTexture:gl.getUniformLocation(instance,'uUseTexture'), forceOpaque:gl.getUniformLocation(instance,'uForceOpaque'), alphaCutout:gl.getUniformLocation(instance,'uAlphaCutout'), shininess:gl.getUniformLocation(instance,'uShininess'), eye:gl.getUniformLocation(instance,'uEye'), texture:gl.getUniformLocation(instance,'uTexture') };
   }
@@ -517,10 +522,36 @@
     return largest;
   }
   function alignPeriocularAsset(mesh){
-    const sockets=partById.eyes?.positions;if(!sockets)return 0;let largest=0;const eyebrow=mesh.catalog?.category==='Eyebrows',eyelash=mesh.catalog?.category==='Eyelashes';
+    const sockets=partById.eyes?.positions,head=groomingHead();
+    if(!sockets||!head)return 0;
+    let largest=0;
+    const brow=mesh.catalog.category==='Eyebrows';
     for(const side of ['left','right']){
-      const source=sideBounds(mesh.positions,side),eye=sideBounds(sockets,side);if(!source||!eye)continue;const sourceSize=boundsSize(source),eyeSize=boundsSize(eye),uniform=clamp(eyeSize[0]*(eyebrow?1.14:1.04)/sourceSize[0],.68,1.45),targetY=eyebrow?eye.max[1]+eyeSize[1]*.065:eye.center[1]+eyeSize[1]*.03,scaledFront=source.center[2]+(source.max[2]-source.center[2])*uniform,targetFront=eye.max[2]+(eyelash ? .002 : 0),inward=eyelash?(side==='left'?.020:-.020):0,translation=[eye.center[0]+inward-source.center[0],targetY-source.center[1],eyelash?targetFront-scaledFront:0];
-      for(let at=0;at<mesh.positions.length;at+=3){if((mesh.positions[at]<0?'left':'right')!==side)continue;for(let axis=0;axis<3;axis++){const scaled=source.center[axis]+(mesh.positions[at+axis]-source.center[axis])*uniform,value=scaled+translation[axis];largest=Math.max(largest,Math.abs(value-mesh.positions[at+axis]));mesh.positions[at+axis]=value;}}
+      const source=sideBounds(mesh.positions,side),eye=sideBounds(sockets,side);
+      if(!source||!eye)continue;
+      const sourceSize=boundsSize(source),eyeSize=boundsSize(eye);
+      const uniform=clamp(eyeSize[0]*(brow?1.14:.99)/sourceSize[0],.68,1.45);
+      const targetY=brow?eye.max[1]-.008:eye.center[1]+eyeSize[1]*.03;
+      const sourceFront=(source.max[2]-source.center[2])*uniform+source.center[2];
+      const translation=[eye.center[0]-source.center[0],targetY-source.center[1],eye.max[2]+(brow?.013:.006)-sourceFront];
+      const points=[];
+      for(let at=0;at<mesh.positions.length;at+=3){
+        if((mesh.positions[at]<0?'left':'right')!==side)continue;
+        const previous=Array.from(mesh.positions.subarray(at,at+3));
+        const point=previous.map((value,axis)=>source.center[axis]+(value-source.center[axis])*uniform+translation[axis]);
+        const front=head.depth(point,2,1);
+        points.push({at,previous,point,front});
+      }
+      const offsets=points.filter(({front})=>Number.isFinite(front)).map(({front,point})=>front+.003-point[2]);
+      // Match the lash roots to the lid and retain the authored outward curl.
+      // Brows have a flatter profile and can follow the skin at each point.
+      const seat=brow?0:clamp(percentile(offsets,.63),-.020,.032);
+      for(const {at,previous,point,front} of points){
+        point[2]+=seat;
+        if(Number.isFinite(front))point[2]=front+clamp(point[2]-front,brow?.004:.002,brow?.017:.046);
+        mesh.positions.set(point,at);
+        largest=Math.max(largest,Math.hypot(...sub(point,previous)));
+      }
     }
     return largest;
   }
@@ -535,11 +566,6 @@
     return largest;
   }
   function currentSurfaceAnchor(mesh,at){const anchor=[0,0,0];for(let corner=0;corner<3;corner++){const point=importedRig.worldPoint(mesh.bindSurfaceIndices[at+corner]),weight=mesh.bindSurfaceWeights[at+corner];for(let axis=0;axis<3;axis++)anchor[axis]+=point[axis]*weight;}return anchor;}
-  function currentProxyAnchor(mesh,at){
-    const map=baseVertexMap();if(!map||!mesh.bindIndices||!mesh.bindWeights)return null;const anchor=[0,0,0],weights=meshBindingWeights(mesh,at);
-    for(let corner=0;corner<3;corner++){const mapped=map[mesh.bindIndices[at+corner]];if(mapped===undefined)return null;const point=importedRig.worldPoint(mapped);for(let axis=0;axis<3;axis++)anchor[axis]+=point[axis]*weights[corner];}
-    return anchor;
-  }
   function fitRigidHatToHead(mesh){
     const headPart=partById.head;if(!headPart?.restPositions||!headPart.positions)return null;
     const neutral=positionBounds(headPart.restPositions),current=positionBounds(headPart.positions),neutralSize=boundsSize(neutral),currentSize=boundsSize(current),hatBounds=positionBounds(mesh.restPositions),hatSize=boundsSize(hatBounds);
@@ -582,21 +608,149 @@
     const gaps=[];for(let at=0;at<mesh.positions.length;at+=3){const x=mesh.positions[at],y=mesh.positions[at+1],z=mesh.positions[at+2];if(y<head.max[1]-.46)continue;const cx=Math.round(x/cell),cz=Math.round(z/cell);let scalp=-Infinity;for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){const value=bins.get(`${cx+dx},${cz+dz}`);if(value!==undefined)scalp=Math.max(scalp,value);}if(Number.isFinite(scalp))gaps.push(y-scalp);}
     if(gaps.length<8)return 0;const before=positionBounds(mesh.positions),height=before.max[1]-before.min[1],width=before.max[0]-before.min[0],wideBrim=width>height*1.35,contactGap=percentile(gaps,.06),desired=.008,foreheadFloor=head.max[1]-(wideBrim ? .37 : .31);let correction=clamp(desired-contactGap,-.24,.24);if(height<.68)correction=Math.max(correction,foreheadFloor-before.min[1]);correction=clamp(correction,-.24,.24);const authored=hatPlacementCalibration[mesh.id]||[0,0,0];for(let at=0;at<mesh.positions.length;at+=3){mesh.positions[at]+=authored[0];mesh.positions[at+1]+=correction+authored[1];mesh.positions[at+2]+=authored[2];}mesh.hatPlacementCalibration=[...authored];mesh.hatUniformScale=scale;mesh.hatYawDegrees=hatYawDegrees[mesh.id]||0;return Math.max(Math.abs(correction),...authored.map(Math.abs),Math.abs(1-scale));
   }
-  function alignHairToScalp(mesh){
-    const head=partById.head&&positionBounds(partById.head.positions);if(!head)return 0;const anchors=new Array(mesh.positions.length/3),gaps=[];
-    for(let vertex=0;vertex<anchors.length;vertex++){const at=vertex*3,anchor=mesh.bindSurfaceIndices?currentSurfaceAnchor(mesh,at):currentProxyAnchor(mesh,at);anchors[vertex]=anchor;if(anchor&&anchor[1]>=head.max[1]-.43)gaps.push(mesh.positions[at+1]-anchor[1]);}
-    const correction=gaps.length?clamp(.012-percentile(gaps,.08),-.34,.34):0,bounds=positionBounds(mesh.positions),xCorrection=clamp(head.center[0]-bounds.center[0],-.12,.12);let largest=Math.max(Math.abs(correction),Math.abs(xCorrection));
-    for(let at=0;at<mesh.positions.length;at+=3){mesh.positions[at]+=xCorrection;mesh.positions[at+1]+=correction;}
-    // Proxy anchors already identify the matching scalp point.  A small radial
-    // clearance is enough to prevent crown skin from showing through, without
-    // performing another nearest-triangle search for every hair vertex.
-    for(let vertex=0;vertex<anchors.length;vertex++){const anchor=anchors[vertex];if(!anchor||anchor[1]<head.min[1]+.15)continue;const at=vertex*3,outwardNormal=normal([anchor[0]-head.center[0],(anchor[1]-head.center[1])*.55,anchor[2]-head.center[2]]),distance=(mesh.positions[at]-anchor[0])*outwardNormal[0]+(mesh.positions[at+1]-anchor[1])*outwardNormal[1]+(mesh.positions[at+2]-anchor[2])*outwardNormal[2],outward=clamp(.017-distance,0,.076);if(!outward)continue;for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=outwardNormal[axis]*outward;largest=Math.max(largest,outward);}
-    // The face is not spherical, so a radial scalp correction alone can leave
-    // forehead or temple polygons in front of a fringe.  Resolve only strands
-    // whose proxy anchor is on the front half against a compact XY depth field;
-    // back hair is deliberately excluded and cannot be pulled through the head.
-    const cell=.025,bins=new Map(),key=(x,y)=>`${Math.floor(x/cell)},${Math.floor(y/cell)}`,headPositions=partById.head.positions;for(let at=0;at<headPositions.length;at+=3){const id=key(headPositions[at],headPositions[at+1]),front=bins.get(id);if(front===undefined||headPositions[at+2]>front)bins.set(id,headPositions[at+2]);}
-    for(let vertex=0;vertex<anchors.length;vertex++){const anchor=anchors[vertex];if(!anchor||anchor[2]<head.center[2]-.02||anchor[1]<head.center[1]-.55)continue;const at=vertex*3,cx=Math.floor(mesh.positions[at]/cell),cy=Math.floor(mesh.positions[at+1]/cell);let front=-Infinity;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const value=bins.get(`${cx+dx},${cy+dy}`);if(value!==undefined)front=Math.max(front,value);}if(!Number.isFinite(front))continue;const forward=clamp(front+.010-mesh.positions[at+2],0,.14);if(!forward)continue;mesh.positions[at+2]+=forward;largest=Math.max(largest,forward);}
+  let groomingHeadGeometry;
+  function groomingHead(){
+    const part=partById.head;
+    if(!part?.positions.length)return null;
+    if(groomingHeadGeometry?.part===part&&groomingHeadGeometry.revision===appearanceFitRevision)return groomingHeadGeometry;
+    const bounds=positionBounds(part.positions);
+    const cell=.055;
+    const grids=[0,1,2].map(axis=>({axis,u:(axis+1)%3,v:(axis+2)%3,cells:new Map()}));
+    const key=(x,y)=>x+','+y;
+    for(let offset=0;offset<part.indices.length;offset+=3){
+      const ids=part.indices.subarray(offset,offset+3);
+      if(importedRig.primitiveKind?.(part.sourceIndices[ids[0]])==='earSkin')continue;
+      const triangle=Array.from(ids,id=>Array.from(part.positions.subarray(id*3,id*3+3)));
+      for(const {u,v,cells} of grids){
+        const xs=triangle.map(point=>Math.floor(point[u]/cell)),ys=triangle.map(point=>Math.floor(point[v]/cell));
+        for(let x=Math.min(...xs);x<=Math.max(...xs);x++)for(let y=Math.min(...ys);y<=Math.max(...ys);y++){
+          const id=key(x,y);
+          if(!cells.has(id))cells.set(id,[]);
+          cells.get(id).push(triangle);
+        }
+      }
+    }
+    function depth(point,axis,side){
+      const {u,v,cells}=grids[axis];
+      const candidates=cells.get(key(Math.floor(point[u]/cell),Math.floor(point[v]/cell)));
+      let outer=-Infinity;
+      for(const [a,b,c] of candidates||[]){
+        const bu=b[u]-a[u],bv=b[v]-a[v],cu=c[u]-a[u],cv=c[v]-a[v];
+        const area=bu*cv-bv*cu;
+        if(Math.abs(area)<1e-10)continue;
+        const x=point[u]-a[u],y=point[v]-a[v],first=(x*cv-y*cu)/area,second=(bu*y-bv*x)/area;
+        if(first< -1e-6||second< -1e-6||first+second>1.000001)continue;
+        outer=Math.max(outer,side*(a[axis]+first*(b[axis]-a[axis])+second*(c[axis]-a[axis])));
+      }
+      return outer*side;
+    }
+    groomingHeadGeometry={part,revision:appearanceFitRevision,bounds,depth};
+    return groomingHeadGeometry;
+  }
+  function fitAuthoredHair(mesh,proxyBound){
+    const head=groomingHead();
+    if(!head)return 0;
+    const {bounds}=head,crown=bounds.max[1];
+    let vertical=0;
+    if(proxyBound){
+      regularizeProxyDeformation(mesh,2,.52);
+      const map=baseVertexMap(),distances=[];
+      for(let vertex=0;vertex<mesh.positions.length/3;vertex++){
+        const at=vertex*3,weights=meshBindingWeights(mesh,at);
+        let y=0;
+        for(let corner=0;corner<3;corner++)y+=weights[corner]*importedRig.worldPoint(map[mesh.bindIndices[at+corner]])[1];
+        if(y>crown-.39)distances.push(mesh.positions[at+1]-y);
+      }
+      if(distances.length)vertical=clamp(.015-percentile(distances,.10),-.17,.23);
+    }else{
+      const authored=positionBounds(mesh.restPositions),ratio=clamp((crown-bounds.min[1])/.93,.66,1.40);
+      for(let at=0;at<mesh.positions.length;at+=3){
+        mesh.positions[at]=bounds.center[0]+mesh.restPositions[at]*ratio;
+        mesh.positions[at+1]=crown+.075+(mesh.restPositions[at+1]-authored.max[1])*ratio;
+        mesh.positions[at+2]=bounds.center[2]+(mesh.restPositions[at+2]-authored.center[2])*ratio;
+      }
+    }
+    const source=positionBounds(mesh.positions);
+    const liftLimit=crown-(crown-bounds.min[1])*.60;
+    // The lower edge of a cropped style still needs to touch the scalp.
+    // Use this limit for lifted exports without flattening the crown or bun.
+    if(source.min[1]+vertical>liftLimit)vertical-=Math.min(.32,source.min[1]+vertical-liftLimit);
+    const reverseBraid=mesh.id==='hair01_cc0_elvs_reverse_french_braid_bun';
+    if(reverseBraid&&source.min[1]>liftLimit){
+      // This mesh's proxy vertically compresses the braid into its bun.
+      // Recover the authored shape and register its crown directly.
+      const authored=positionBounds(mesh.restPositions);
+      const height=clamp((crown-bounds.min[1])/.93,.80,1.22);
+      for(let at=0;at<mesh.positions.length;at+=3){
+        mesh.positions[at]=bounds.center[0]+mesh.restPositions[at]*height;
+        mesh.positions[at+1]=crown+.075+(mesh.restPositions[at+1]-authored.max[1])*height;
+        mesh.positions[at+2]=bounds.center[2]+(mesh.restPositions[at+2]-authored.center[2])*height;
+      }
+    }else{
+      for(let at=1;at<mesh.positions.length;at+=3)mesh.positions[at]+=vertical;
+    }
+    if(mesh.id==='hair02_ccby_elvs_inverted_curly_bob'){
+      const mouth=bodyPrimitiveBounds('mouth');
+      if(mouth){
+        const halfWidth=boundsSize(mouth)[0]*.63;
+        for(let at=0;at<mesh.positions.length;at+=3){
+          const x=mesh.positions[at]-mouth.center[0],y=mesh.positions[at+1];
+          if(mesh.positions[at+2]<mouth.min[2]-.10)continue;
+          const weight=step01(mouth.min[1]-.14,mouth.min[1]-.025,y)
+            *(1-step01(mouth.max[1]+.015,mouth.max[1]+.16,y));
+          const spread=Math.max(0,halfWidth-Math.abs(x))*weight*.78;
+          mesh.positions[at]+=(Math.sign(mesh.restPositions[at])||1)*spread;
+        }
+      }
+    }
+    return Math.max(Math.abs(vertical),seatHairOnScalp(mesh,head));
+  }
+  function scalpCorrection(point,head,clearance){
+    const {bounds,depth}=head;
+    if(point.some((value,axis)=>value<bounds.min[axis]-clearance||value>bounds.max[axis]+clearance))return [0,0,0];
+    const direction=normal(sub(point,bounds.center));
+    let distance=0;
+    for(let pass=0;pass<3;pass++){
+      const sample=add(point,scale(direction,distance));
+      let nearest=Infinity;
+      for(const axis of [0,1,2]){
+        if(Math.abs(direction[axis])<.20||axis===1&&direction[axis]<0)continue;
+        const side=Math.sign(direction[axis]);
+        const gap=(depth(sample,axis,side)-sample[axis])*side+clearance;
+        nearest=Math.min(nearest,gap/Math.abs(direction[axis]));
+      }
+      if(nearest<=.001||!Number.isFinite(nearest))break;
+      distance+=nearest;
+    }
+    return scale(direction,Math.min(distance,.19));
+  }
+  function seatHairOnScalp(mesh,head){
+    let largest=0,adjusted=0;
+    const clearance=.013;
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const point=Array.from(mesh.positions.subarray(at,at+3));
+      const correction=scalpCorrection(point,head,clearance),distance=Math.hypot(...correction);
+      if(distance<=.001)continue;
+      mesh.positions.set(add(point,correction),at);
+      adjusted++;largest=Math.max(largest,distance);
+    }
+    // A wide hair card can pass through the scalp between exterior corners.
+    // Correct its interior with a small shared movement of the original points.
+    const extra=new Float32Array(mesh.positions.length);
+    for(let offset=0;offset<mesh.indices.length;offset+=3){
+      const triangle=mesh.indices.subarray(offset,offset+3);
+      const centre=[0,0,0];
+      for(const vertex of triangle)for(let axis=0;axis<3;axis++)centre[axis]+=mesh.positions[vertex*3+axis]/3;
+      const correction=scalpCorrection(centre,head,clearance*.67),distance=Math.hypot(...correction);
+      if(distance<.004||distance>.15)continue;
+      for(const vertex of triangle)for(let axis=0;axis<3;axis++){
+        const at=vertex*3+axis;
+        if(Math.abs(correction[axis])>Math.abs(extra[at]))extra[at]=correction[axis]*.82;
+      }
+      largest=Math.max(largest,distance);
+    }
+    for(let at=0;at<mesh.positions.length;at++)mesh.positions[at]+=extra[at];
+    mesh.fitStats.scalpContactVertices=adjusted;
     return largest;
   }
   function enforceSurfaceClearance(mesh,minDistance,maxCorrection,accept=()=>true){
@@ -604,17 +758,40 @@
     for(let vertex=0;vertex<mesh.positions.length/3;vertex++){const at=vertex*3,anchor=currentSurfaceAnchor(mesh,at);if(!accept(anchor))continue;const points=[0,1,2].map(corner=>importedRig.worldPoint(mesh.bindSurfaceIndices[at+corner])),frame=boundAttachmentFrame(mesh,at,points,anchor),position=[mesh.positions[at],mesh.positions[at+1],mesh.positions[at+2]],distance=dot(sub(position,anchor),frame.n),correction=clamp(minDistance-distance,0,maxCorrection);if(!correction)continue;for(let axis=0;axis<3;axis++)mesh.positions[at+axis]+=frame.n[axis]*correction;largest=Math.max(largest,correction);}
     return largest;
   }
-  function enforceFaceForwardClearance(mesh,minDistance=.010,maxCorrection=.120){
-    const head=partById.head?.positions;if(!head)return 0;const cell=.03,bins=new Map(),key=(x,y)=>`${Math.floor(x/cell)},${Math.floor(y/cell)}`;let largest=0,maxRequired=0,adjusted=0;
-    // Jaw and under-chin triangles legitimately point downwards, but a beard is
-    // still a visible layer over the front of that surface. A normal-only
-    // offset can therefore move the central beard down while leaving it behind
-    // the face. Build a small XY depth field from the *current deformed head*
-    // and place facial hair in front of that local envelope. This remains valid
-    // for both body models and after cheek, mouth and jaw changes, even when a
-    // proxy vertex was originally bound to the underside of the chin.
-    for(let at=0;at<head.length;at+=3){const id=key(head[at],head[at+1]),front=bins.get(id);if(front===undefined||head[at+2]>front)bins.set(id,head[at+2]);}
-    for(let at=0;at<mesh.positions.length;at+=3){if(mesh.positions[at+1]<2.08)continue;const cx=Math.floor(mesh.positions[at]/cell),cy=Math.floor(mesh.positions[at+1]/cell);let front=-Infinity;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){const value=bins.get(`${cx+dx},${cy+dy}`);if(value!==undefined)front=Math.max(front,value);}if(!Number.isFinite(front))continue;const required=front+minDistance-mesh.positions[at+2];maxRequired=Math.max(maxRequired,required);const correction=clamp(required,0,maxCorrection);if(!correction)continue;mesh.positions[at+2]+=correction;adjusted++;largest=Math.max(largest,correction);}if(mesh.fitStats){mesh.fitStats.faceForwardAdjusted=adjusted;mesh.fitStats.faceForwardRequired=maxRequired;}
+  function seatFacialHair(mesh){
+    const head=groomingHead(),mouth=bodyPrimitiveBounds('mouth');
+    if(!head||!mouth)return 0;
+    const moustache=/moustache/.test(mesh.id),chin=(head.bounds.min[1]+mouth.min[1])*.5;
+    let lift=0,largest=0,adjusted=0;
+    const shortMoustache=moustache&&!/dali/.test(mesh.id),source=shortMoustache?positionBounds(mesh.positions):null;
+    const lipLine=mouth.max[1]+.005;
+    const height=source?boundsSize(source)[1]:0;
+    const lipFit=source?clamp(source.max[1]-lipLine+.014,.044,.085)/height:1;
+    if(moustache&&!shortMoustache){
+      const centre=[];
+      const width=boundsSize(mouth)[0];
+      for(let at=0;at<mesh.positions.length;at+=3){
+        if(Math.abs(mesh.positions[at]-mouth.center[0])<width*.31)centre.push(mesh.positions[at+1]);
+      }
+      if(centre.length)lift=clamp(lipLine-percentile(centre,.18),-.035,.115);
+    }
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const beforeY=mesh.positions[at+1];
+      mesh.positions[at+1]=source?lipLine+(beforeY-source.min[1])*lipFit:beforeY+lift;
+      largest=Math.max(largest,Math.abs(mesh.positions[at+1]-beforeY));
+      const point=Array.from(mesh.positions.subarray(at,at+3));
+      if(!moustache&&point[1]<chin)continue;
+      const front=head.depth(point,2,1);
+      if(!Number.isFinite(front))continue;
+      const gap=point[2]-front;
+      const beardTip=step01(chin,mouth.min[1],point[1]);
+      const maximum=moustache ? .075 : .042+.055*(1-beardTip);
+      const fitted=front+clamp(gap,.008,maximum);
+      mesh.positions[at+2]=fitted;
+      if(Math.abs(fitted-point[2])>.002)adjusted++;
+      largest=Math.max(largest,Math.abs(lift),Math.abs(fitted-point[2]));
+    }
+    mesh.fitStats.faceContactVertices=adjusted;
     return largest;
   }
   function alignShoesToFeet(mesh){
@@ -1665,6 +1842,17 @@
         motion=Math.max(motion,fitCloseFittingLimbEnvelope(mesh));
       }mesh.fitStats={...(mesh.fitStats||{}),bound:!!bound,deformationMode:bound?'MakeHuman hosiery proxy binding + anatomical limb envelope':'continuous authored foot-calf-thigh frame transfer + anatomical limb envelope',maxMotion:motion,maxOffset:mesh.fitStats?.maxOffset||0,maxClearanceCorrection:motion,invalidVertices:mesh.fitStats?.invalidVertices||0,sourceError:mesh.fitStats?.sourceError||null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
     }
+    if(mesh.catalog?.category==='Hair'){
+      const proxyBound=!!importedRig.bundledModel&&updateMakeHumanBoundAsset(mesh);
+      if(!proxyBound){mesh.positions.set(mesh.restPositions);mesh.fitStats={bound:false,invalidVertices:0};}
+      mesh.fitStats.maxMotion=fitAuthoredHair(mesh,proxyBound);
+      mesh.fitStats.deformationMode='authored scalp fit';
+      mesh.fitStats.bound=true;
+      weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);
+      return;
+    }
     if(updateMakeHumanBoundAsset(mesh)){
       // MakeHuman's authored proxy equation is the source of truth. It fits
       // each asset vertex to the same base vertices used by MakeHuman itself,
@@ -1678,15 +1866,13 @@
         // remain bounded by the head.
         mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,alignEyewearToFace(mesh));mesh.fitStats.deformationMode+=' + anatomical head frame registration';
       }
-      else if(mesh.catalog?.category==='Hair'){mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,alignHairToScalp(mesh));mesh.fitStats.deformationMode+=' + authored scalp fit';}
       else if(mesh.catalog?.category==='Facial hair'){
         // MakeHuman facial hair already carries the same proxy binding as the
         // face. Preserve that authored mouth opening, and only prevent the mesh
         // from sinking through the skin. Radially reshaping the opening creates
         // broken moustache ends and angular holes on full beards.
-        prepareSurfaceBindings(mesh);mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,regularizeProxyDeformation(mesh,4,.55),fitFacialHairToMouth(mesh),clearBeardLipContour(mesh),enforceSurfaceClearance(mesh,.005,.045,anchor=>anchor[1]>2.08),enforceFaceForwardClearance(mesh,.003,.035));mesh.fitStats.deformationMode+=' + topology-regularized landmark face fit';
+        prepareSurfaceBindings(mesh);mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,regularizeProxyDeformation(mesh,4,.55),fitFacialHairToMouth(mesh),clearBeardLipContour(mesh),seatFacialHair(mesh));mesh.fitStats.deformationMode+=' + topology-regularized landmark face fit';
       }
-      else if(['Eyebrows','Eyelashes'].includes(mesh.catalog?.category)){prepareSurfaceBindings(mesh);mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,enforceSurfaceClearance(mesh,.003,.025,anchor=>anchor[1]>2.42));mesh.fitStats.deformationMode+=' + face-shape transfer';}
       else if(['Finger nails','Toe nails'].includes(mesh.catalog?.category)){prepareSurfaceBindings(mesh);const kind=mesh.catalog.category==='Finger nails'?'fingerNails':'toeNails';mesh.fitStats.maxMotion=Math.max(mesh.fitStats.maxMotion,alignDetailToNative(mesh,kind));mesh.fitStats.deformationMode+=' + native nail-surface registration';}
       else if(mesh.catalog?.category==='Shoes')mesh.fitStats.deformationMode+=' + per-foot authored proxy fit';
       else if(mesh.catalog?.category==='Gloves')mesh.fitStats.deformationMode+=' + per-hand authored proxy fit';
@@ -1725,10 +1911,8 @@
       const translations={};for(const [name,axes] of Object.entries(groups))translations[name]=axes.map(median);
       for(let vertex=0;vertex<count;vertex++){const at=vertex*3,translation=translations[paired?(mesh.restPositions[at]<0?'left':'right'):'all'];for(let axis=0;axis<3;axis++){const value=mesh.restPositions[at+axis]+translation[axis];mesh.positions[at+axis]=value;if(!Number.isFinite(value))invalid++;maxMotion=Math.max(maxMotion,Math.abs(translation[axis]));}}
       if(mesh.catalog.category==='Eyes')maxMotion=Math.max(maxMotion,alignEyesToSockets(mesh));
-      else if(['Eyebrows','Eyelashes'].includes(mesh.catalog.category)){maxMotion=Math.max(maxMotion,alignPeriocularAsset(mesh));maxMotion=Math.max(maxMotion,enforceSurfaceClearance(mesh,.0025,.035,anchor=>anchor[1]>2.15));}
+      else if(['Eyebrows','Eyelashes'].includes(mesh.catalog.category))maxMotion=Math.max(maxMotion,alignPeriocularAsset(mesh));
       else if(mesh.catalog.category==='Eyewear')maxMotion=Math.max(maxMotion,alignEyewearToFace(mesh));
-      if(mesh.catalog.category==='Facial hair'){const mouth=bodyPrimitiveBounds('mouth'),bounds=positionBounds(mesh.positions),beard=/beard/i.test(mesh.id),amount=beard?[.72,.72,.72]:[.82,.72,.82],targetY=(mouth?.center[1]??2.75)+(beard?-.10:.105),targetX=mouth?.center[0]??0,targetFront=(mouth?.max[2]??.08)+.014,scaledFront=bounds.center[2]+(bounds.max[2]-bounds.center[2])*amount[2],translation=[targetX-bounds.center[0],targetY-bounds.center[1],targetFront-scaledFront];for(let at=0;at<mesh.positions.length;at+=3)for(let axis=0;axis<3;axis++)mesh.positions[at+axis]=bounds.center[axis]+(mesh.positions[at+axis]-bounds.center[axis])*amount[axis]+translation[axis];maxMotion=Math.max(maxMotion,...translation.map(Math.abs));}
-      if(mesh.catalog.category==='Hair'){let top=-Infinity;for(let at=1;at<mesh.positions.length;at+=3)top=Math.max(top,mesh.positions[at]);if(top<2.65){const correction=3.15-top;for(let at=1;at<mesh.positions.length;at+=3)mesh.positions[at]+=correction;maxMotion=Math.max(maxMotion,correction);}}
       mesh.fitStats={bound:true,deformationMode:paired?'paired anatomical head frames':'rigid anatomical head frame',maxMotion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:invalid/3,sourceError:mesh.bindSourceError};
     }else if(prepareSurfaceBindings(mesh)){
       let maxMotion=0,maxOffset=0,maxClearanceCorrection=0,invalid=0;const preserveAuthoredShape=['Tops','Dresses','Bottoms','Skirts','Underlayers','Shoes','Gloves'].includes(mesh.catalog?.category),clearance=appearanceClearance(mesh.catalog?.category);
@@ -1822,9 +2006,21 @@
     if(software||!importedRig)return;const active=activeMeshAppearanceAssets();if(!active.length)return;ensureMeshAppearanceProgram();const pgr=meshAppearanceProgram;gl.useProgram(pgr.instance);gl.uniformMatrix4fv(pgr.vp,false,viewProjection);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     for(const entry of active){
       const mesh=ensureMeshAppearanceAsset(entry.id);if(!mesh)continue;if(mesh.fitRevision!==appearanceFitRevision){updateMeshAppearanceAsset(mesh);mesh.fitRevision=appearanceFitRevision;appearanceRefits++;}
-      const eyes=entry.category==='Eyes',grooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category),tintedGrooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category),source=eyes||grooming&&mesh.textureReady?(tintedGrooming?colour4(entry.colour||'#3b2a22'):[1,1,1,1]):grooming?colour4(entry.colour||'#35261f'):mesh.material.diffuseColor,colour=source?.length>=3?[source[0],source[1],source[2],Number.isFinite(mesh.material.opacity)?mesh.material.opacity:1]:colour4(entry.colour||'#2e4551'),accent=eyes?colour4(bodySettings.eyeColor||'#514c48'):colour4('#d0a36f'),fallback=mesh.textureAverage||colour,forceOpaque=opaqueAppearanceCategories.has(entry.category)&&!appearanceUsesTextureTransparency(mesh),depthBias={'Finger nails':.00016,'Toe nails':.00016,Hair:.00008,'Facial hair':.00005,Eyebrows:.00006,Eyelashes:.00007,Eyewear:.00004}[entry.category]||0;
-      gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,accent.slice(0,3));gl.uniform3fv(pgr.atlasFallback,fallback.slice(0,3));gl.uniform1f(pgr.fabric,entry.fabric);gl.uniform1f(pgr.useTexture,mesh.textureReady?1:0);gl.uniform1f(pgr.forceOpaque,forceOpaque?1:0);gl.uniform1f(pgr.alphaCutout,grooming&&!eyes?1:0);gl.uniform1f(pgr.depthBias,depthBias);gl.uniform1f(pgr.shininess,clamp(Number(mesh.material.shininess)||0,0,1));gl.uniform1f(pgr.eye,eyes?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform1i(pgr.texture,0);const draw=geometry=>{gl.bindBuffer(gl.ARRAY_BUFFER,geometry.pb);gl.vertexAttribPointer(pgr.pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.pos);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.nb);gl.vertexAttribPointer(pgr.norm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.norm);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.ub);gl.vertexAttribPointer(pgr.uv,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.uv);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);gl.drawElements(gl.TRIANGLES,geometry.count,geometry.indexType,0);};
-      draw(mesh.renderSurface?.revision===appearanceFitRevision?mesh.renderSurface:mesh);
+      const eyes=entry.category==='Eyes',grooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category);
+      const source=grooming?colour4(entry.colour||'#35261f'):eyes?[1,1,1,1]:mesh.material.diffuseColor;
+      const colour=source?.length>=3?[...source.slice(0,3),Number.isFinite(mesh.material.opacity)?mesh.material.opacity:1]:colour4(entry.colour||'#2e4551');
+      const accent=eyes?colour4(bodySettings.eyeColor||'#514c48'):colour4('#d0a36f'),fallback=mesh.textureAverage||colour;
+      const forceOpaque=opaqueAppearanceCategories.has(entry.category)&&!appearanceUsesTextureTransparency(mesh);
+      const depthBias={'Finger nails':.00016,'Toe nails':.00016,Hair:.00008,'Facial hair':.00005,Eyebrows:.00006,Eyelashes:.00007,Eyewear:.00004}[entry.category]||0;
+      const translucentStrands=grooming&&mesh.textureReady&&mesh.alphaMap?.opaqueFraction<.99;
+      gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,accent.slice(0,3));gl.uniform3fv(pgr.atlasFallback,fallback.slice(0,3));gl.uniform1f(pgr.fabric,entry.fabric);gl.uniform1f(pgr.useTexture,mesh.textureReady?1:0);gl.uniform1f(pgr.forceOpaque,forceOpaque?1:0);gl.uniform1f(pgr.alphaCutout,translucentStrands?2:grooming?1:0);gl.uniform1f(pgr.depthBias,depthBias);gl.uniform1f(pgr.shininess,clamp(Number(mesh.material.shininess)||0,0,1));gl.uniform1f(pgr.eye,eyes?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform1i(pgr.texture,0);const draw=geometry=>{gl.bindBuffer(gl.ARRAY_BUFFER,geometry.pb);gl.vertexAttribPointer(pgr.pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.pos);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.nb);gl.vertexAttribPointer(pgr.norm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.norm);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.ub);gl.vertexAttribPointer(pgr.uv,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.uv);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);gl.drawElements(gl.TRIANGLES,geometry.count,geometry.indexType,0);};
+      const surface=mesh.renderSurface?.revision===appearanceFitRevision?mesh.renderSurface:mesh;
+      draw(surface);
+      if(translucentStrands){
+        // Keep the solid strands in the depth buffer while allowing their finer
+        // edges to blend with the layers behind them.
+        gl.uniform1f(pgr.alphaCutout,3);gl.depthMask(false);draw(surface);gl.depthMask(true);
+      }
     }gl.disable(gl.BLEND);
   }
 
@@ -1865,10 +2061,16 @@
   function sampleBodyHair(part,male){
     if(bodyHairSamples.has(part))return bodyHairSamples.get(part);
     const samples=[],id=part.id,upper=id.endsWith('_upper_arm'),thigh=id.endsWith('_thigh');
-    const onArm=upper||id.endsWith('_forearm'),onLeg=thigh||id.endsWith('_calf');
+    const onArm=upper||id.endsWith('_forearm')||id.endsWith('_hand'),onLeg=thigh||id.endsWith('_calf');
     const trunk=id==='torso'||id==='pelvis'||thigh,nearAxilla=id==='torso'||upper;
     const positions=part.restPositions,normals=part.restNormals,uvs=part.uvs,indices=part.indices;
     if(!positions||!normals||!(onArm||onLeg||trunk)){return samples;}
+    const sides=Object.fromEntries(['left','right'].map(side=>{
+      const shoulder=importedRig?.accessoryJoint(side,'upperarm01',true);
+      const wrist=importedRig?.accessoryJoint(side,'wrist',true);
+      const arm=shoulder&&wrist?sub(wrist,shoulder):null;
+      return [side,{shoulder,arm,armLengthSquared:arm?dot(arm,arm):0}];
+    }));
     let state=(indices.length|1)^0x91E10DA5;
     const random=()=>{
       state^=state<<13;state^=state>>>17;state^=state<<5;
@@ -1880,21 +2082,34 @@
     for(let offset=0;offset<indices.length;offset+=3){
       const ids=[indices[offset],indices[offset+1],indices[offset+2]];
       const vertices=ids.map(index=>positions.subarray(index*3,index*3+3));
-      const area=Math.hypot(...cross(sub(vertices[1],vertices[0]),sub(vertices[2],vertices[0])))*.5;
-      const expected=area*790;
+      const edge=sub(vertices[1],vertices[0]),other=sub(vertices[2],vertices[0]);
+      const first=dot(edge,edge),second=dot(other,other),shared=dot(edge,other),det=first*second-shared*shared;
+      if(det<1e-13)continue;
+      const expected=Math.sqrt(det)*650;
       const count=Math.floor(expected+random());
       if(!count)continue;
-      const us=ids.map(index=>uvs[index*2]);
+      const us=ids.map(index=>uvs[index*2]),vs=ids.map(index=>1-uvs[index*2+1]);
       if(Math.max(...us)-Math.min(...us)>.5){for(let index=0;index<3;index++)if(us[index]<.5)us[index]+=1;}
+      const side=vertices[0][0]<0?'left':'right',joints=sides[side];
+      const armInfluences=onArm||nearAxilla?ids.map(index=>importedRig?.armWeight(side,part.sourceIndices[index])??0):null;
+      const toUV=direction=>{
+        const along=dot(direction,edge),across=dot(direction,other);
+        const a=(second*along-shared*across)/det,b=(first*across-shared*along)/det;
+        return [a*(us[1]-us[0])+b*(us[2]-us[0]),a*(vs[1]-vs[0])+b*(vs[2]-vs[0])];
+      };
       for(let index=0;index<count;index++){
         const radius=Math.sqrt(random()),angle=random(),weights=[1-radius,radius*(1-angle),radius*angle];
         const [x,y,z]=[0,1,2].map(axis=>vertices.reduce((sum,point,vertex)=>sum+point[axis]*weights[vertex],0));
         const [nx,ny,nz]=[0,1,2].map(axis=>ids.reduce((sum,vertex,index)=>sum+normals[vertex*3+axis]*weights[index],0));
         const ax=Math.abs(x),front=step01(depth+.04,depth+.22,z)*step01(.10,.51,nz);
         const back=step01(.08,.27,depth-z)*step01(.10,.51,-nz);
-        const axilla=nearAxilla
-          ?1.68*falloff(ax,male?.71:.70,.12)*falloff(y,male?1.88:1.86,.13)
-            *falloff(z,male?-.65:-.49,.18)*step01(.02,.53,Math.max(-ny,-nx*Math.sign(x)))
+        const armInfluence=armInfluences?.reduce((sum,value,corner)=>sum+value*weights[corner],0)??0;
+        const shoulder=joints.shoulder;
+        const axilla=nearAxilla&&shoulder
+          ?1.40*falloff(ax,Math.abs(shoulder[0])-(male?.08:.01),.105)
+            *falloff(y,shoulder[1]-.31,.115)*falloff(z,shoulder[2]+.025,.18)
+            *envelope(armInfluence,.09,.96,.20)*(.42+.58*step01(.08,.72,Math.max(-ny,-nx*Math.sign(x))))
+            *(1-step01(.42,.88,Math.abs(nz)))
           :0;
         const chest=trunk
           ?front*(.78*envelope(y,1.12,male?2.19:2.08,.25)*falloff(ax,.18,.43)
@@ -1906,14 +2121,25 @@
         const glute=trunk
           ?back*.55*falloff(y,male?.22:.12,.31)*falloff(ax,.29,.26)*envelope(y,-.45,.68,.19)*step01(.03,.13,ax)
           :0;
-        const arm=onArm?(upper?.70*(1-step01(1.60,1.99,y))*step01(.85,1.05,ax):.80)*(.73+.27*step01(-.2,.65,nz)):0;
+        const armPosition=onArm&&joints.armLengthSquared
+          ?dot(sub([x,y,z],shoulder),joints.arm)/joints.armLengthSquared:0;
+        const arm=onArm
+          ?.77*envelope(armPosition,.06,1.02,.16)*step01(.30,.80,armInfluence)*(.75+.25*step01(-.25,.65,nz))
+          :0;
         const leg=onLeg?(thigh?.61*(1-step01(-.79,-.29,y)):.77)*(.67+.33*step01(-.49,.49,nz)):0;
         const coverage=[axilla,chest,backWeight,glute,arm,leg];
         const threshold=random();
         if(Math.max(...coverage)<threshold)continue;
         const u=us.reduce((sum,value,index)=>sum+value*weights[index],0)%1;
-        const v=1-ids.reduce((sum,vertex,index)=>sum+uvs[vertex*2+1]*weights[index],0);
-        samples.push({u,v,coverage,threshold,length:random(),tilt:random()-.5,bend:random()-.5,opacity:random()});
+        const v=vs.reduce((sum,value,index)=>sum+value*weights[index],0);
+        const facing=normal([nx,ny,nz]);
+        const flow=arm>Math.max(chest,backWeight,glute,axilla)&&joints.arm
+          ?normal(joints.arm)
+          :[Math.sign(x)*(glute>.14?.27:front>.25?-.20:.12),-1,0];
+        let tangent=normal(sub(flow,scale(facing,dot(flow,facing))));
+        if(Math.hypot(...tangent)<.5)tangent=normal(cross([0,0,1],facing));
+        const forward=toUV(tangent),crosswise=toUV(cross(facing,tangent));
+        samples.push({u,v,coverage,threshold,forward,crosswise,length:random(),tilt:random()-.5,bend:random()-.5,opacity:random()});
       }
     }
     bodyHairSamples.set(part,samples);
@@ -1945,16 +2171,25 @@
           const coverage=Math.max(...sample.coverage.map((value,index)=>switches[index]?value:0));
           if(sample.threshold>density*coverage)continue;
           const underarm=switches[0]&&sample.coverage[0]>.24;
-          const length=(underarm?5.3+sample.length*6:3.1+sample.length*5.2)*height*W/1024;
-          const direction=sample.tilt*(underarm?1.6:.97),dx=Math.sin(direction)*length,dy=Math.cos(direction)*length;
-          const y=sample.v*H,bend=sample.bend*length*.64;
-          ctx.globalAlpha=.31+sample.opacity*.41;
-          ctx.lineWidth=Math.max(.56,W/1400)*(underarm?1.24:1);
-          const x=sample.u*W;
-          const wraps=x<length?[x,x+W]:x>W-length?[x,x-W]:[x];
+          const length=(underarm ? .028+sample.length*.049 : .011+sample.length*.028)*height;
+          const direction=sample.tilt*(underarm?1.9:1.25);
+          const size=[W,H];
+          const tip=size.map((pixels,axis)=>
+            clamp((sample.forward[axis]*Math.cos(direction)+sample.crosswise[axis]*Math.sin(direction))*length,-.024,.024)*pixels);
+          const control=size.map((pixels,axis)=>tip[axis]*.46+
+            clamp(sample.crosswise[axis]*sample.bend*length*.52,-.009,.009)*pixels);
+          const [dx,dy]=tip,x=sample.u*W,y=sample.v*H;
+          const reach=Math.max(Math.abs(dx),Math.abs(control[0]));
+          const pixelsPerUnit=Math.abs(sample.crosswise[0]*W*dy-sample.crosswise[1]*H*dx)/Math.max(.15,Math.hypot(dx,dy));
+          // The same strand diameter should not become a wide mark where the
+          // atlas compresses the skin around the armpit or a joint.
+          const brush=pixelsPerUnit*(underarm?.0038:.0031);
+          ctx.globalAlpha=(.28+sample.opacity*.48)*clamp(brush/.50,.28,1);
+          ctx.lineWidth=clamp(brush,.24,1.14);
+          const wraps=x<reach?[x,x+W]:x>W-reach?[x,x-W]:[x];
           for(const origin of wraps){
             ctx.beginPath();ctx.moveTo(origin,y);
-            ctx.quadraticCurveTo(origin+dx*.44+bend,y+dy*.39,origin+dx,y+dy);
+            ctx.quadraticCurveTo(origin+control[0],y+control[1],origin+dx,y+dy);
             ctx.stroke();
           }
         }
