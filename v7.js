@@ -425,7 +425,7 @@
   function analysisHTML(tattoo) {
     if(!tattoo)return 'Select a tattoo to measure deformation across the current pose.';
     const current=bridge.measureTattooDistortion(tattoo);
-    const tested=tattoo.analysisVersion===4&&tattoo.analysisKey===analysisKey(tattoo)?tattoo.analysisResult:null;
+    const tested=tattoo.analysisVersion===5&&tattoo.analysisKey===analysisKey(tattoo)?tattoo.analysisResult:null;
     const result=tested||current,rows=tested?(tattoo.analysisResults||[]):[];
     return `<div class="v7-risk ${result?.grade||'good'}"><b>${result?.grade==='high'?'High':result?.grade==='moderate'?'Moderate':'Low'} deformation risk</b><span>${result?.percent||0}% local stretch</span></div><div class="v7-legend"><i></i> low <i></i> moderate <i></i> high</div><button class="btn tiny" id="v7RangeTest">Test shoulders, elbows, hips & knees</button>${rows.length?`<div class="v7-joint-results" aria-label="Bilateral joint analysis">${rows.map(row=>`<div class="v7-joint-row ${row.grade}"><span>${esc(row.label)}</span><i><b style="width:${clamp(row.percent,0,100)}%"></b></i><output>${row.percent}%</output></div>`).join('')}</div><p>Worst tested pose: ${esc(tested.poseLabel)}. Each row tests that joint independently on both sides, combining skinned-surface stretch with a local elbow/knee crease estimate.</p>`:'<p>Current-pose estimate. Run the bilateral range test to check both sides of all major limb controls.</p>'}`;
   }
@@ -479,7 +479,7 @@
       if(!tattoos.includes(tattoo)||JSON.stringify(tattoo)!==originalPlacement||JSON.stringify(settings)!==originalSettings)return;
       tattoo.analysisResult=worst;
       tattoo.analysisResults=results;
-      tattoo.analysisVersion=4;
+      tattoo.analysisVersion=5;
       tattoo.analysisKey=analysisKey(tattoo);
       saveLayout(false);
       toast(`Eight-joint test complete · ${worst.percent}% worst-case stretch`);
@@ -570,8 +570,11 @@
   window.INK_ATLAS_SNAP_PLACEMENT=tattoo=>{
     if(!ui.guides||!ui.snap||!tattoo||tattoo.locked)return;
     const step=ui.grid/100;
-    tattoo.u=clamp(Math.round(tattoo.u/step)*step,0,1);
-    tattoo.v=clamp(Math.round(tattoo.v/step)*step,0,1);
+    const u=clamp(Math.round(tattoo.u/step)*step,0,1),v=clamp(Math.round(tattoo.v/step)*step,0,1);
+    if(bridge.canSnapTattoo(tattoo,u,v)){
+      tattoo.u=u;
+      tattoo.v=v;
+    }
     tattoo.rotation=Math.round((tattoo.rotation||0)/5)*5;
     markDirty(tattoo.part);
   };

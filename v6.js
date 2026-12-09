@@ -1996,6 +1996,7 @@
       if(!triangle)continue;
       const [u,v]=[0,1].map(axis=>triangle.reduce((sum,uv,index)=>sum+uv[axis]*hit.weights[index],0));
       if(u<0||u>1||v<0||v>1)continue;
+      if(mesh.armBoundary>0&&triangle.reduce((sum,uv,index)=>sum+uv[2]*hit.weights[index],0)<mesh.armBoundary)continue;
       const x=Math.min(127,Math.floor(u*128)),y=Math.min(127,Math.floor((1-v)*128));
       if(mesh.hitAlpha?.[(y*128+x)*4+3]>=7)return tattoo;
     }
@@ -2156,8 +2157,9 @@
   }
 
   function exactSurfaceBinding(part,u,v,surface){
-    if(!surface||!importedRig?.bundledModel||surface.model!==importedRig.bundledModel||
-      surface.part!==part.id||surface.u!==u||surface.v!==v)return null;
+    if(!surface||!importedRig||surface.part!==part.id||surface.u!==u||surface.v!==v)return null;
+    const matchesRig=importedRig.bundledModel?surface.model===importedRig.bundledModel:tattooSurfaceRigs.get(surface)===importedRig;
+    if(!matchesRig)return null;
     const {triangle,weights}=surface;
     if(!Number.isInteger(triangle)||triangle<0||triangle%3||triangle+2>=part.indices.length||
       !Array.isArray(weights)||weights.length!==3||!weights.every(value=>Number.isFinite(value)&&value>=0&&value<=1)||
@@ -2170,6 +2172,18 @@
     if(direct)return direct;
     const chart=getLimbChart(part);
     return chart?.nearestAtlasPoint(part,u,v)||bindingAcrossRegion(part,u,v);
+  }
+
+  function canSnapTattoo(tattoo,u,v){
+    const part=partById[tattoo.part];
+    const anchor=part&&exactSurfaceBinding(part,tattoo.u,tattoo.v,tattoo.surface);
+    if(!anchor)return true;
+    const snapped=uvBinding(part,u,v);
+    if(!snapped)return false;
+    const du=Math.abs(u-tattoo.u),dv=v-tattoo.v;
+    const intended=Math.hypot(Math.min(du,1-du)*part.circumference,dv*part.length);
+    return Math.hypot(...sub(bindingPosition(anchor),bindingPosition(snapped)))<=intended*2+.025
+      &&dot(bindingNormal(anchor),bindingNormal(snapped))>.5;
   }
 
   window.INK_ATLAS_SURFACE_WORLD_AT=(part,u,v,surface)=>{
@@ -2259,18 +2273,34 @@
       if(component!==vertex)parents.set(vertex,component);
       return component;
     };
-    const faces=[];
+    const faces=[],radiusSamples=[];
     for(const region of regions){
       const target=partById[region];
       if(!target)continue;
+      let minAlong=Infinity,maxAlong=-Infinity;
       for(let offset=0;offset<target.indices.length;offset+=3){
         const local=target.indices.subarray(offset,offset+3);
         const ids=Array.from(local,index=>target.sourceIndices[index]);
         const [first,second,third]=ids.map(vertex=>root(canonical(vertex)));
         if(second!==first)parents.set(second,first);
         if(third!==first&&third!==second)parents.set(third,first);
-        faces.push({region,offset,ids,local,coordinates:ids.map(coordinate)});
+        const coordinates=ids.map(coordinate);
+        for(const {along} of coordinates){
+          minAlong=Math.min(minAlong,along);
+          maxAlong=Math.max(maxAlong,along);
+        }
+        faces.push({region,offset,ids,local,coordinates});
       }
+      radiusSamples.push({along:(minAlong+maxAlong)*.5,radius:target.circumference/(Math.PI*2)});
+    }
+    radiusSamples.sort((a,b)=>a.along-b.along);
+    function radiusAt(along){
+      const upper=radiusSamples.findIndex(sample=>sample.along>=along);
+      if(upper<0)return radiusSamples.at(-1).radius;
+      if(upper===0)return radiusSamples[0].radius;
+      const a=radiusSamples[upper-1],b=radiusSamples[upper];
+      const blend=(along-a.along)/(b.along-a.along);
+      return a.radius+(b.radius-a.radius)*blend;
     }
     const components=new Map();
     for(const face of faces){
@@ -2300,7 +2330,7 @@
       fallbackByPart.set(target.id,{u,v,binding:nearest});
       return nearest;
     }
-    const chart={coordinate,component:vertex=>components.get(root(canonical(vertex)))||[],nearestAtlasPoint};
+    const chart={coordinate,radiusAt,component:vertex=>components.get(root(canonical(vertex)))||[],nearestAtlasPoint};
     charts.set(key,chart);
     return chart;
   }
@@ -2321,6 +2351,130 @@
     return result;
   }
 
+  // Paintable faces meet across render/UV splits. Use their welded skin
+  // vertices for connectivity, and retain the original face for skinning.
+  const decalTopologies=new WeakMap();
+  function decalTopology(rig){
+    if(decalTopologies.has(rig))return decalTopologies.get(rig);
+    const vertices=new Map(),canonical=id=>rig.peerIndices(id)[0];
+    const getVertex=id=>{
+      const key=canonical(id);
+      if(!vertices.has(key))vertices.set(key,{point:rig.neutralPoint(key),normal:[0,0,0],edges:new Map(),faces:[]});
+      return vertices.get(key);
+    };
+    for(const part of parts.filter(part=>part.paintable)){
+      for(let offset=0;offset<part.indices.length;offset+=3){
+        const local=part.indices.subarray(offset,offset+3);
+        const ids=Array.from(local,index=>part.sourceIndices[index]);
+        const corners=ids.map(getVertex);
+        if(new Set(corners).size!==3)continue;
+        const face={region:part.id,offset,ids,local,corners};
+        const [a,b,c]=corners.map(vertex=>vertex.point);
+        const faceNormal=cross(sub(b,a),sub(c,a));
+        for(let index=0;index<3;index++){
+          const from=corners[index],to=corners[(index+1)%3];
+          from.faces.push(face);
+          from.normal=add(from.normal,faceNormal);
+          if(!from.edges.has(to)){
+            const length=Math.hypot(...sub(from.point,to.point));
+            from.edges.set(to,length);
+            to.edges.set(from,length);
+          }
+        }
+      }
+    }
+    const rootBoundaries=new Map();
+    for(const vertex of vertices.values()){
+      vertex.normal=normal(vertex.normal);
+      const regions=new Set(vertex.faces.map(face=>face.region));
+      for(const region of regions){
+        const root=region.endsWith('_upper_arm')?'torso':region.endsWith('_thigh')?'pelvis':null;
+        if(!root||!regions.has(root))continue;
+        if(!rootBoundaries.has(region))rootBoundaries.set(region,[]);
+        rootBoundaries.get(region).push(vertex.point);
+      }
+    }
+    const topology={vertex:id=>vertices.get(canonical(id)),rootBoundaries};
+    decalTopologies.set(rig,topology);
+    return topology;
+  }
+
+  function transportTangent(tangent,from,to){
+    return normal(sub(tangent,scale(add(from,to),dot(tangent,to)/Math.max(.001,1+dot(from,to)))));
+  }
+
+  function buildConnectedDecal(tattoo,asset,topology,anchor,width){
+    const seeds=anchor.ids.map(topology.vertex);
+    if(seeds.some(vertex=>!vertex))return null;
+    const center=bindingPosition(anchor),facing=bindingNormal(anchor);
+    const up=Math.abs(facing[1])<.95?[0,1,0]:[0,0,-1];
+    const vertical=normal(sub(up,scale(facing,dot(up,facing))));
+    const horizontal=normal(cross(vertical,facing));
+    const height=width/(asset.ratio||1);
+    // Walk outward over skin edges, transporting the artwork axes over the
+    // curvature. Nearby geometry across an air gap is never a candidate.
+    const limit=Math.min(7,Math.hypot(width,height)*.72+.1),step=.015;
+    const queue=Array.from({length:Math.floor(limit/step)+1},()=>[]);
+    const mapped=new Map(),faces=new Set();
+    function visit(vertex,distance,x,y,axis){
+      if(distance>limit||distance>=(mapped.get(vertex)?.distance??Infinity))return;
+      const entry={vertex,distance,x,y,axis};
+      mapped.set(vertex,entry);
+      queue[Math.floor(distance/step)].push(entry);
+    }
+    for(const vertex of seeds){
+      const offset=sub(vertex.point,center);
+      visit(vertex,Math.hypot(...offset),dot(offset,horizontal),dot(offset,vertical),transportTangent(horizontal,facing,vertex.normal));
+    }
+    for(const bucket of queue)for(const entry of bucket){
+      const {vertex,distance,x,y,axis}=entry;
+      if(mapped.get(vertex)!==entry)continue;
+      for(const face of vertex.faces)faces.add(face);
+      const localUp=cross(vertex.normal,axis);
+      for(const [next,length] of vertex.edges){
+        if(dot(vertex.normal,next.normal)<-.25||distance+length>=(mapped.get(next)?.distance??Infinity)||distance+length>limit)continue;
+        const edge=sub(next.point,vertex.point);
+        const nextAxis=transportTangent(axis,vertex.normal,next.normal),nextUp=cross(next.normal,nextAxis);
+        visit(next,distance+length,x+dot(edge,add(axis,nextAxis))*.5,y+dot(edge,add(localUp,nextUp))*.5,nextAxis);
+      }
+    }
+    const c=Math.cos(tattoo.rotation*RAD),s=Math.sin(tattoo.rotation*RAD);
+    const mesh={nodes:[],uvs:[],indices:[],hitUVs:new Map(),grid:0,exactSurface:true,armBoundary:0};
+    for(const face of faces){
+      const coords=face.corners.map(vertex=>mapped.get(vertex));
+      if(coords.some(point=>!point))continue;
+      const artwork=coords.map(({x,y})=>[.5+(x*c+y*s)/width,.5+(-x*s+y*c)/height]);
+      addDecalFace(mesh,face,artwork);
+    }
+    return mesh.indices.length?finishDecalFaces(mesh):null;
+  }
+
+  function addDecalFace(mesh,{region,offset,ids,local},artwork){
+    if([0,1].some(axis=>artwork.every(uv=>uv[axis]<0)||artwork.every(uv=>uv[axis]>1)))return;
+    const weights=[[1,0,0],[0,1,0],[0,0,1]];
+    let polygon=artwork.map((uv,index)=>({uv,weights:weights[index]}));
+    for(const [axis,bound,sign] of [[0,0,1],[0,1,-1],[1,0,1],[1,1,-1]]){
+      polygon=clipArtworkPolygon(polygon,axis,bound,sign);
+      if(polygon.length<3)return;
+    }
+    if(mesh.armBoundary>0)polygon=clipArtworkPolygon(polygon,2,mesh.armBoundary,1);
+    if(polygon.length<3)return;
+    const start=mesh.nodes.length;
+    if(!mesh.hitUVs.has(region))mesh.hitUVs.set(region,new Map());
+    mesh.hitUVs.get(region).set(offset,artwork);
+    for(const vertex of polygon){
+      mesh.nodes.push({ids,local,weights:vertex.weights,region});
+      mesh.uvs.push(vertex.uv[0],vertex.uv[1]);
+    }
+    for(let vertex=1;vertex+1<polygon.length;vertex++)mesh.indices.push(start,start+vertex,start+vertex+1);
+  }
+
+  function finishDecalFaces(mesh){
+    mesh.uvs=new Float32Array(mesh.uvs);
+    mesh.indices=mesh.nodes.length>65535?new Uint32Array(mesh.indices):new Uint16Array(mesh.indices);
+    return mesh;
+  }
+
   function buildLimbDecal(tattoo,part,asset,chart,anchor){
     const turn=Math.PI*2,unwrap=(angle,reference)=>angle+turn*Math.round((reference-angle)/turn);
     const anchorPoints=anchor.ids.map(chart.coordinate),reference=anchorPoints[0].angle;
@@ -2333,44 +2487,40 @@
     const armBoundary=clamp(influence-.12,0,.62);
     const width=Math.max(.025,tattoo.size*part.circumference),height=width/(asset.ratio||1);
     const angle=(tattoo.rotation||0)*RAD,c=Math.cos(angle),s=Math.sin(angle);
-    const radius=part.circumference/turn;
-    const nodes=[],uvs=[],indices=[],hitUVs=new Map();
-    const basis=[[1,0,0],[0,1,0],[0,0,1]];
-    for(const {region,offset,ids,local,coordinates} of chart.component(anchor.ids[0])){
-      const angles=coordinates.map(point=>unwrap(point.angle,coordinates[0].angle));
+    const radius=chart.radiusAt(originHeight);
+    const mesh={nodes:[],uvs:[],indices:[],hitUVs:new Map(),grid:0,exactSurface:true,armBoundary};
+    for(const face of chart.component(anchor.ids[0])){
+      const angles=face.coordinates.map(point=>unwrap(point.angle,face.coordinates[0].angle));
       const midpoint=(angles[0]+angles[1]+angles[2])/3;
       const longitudeShift=unwrap(midpoint,originAngle)-midpoint;
-      const artwork=coordinates.map((point,index)=>{
+      const artwork=face.coordinates.map((point,index)=>{
         const x=(angles[index]+longitudeShift-originAngle)*radius,y=point.along-originHeight;
         return [.5+(x*c+y*s)/width,.5+(-x*s+y*c)/height,point.armInfluence];
       });
-      if([0,1].some(axis=>artwork.every(uv=>uv[axis]<0)||artwork.every(uv=>uv[axis]>1)))continue;
-      let polygon=artwork.map((uv,index)=>({uv,weights:basis[index]}));
-      for(const [axis,bound,sign] of [[0,0,1],[0,1,-1],[1,0,1],[1,1,-1],[2,armBoundary,1]]){
-        polygon=clipArtworkPolygon(polygon,axis,bound,sign);
-        if(polygon.length<3)break;
-      }
-      if(polygon.length<3)continue;
-      const start=nodes.length;
-      if(!hitUVs.has(region))hitUVs.set(region,new Map());
-      hitUVs.get(region).set(offset,artwork);
-      for(const vertex of polygon){
-        nodes.push({ids,local,weights:vertex.weights,region});
-        uvs.push(vertex.uv[0],vertex.uv[1]);
-      }
-      for(let vertex=1;vertex+1<polygon.length;vertex++)indices.push(start,start+vertex,start+vertex+1);
+      addDecalFace(mesh,face,artwork);
     }
-    return {nodes,uvs:new Float32Array(uvs),indices:nodes.length>65535?new Uint32Array(indices):new Uint16Array(indices),
-      grid:0,hitUVs,exactSurface:true};
+    return finishDecalFaces(mesh);
   }
 
   function buildDecalBinding(tattoo, part, asset) {
     const centerBinding=placementBinding(part,tattoo.u,tattoo.v,tattoo.surface);
     if(!centerBinding)return null;
     const chart=getLimbChart(part);
+    const width=Math.max(.025,tattoo.size*part.circumference);
+    const isRoot=part.id.endsWith('_upper_arm')||part.id.endsWith('_thigh');
+    if(!chart||isRoot){
+      const topology=decalTopology(importedRig);
+      const center=bindingPosition(centerBinding);
+      const nearRoot=isRoot&&topology.rootBoundaries.get(part.id)?.some(point=>
+        Math.hypot(...sub(point,center))<=Math.min(.23,.05+width*.28));
+      if(!chart||nearRoot){
+        const connected=buildConnectedDecal(tattoo,asset,topology,centerBinding,width);
+        if(connected)return connected;
+      }
+    }
     if(chart)return buildLimbDecal(tattoo,part,asset,chart,centerBinding);
     const angle = tattoo.rotation * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
-    const width = Math.max(.025, tattoo.size * part.circumference), height = width / (asset.ratio || 1);
+    const height = width / (asset.ratio || 1);
     const limb = /(?:upper_arm|forearm|hand|thigh|calf|foot)$/.test(part.id);
     // Keep triangles short over the curvature of a wrapped limb decal.
     const wrap = (Math.abs(width * c) + Math.abs(height * s)) / part.circumference;
@@ -2422,21 +2572,37 @@
     const canvas = document.createElement('canvas'); canvas.width = canvas.height = 512; const ctx = canvas.getContext('2d');
     const source = tattoo.colorMode === 'mono' ? tintedImage(image, tattoo.inkColor || '#171717') : image;
     const healing = tattoo.healing || 'healed', healingFilter = healing === 'fresh' ? 'saturate(112%) contrast(108%)' : healing === 'aged' ? 'saturate(58%) contrast(88%) brightness(108%) blur(.35px)' : healing === 'faded' ? 'saturate(42%) contrast(76%) brightness(114%) blur(.55px)' : 'saturate(94%) contrast(96%)';
-    ctx.filter = `saturate(${tattoo.saturation ?? 100}%) hue-rotate(${tattoo.hue ?? 0}deg) ${healingFilter}`; const density=clamp((tattoo.inkDensity ?? 88)/100,.45,1.15);ctx.globalAlpha = Math.min(1,(healing === 'fresh' ? 1 : healing === 'aged' ? .72 : healing === 'faded' ? .52 : .88)*density); ctx.drawImage(source, 0, 0, 512, 512); ctx.globalAlpha = 1;
+    const density=clamp((tattoo.inkDensity??88)/100,.45,1.15);
+    const opacity=Math.min(1,(healing==='fresh'?1:healing==='aged'?.72:healing==='faded'?.52:.88)*density);
+    ctx.filter=`saturate(${tattoo.saturation??100}%) hue-rotate(${tattoo.hue??0}deg) ${healingFilter}`;
+    ctx.globalAlpha=opacity;
+    ctx.drawImage(source,0,0,512,512);
+    ctx.globalAlpha=1;
+    if(asset.reference&&tattoo.colorMode!=='mono'){
+      const pixels=ctx.getImageData(0,0,512,512),data=pixels.data;
+      const corners=[[2,2],[509,2],[2,509],[509,509]].map(([x,y])=>(y*512+x)*4);
+      const background=[0,1,2].map(channel=>corners.reduce((sum,at)=>sum+data[at+channel],0)/corners.length);
+      const neutral=Math.max(...background)-Math.min(...background)<18;
+      const backing=Math.min(...background)>215||Math.max(...background)<40;
+      const uniform=corners.every(at=>data[at+3]>=opacity*255*.95
+        &&background.every((value,channel)=>Math.abs(data[at+channel]-value)<18));
+      // Preserve the supplied alpha and coloured artwork. Only remove the
+      // uniform white or black backing found in opaque reference images.
+      if(neutral&&backing&&uniform){
+        let inkRemains=false;
+        for(let index=0;index<data.length;index+=4){
+          const distance=Math.hypot(data[index]-background[0],data[index+1]-background[1],data[index+2]-background[2]);
+          data[index+3]=Math.round(data[index+3]*clamp((distance-9)/42,0,1));
+          inkRemains||=data[index+3]>16;
+        }
+        if(inkRemains)ctx.putImageData(pixels,0,0);
+      }
+    }
     if (tattoo.mask && tattoo.mask !== 'none') {
       ctx.globalCompositeOperation = 'destination-in'; ctx.filter = 'none';
       if (tattoo.mask === 'ellipse') { ctx.beginPath(); ctx.ellipse(256, 256, 230, 246, 0, 0, Math.PI * 2); ctx.fill(); }
       else { const gradient = ctx.createLinearGradient(0, 64, 0, 480); gradient.addColorStop(0, 'rgba(0,0,0,0)'); gradient.addColorStop(.22, '#000'); gradient.addColorStop(.78, '#000'); gradient.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = gradient; ctx.fillRect(0, 0, 512, 512); }
       ctx.globalCompositeOperation = 'source-over';
-    }
-    if (asset.reference && tattoo.colorMode !== 'mono') {
-      const pixels = ctx.getImageData(0, 0, 512, 512), data = pixels.data, corners = [[2, 2], [509, 2], [2, 509], [509, 509]];
-      const background = [0, 1, 2].map(channel => corners.reduce((sum, [x, y]) => sum + data[(y * 512 + x) * 4 + channel], 0) / corners.length);
-      for (let i = 0; i < data.length; i += 4) {
-        const distance = Math.hypot(data[i] - background[0], data[i + 1] - background[1], data[i + 2] - background[2]);
-        data[i + 3] = Math.round(data[i + 3] * clamp((distance - 9) / 42, 0, 1));
-      }
-      ctx.putImageData(pixels, 0, 0);
     }
     gl.bindTexture(gl.TEXTURE_2D, mesh.texture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -2610,8 +2776,9 @@
     sizeLine.innerHTML = '<span>Calibrated tattoo width</span><label class="cm-entry"><input id="tattooWidthCm" aria-label="Tattoo width in centimetres" type="number" min="1" max="95" step="0.1"><b>cm</b></label><small id="tattooMetricDetail"></small>';
     const scale=bodySettings.heightCm/6.88*bodyPart.circumference;
     const input=sizeLine.querySelector('#tattooWidthCm'),detail=sizeLine.querySelector('#tattooMetricDetail');
-    input.min=(.035*scale).toFixed(1);
-    input.max=(.78*scale).toFixed(1);
+    const bounds=tattooSizeBounds(tattoo);
+    input.min=(bounds.min*scale).toFixed(1);
+    input.max=(bounds.max*scale).toFixed(1);
     const updateSizeEstimate=(commit=false)=>{
       const {width,height}=tattooDimensions(tattoo);
       if(commit||document.activeElement!==input)input.value=width.toFixed(1);
@@ -2621,7 +2788,7 @@
     $('inspector').appendChild(sizeLine);
     input.oninput=()=>{
       if(!input.value||!Number.isFinite(input.valueAsNumber))return;
-      tattoo.size=clamp(input.valueAsNumber/scale,.035,.78);
+      tattoo.size=clamp(input.valueAsNumber/scale,bounds.min,bounds.max);
       $('sizeRange').value=tattoo.size;
       $('sizeOut').textContent=`${Math.round(tattoo.size*100)}%`;
       updateSizeEstimate();
@@ -3069,7 +3236,7 @@
     return result;
   }
   window.InkAtlasV7Bridge = {
-    bodySettings, loadAppearanceAsset, layoutReady:initialLayoutReady, appearanceCatalog, tattooDimensions, measureTattooDistortion, createTattooPoseSampler, decalMeshStats, decalMeshes, focusBodyRegion, updateHeightRuler,
+    bodySettings, loadAppearanceAsset, layoutReady:initialLayoutReady, appearanceCatalog, tattooDimensions, measureTattooDistortion, createTattooPoseSampler, decalMeshStats, decalMeshes, focusBodyRegion, updateHeightRuler, canSnapTattoo,
     equipAppearanceAsset, removeAppearanceAsset, appearanceAssetStats, appearanceAssetTopologyStats, garmentTriangleClearanceStats, footwearRegistrationStats, bodyMorphRegionStats, bodyPartStats:id=>{const part=partById[id];return part?positionBounds(part.positions):null;}, visibleAppearanceAssetIds:()=>activeMeshAppearanceAssets().map(entry=>entry.id), appearanceBodyMaskStats:()=>({...appearanceBodyMaskState}), appearancePassStats:()=>appearancePasses().map(({part,bounds,worldMin,worldMax,offset})=>({part,bounds,worldMin,worldMax,offset})), appearanceClipStats:()=>appearanceBodyClipBoxes(), appearancePerformanceStats:()=>({fitRevision:appearanceFitRevision,refits:appearanceRefits}), isAppearanceAssetEquipped:id=>(bodySettings.equippedAssets||[]).includes(id),
     resetAnalysisBaselines: () => { for (const mesh of decalMeshes.values()) mesh.neutralPositions = null; },
     markAllDirty: () => { parts.forEach(part => part.dirty = true); requestDraw(); },
