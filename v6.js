@@ -421,14 +421,83 @@
   function ensureMeshAppearanceProgram() {
     if (meshAppearanceProgram || software) return;
     const vertex = `attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;uniform mat4 uViewProjection;uniform float uDepthBias;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vNormal=aNormal;vPosition=aPosition;vUV=aUV;gl_Position=uViewProjection*vec4(aPosition,1.);gl_Position.z-=uDepthBias*gl_Position.w;}`;
-    const fragment = `precision mediump float;uniform vec4 uColour;uniform vec3 uAccent;uniform vec3 uAtlasFallback;uniform float uFabric;uniform float uUseTexture;uniform float uForceOpaque;uniform float uAlphaCutout;uniform float uShininess;uniform float uEye;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vec3 n=normalize(vNormal)*(gl_FrontFacing?1.:-1.);float key=max(0.,dot(n,normalize(vec3(-.55,.82,1.1))));float fill=max(0.,dot(n,normalize(vec3(.72,.22,.40))));float light=.50+.39*key+.11*fill;float grain=uFabric*.018*sin(vPosition.x*155.)*sin(vPosition.y*190.);vec4 sample=texture2D(uTexture,vUV);float texelVisible=step(.035,sample.a);vec3 sampleColour=mix(uAtlasFallback,sample.rgb,texelVisible);float luma=dot(sampleColour,vec3(.299,.587,.114));float sourceChroma=max(sampleColour.r,max(sampleColour.g,sampleColour.b))-min(sampleColour.r,min(sampleColour.g,sampleColour.b));float iris=smoothstep(.035,.12,sourceChroma)*(1.-smoothstep(.86,.98,luma))*uEye;vec3 selectedIris=mix(uAccent*.40,uAccent*1.16,clamp(luma*1.45,0.,1.));vec3 textured=mix(sampleColour,selectedIris,iris*.96);float grooming=step(.5,uAlphaCutout);vec3 plain=mix(mix(uAccent,uColour.rgb,.90+.06*key),uColour.rgb,grooming);
-float referenceLuma=dot(uAtlasFallback,vec3(.299,.587,.114));float strands=clamp(sqrt((luma+.025)/(referenceLuma+.025)),.55,1.48);
-vec3 colour=mix(plain,mix(textured*uColour.rgb,uColour.rgb*strands,grooming),uUseTexture);float spec=pow(max(0.,dot(reflect(-normalize(vec3(-.55,.82,1.1)),n),normalize(vec3(0.,0.,1.)))),mix(8.,72.,uShininess))*.18*uShininess;float sampledAlpha=mix(sample.a,step(.012,sample.a),step(.2,uFabric));sampledAlpha=mix(sampledAlpha,smoothstep(.07,.65,sample.a),grooming);float alpha=uColour.a*mix(1.,sampledAlpha,uUseTexture);alpha=mix(alpha,uColour.a,uForceOpaque);if(alpha<.035)discard;
+    const fragment = `precision mediump float;uniform vec4 uColour;uniform vec3 uAccent;uniform vec3 uAtlasFallback;uniform float uFabric;uniform float uUseTexture;uniform float uForceOpaque;uniform float uAlphaCutout;uniform float uShininess;uniform float uEye;uniform float uFiber;uniform vec3 uCameraEye;uniform sampler2D uTexture;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;${studioLighting}
+void main(){vec3 n=normalize(vNormal)*(gl_FrontFacing?1.:-1.);vec3 light=studioLight(n);
+float key=max(0.,dot(n,studioKey()));
+float grain=uFabric*.018*sin(vPosition.x*155.)*sin(vPosition.y*190.);vec4 sample=texture2D(uTexture,vUV);float texelVisible=step(.035,sample.a);vec3 sampleColour=mix(uAtlasFallback,sample.rgb,texelVisible);float luma=dot(sampleColour,vec3(.299,.587,.114));float sourceChroma=max(sampleColour.r,max(sampleColour.g,sampleColour.b))-min(sampleColour.r,min(sampleColour.g,sampleColour.b));float iris=smoothstep(.035,.12,sourceChroma)*(1.-smoothstep(.86,.98,luma))*uEye;vec3 selectedIris=mix(uAccent*.40,uAccent*1.16,clamp(luma*1.45,0.,1.));vec3 textured=mix(sampleColour,selectedIris,iris*.96);float grooming=step(.5,uAlphaCutout);vec3 plain=mix(mix(uAccent,uColour.rgb,.90+.06*key),uColour.rgb,grooming);
+float referenceLuma=dot(uAtlasFallback,vec3(.299,.587,.114));
+float strands=clamp(sqrt((luma+.025)/(referenceLuma+.025)),.55,1.48);
+vec3 colour=mix(plain,mix(textured*uColour.rgb,uColour.rgb*strands,grooming),uUseTexture);
+vec3 view=normalize(uCameraEye-vPosition);
+float halfAngle=max(0.,dot(n,normalize(studioKey()+view)));
+float spec=pow(halfAngle,mix(8.,72.,uShininess))*.18*uShininess;
+float fiberSheen=pow(halfAngle,15.)*(.018+.017*strands);
+spec=mix(spec,fiberSheen,uFiber);
+float sampledAlpha=mix(sample.a,step(.012,sample.a),step(.2,uFabric));
+float fineAlpha=smoothstep(.03,.88,sample.a);
+sampledAlpha=mix(sampledAlpha,mix(smoothstep(.07,.65,sample.a),fineAlpha,uFiber),grooming);
+float alpha=mix(uColour.a*mix(1.,sampledAlpha,uUseTexture),uColour.a,uForceOpaque);
+if(alpha<.025)discard;
 if(uAlphaCutout>1.5&&uAlphaCutout<2.5&&alpha<.84)discard;
 if(uAlphaCutout>2.5&&alpha>=.84)discard;
 gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     const instance = gl.createProgram(); gl.attachShader(instance, shader(gl.VERTEX_SHADER, vertex)); gl.attachShader(instance, shader(gl.FRAGMENT_SHADER, fragment)); gl.linkProgram(instance);
-    meshAppearanceProgram = { instance, pos:gl.getAttribLocation(instance,'aPosition'), norm:gl.getAttribLocation(instance,'aNormal'), uv:gl.getAttribLocation(instance,'aUV'), vp:gl.getUniformLocation(instance,'uViewProjection'), depthBias:gl.getUniformLocation(instance,'uDepthBias'), colour:gl.getUniformLocation(instance,'uColour'), accent:gl.getUniformLocation(instance,'uAccent'), atlasFallback:gl.getUniformLocation(instance,'uAtlasFallback'), fabric:gl.getUniformLocation(instance,'uFabric'), useTexture:gl.getUniformLocation(instance,'uUseTexture'), forceOpaque:gl.getUniformLocation(instance,'uForceOpaque'), alphaCutout:gl.getUniformLocation(instance,'uAlphaCutout'), shininess:gl.getUniformLocation(instance,'uShininess'), eye:gl.getUniformLocation(instance,'uEye'), texture:gl.getUniformLocation(instance,'uTexture') };
+    meshAppearanceProgram = { instance, pos:gl.getAttribLocation(instance,'aPosition'), norm:gl.getAttribLocation(instance,'aNormal'), uv:gl.getAttribLocation(instance,'aUV'), vp:gl.getUniformLocation(instance,'uViewProjection'), depthBias:gl.getUniformLocation(instance,'uDepthBias'), colour:gl.getUniformLocation(instance,'uColour'), accent:gl.getUniformLocation(instance,'uAccent'), atlasFallback:gl.getUniformLocation(instance,'uAtlasFallback'), fabric:gl.getUniformLocation(instance,'uFabric'), useTexture:gl.getUniformLocation(instance,'uUseTexture'), forceOpaque:gl.getUniformLocation(instance,'uForceOpaque'), alphaCutout:gl.getUniformLocation(instance,'uAlphaCutout'), shininess:gl.getUniformLocation(instance,'uShininess'), eye:gl.getUniformLocation(instance,'uEye'), fiber:gl.getUniformLocation(instance,'uFiber'), cameraEye:gl.getUniformLocation(instance,'uCameraEye'), texture:gl.getUniformLocation(instance,'uTexture') };
+  }
+  function featherGroomingTexture(mesh,image){
+    if(!['Hair','Facial hair'].includes(mesh.catalog?.category))return image;
+    const count=mesh.restPositions.length/3,vertices=new Uint32Array(count);
+    vertices.forEach((_,i)=>{vertices[i]=i;});
+    for(const group of assetSeamGroups(mesh))for(const at of group)vertices[at/3]=group[0]/3;
+    const edges=new Map();
+    for(let at=0;at<mesh.indices.length;at+=3){
+      for(let corner=0;corner<3;corner++){
+        const a=mesh.indices[at+corner],b=mesh.indices[at+(corner+1)%3];
+        const va=vertices[a],vb=vertices[b];
+        if(va===vb)continue;
+        const key=Math.min(va,vb)*count+Math.max(va,vb);
+        edges.set(key,edges.has(key)?null:[a,b,mesh.indices[at+(corner+2)%3]]);
+      }
+    }
+    const canvas=document.createElement('canvas'),W=image.naturalWidth,H=image.naturalHeight;
+    canvas.width=W;canvas.height=H;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,0,0);
+    let source;
+    try{source=ctx.getImageData(0,0,W,H).data;}catch(_){return image;}
+    const alphaAt=(x,y)=>source[(clamp(Math.round(y),0,H-1)*W+clamp(Math.round(x),0,W-1))*4+3]/255;
+    ctx.globalCompositeOperation='destination-out';
+    // Feather the open ends of strands. Welded texture seams are interior
+    // edges, so this leaves the density through the crown and beard intact.
+    for(const edge of edges.values()){
+      if(!edge)continue;
+      const uv=vertex=>[mesh.uvs[vertex*2]*W,(1-mesh.uvs[vertex*2+1])*H];
+      const [[x,y],[bx,by],[cx,cy]]=edge.map(uv);
+      const dx=bx-x,dy=by-y,length=Math.hypot(dx,dy);
+      if(length<1.5||length>Math.max(W,H)*.65)continue;
+      const signedAltitude=(dx*(cy-y)-dy*(cx-x))/length;
+      const a=Array.from(mesh.restPositions.subarray(edge[0]*3,edge[0]*3+3));
+      const b=Array.from(mesh.restPositions.subarray(edge[1]*3,edge[1]*3+3));
+      const c=Array.from(mesh.restPositions.subarray(edge[2]*3,edge[2]*3+3));
+      const axis=sub(b,a),axisLength=Math.hypot(...axis);
+      const altitude=axisLength>0?Math.hypot(...cross(axis,sub(c,a)))/axisLength:0;
+      if(altitude<.001||Math.abs(signedAltitude)<.8)continue;
+      const width=clamp(Math.abs(signedAltitude)/altitude*.006,.6,3.0);
+      const nx=-dy/length*Math.sign(signedAltitude),ny=dx/length*Math.sign(signedAltitude);
+      const edgeAlpha=[.20,.50,.80].map(t=>alphaAt(x+dx*t+nx*.65,y+dy*t+ny*.65));
+      // Leave opaque overlapping cards dense. The source alpha identifies the
+      // drawn strand edges, which can accept a softer falloff without striping.
+      const transparentEdge=edgeAlpha.some(value=>value>.08&&value<.93);
+      if(!transparentEdge)continue;
+      const gradient=ctx.createLinearGradient(x,y,x+nx*width,y+ny*width);
+      gradient.addColorStop(0,'rgba(0,0,0,.52)');
+      gradient.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.fillStyle=gradient;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(bx,by);
+      ctx.lineTo(bx+nx*width,by+ny*width);ctx.lineTo(x+nx*width,y+ny*width);
+      ctx.fill();
+    }
+    return canvas;
   }
   function ensureMeshAppearanceAsset(id) {
     if (meshAppearanceCache.has(id)) return meshAppearanceCache.get(id);
@@ -456,7 +525,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     let bindWeights=null,bindWeightDivisor=255;if(raw.bindWeights&&raw.bindWeightType==='q16x2'){const encoded=typedArrayFromBase64(raw.bindWeights,Uint16Array),count=restPositions.length/3;bindWeights=new Float32Array(count*3);for(let vertex=0;vertex<count;vertex++){const a=raw.bindWeightMin[0]+encoded[vertex*2]*raw.bindWeightScale[0],b=raw.bindWeightMin[1]+encoded[vertex*2+1]*raw.bindWeightScale[1];bindWeights[vertex*3]=a;bindWeights[vertex*3+1]=b;bindWeights[vertex*3+2]=1-a-b;}bindWeightDivisor=1;}else if(raw.bindWeights){bindWeights=typedArrayFromBase64(raw.bindWeights,raw.bindWeightType==='u16'?Uint16Array:Uint8Array);bindWeightDivisor=raw.bindWeightType==='u16'?65535:255;}
     const mesh = { id, catalog, material:raw.material||{}, textureURL:raw.texture||'', textureReady:false, restPositions, positions:restPositions.slice(), normals:new Float32Array(restPositions.length), uvs, indices, watchParts:raw.watchParts?typedArrayFromBase64(raw.watchParts,Uint8Array):null, deleteVerts:raw.deleteVerts?typedArrayFromBase64(raw.deleteVerts,Uint16Array):null, bindIndices:raw.bindIndices?typedArrayFromBase64(raw.bindIndices,Uint16Array):null, bindWeights, bindWeightDivisor, bindOffsets, bindScaleRefs:raw.bindScaleRefs||null, bindCanonicalScale:Number(raw.canonicalScale)||6.88/(8.4967- -8.4488), bindRig:null, bindLocalOffsets:null, bindFrameScales:null, bindNeutralAnchors:null, bindRestPositions:null, bindSourceError:null, fitStats:null, count:indices.length, indexType:indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT, pb:gl.createBuffer(), nb:gl.createBuffer(), ub:gl.createBuffer(), ib:gl.createBuffer(), texture:gl.createTexture() };
     recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.ub);gl.bufferData(gl.ARRAY_BUFFER,mesh.uvs,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
-    if(mesh.textureURL){const image=new Image();image.onload=()=>{if(meshAppearanceCache.get(id)!==mesh||gl.isContextLost())return;gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);try{const size=128,canvas=document.createElement('canvas');canvas.width=canvas.height=size;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(image,0,0,size,size);const rgba=context.getImageData(0,0,size,size).data,alpha=new Uint8Array(size*size);let opaque=0,weight=0,red=0,green=0,blue=0;for(let pixel=0;pixel<alpha.length;pixel++){const a=rgba[pixel*4+3];alpha[pixel]=a;if(a>=250)opaque++;if(a>=96){const w=a/255;weight+=w;red+=rgba[pixel*4]*w;green+=rgba[pixel*4+1]*w;blue+=rgba[pixel*4+2]*w;}}let sampled=0,sampledOpaque=0,sampledLow=0,sampledAlpha=0;const triangleStride=Math.max(1,Math.floor(mesh.indices.length/3/6000)),sampleWeights=[[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]];for(let tri=0;tri<mesh.indices.length/3;tri+=triangleStride){const ids=[mesh.indices[tri*3],mesh.indices[tri*3+1],mesh.indices[tri*3+2]];for(const weights of sampleWeights){let u=0,v=0;for(let corner=0;corner<3;corner++){u+=mesh.uvs[ids[corner]*2]*weights[corner];v+=mesh.uvs[ids[corner]*2+1]*weights[corner];}const x=Math.min(size-1,Math.max(0,Math.round(u*(size-1)))),y=Math.min(size-1,Math.max(0,Math.round((1-v)*(size-1)))),a=alpha[y*size+x];sampled++;sampledAlpha+=a;if(a>=250)sampledOpaque++;if(a<96)sampledLow++;}}mesh.alphaMap={data:alpha,size,opaqueFraction:opaque/alpha.length,sampledOpaqueFraction:sampled?sampledOpaque/sampled:1,sampledLowFraction:sampled?sampledLow/sampled:0,sampledMean:sampled?sampledAlpha/(255*sampled):1};mesh.texturePixels={data:new Uint8ClampedArray(rgba),size};if(weight)mesh.textureAverage=[red/(255*weight),green/(255*weight),blue/(255*weight),1];}catch(_){}mesh.textureReady=!mesh.generatedAccessoryGeometry;delete mesh.backing;if((bodySettings.equippedAssets||[]).includes(id))updateAppearanceBodyMask();requestDraw();};image.src=mesh.textureURL;}
+    if(mesh.textureURL){const image=new Image();image.onload=()=>{if(meshAppearanceCache.get(id)!==mesh||gl.isContextLost())return;gl.bindTexture(gl.TEXTURE_2D,mesh.texture);const surface=featherGroomingTexture(mesh,image);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surface);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);try{const size=128,canvas=document.createElement('canvas');canvas.width=canvas.height=size;const context=canvas.getContext('2d',{willReadFrequently:true});context.drawImage(surface,0,0,size,size);const rgba=context.getImageData(0,0,size,size).data,alpha=new Uint8Array(size*size);let opaque=0,weight=0,red=0,green=0,blue=0;for(let pixel=0;pixel<alpha.length;pixel++){const a=rgba[pixel*4+3];alpha[pixel]=a;if(a>=250)opaque++;if(a>=96){const w=a/255;weight+=w;red+=rgba[pixel*4]*w;green+=rgba[pixel*4+1]*w;blue+=rgba[pixel*4+2]*w;}}let sampled=0,sampledOpaque=0,sampledLow=0,sampledAlpha=0;const triangleStride=Math.max(1,Math.floor(mesh.indices.length/3/6000)),sampleWeights=[[1/3,1/3,1/3],[.5,.5,0],[0,.5,.5],[.5,0,.5]];for(let tri=0;tri<mesh.indices.length/3;tri+=triangleStride){const ids=[mesh.indices[tri*3],mesh.indices[tri*3+1],mesh.indices[tri*3+2]];for(const weights of sampleWeights){let u=0,v=0;for(let corner=0;corner<3;corner++){u+=mesh.uvs[ids[corner]*2]*weights[corner];v+=mesh.uvs[ids[corner]*2+1]*weights[corner];}const x=Math.min(size-1,Math.max(0,Math.round(u*(size-1)))),y=Math.min(size-1,Math.max(0,Math.round((1-v)*(size-1)))),a=alpha[y*size+x];sampled++;sampledAlpha+=a;if(a>=250)sampledOpaque++;if(a<96)sampledLow++;}}mesh.alphaMap={data:alpha,size,opaqueFraction:opaque/alpha.length,sampledOpaqueFraction:sampled?sampledOpaque/sampled:1,sampledLowFraction:sampled?sampledLow/sampled:0,sampledMean:sampled?sampledAlpha/(255*sampled):1};mesh.texturePixels={data:new Uint8ClampedArray(rgba),size};if(weight)mesh.textureAverage=[red/(255*weight),green/(255*weight),blue/(255*weight),1];}catch(_){}mesh.textureReady=!mesh.generatedAccessoryGeometry;delete mesh.backing;if((bodySettings.equippedAssets||[]).includes(id))updateAppearanceBodyMask();requestDraw();};image.src=mesh.textureURL;}
     meshAppearanceCache.set(id,mesh);return mesh;
   }
   function attachmentFrame(points) {
@@ -946,15 +1015,14 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     for(let pass=0;pass<passes;pass++){const next=field.slice();for(let vertex=0;vertex<mesh.vertexNeighbours.length;vertex++){const neighbours=mesh.vertexNeighbours[vertex];if(neighbours.length<2)continue;const at=vertex*3;for(let axis=0;axis<3;axis++){let average=0;for(const other of neighbours)average+=field[other*3+axis];average/=neighbours.length;next[at+axis]=field[at+axis]+(average-field[at+axis])*strength;}}field=next;}
     let largest=0;for(let at=0;at<mesh.positions.length;at++){const value=neutral[at]+field[at];largest=Math.max(largest,Math.abs(value-mesh.positions[at]));mesh.positions[at]=value;}return largest;
   }
-  function weldCoincidentAssetSeams(mesh){
-    // OBJ/glTF conversion duplicates a geometric vertex at every UV or
-    // material boundary. MakeHuman proxy weights can then deform those copies
-    // differently, opening the waist, inseam, sleeves and boot shafts even
-    // though they occupied exactly the same source position. Keep the visual
-    // split for texturing, but force each coincident group back to one deformed
-    // position after all fitting operations.
+  function assetSeamGroups(mesh){
     if(!mesh.seamGroups){const groups=new Map();for(let at=0;at<mesh.restPositions.length;at+=3){const key=`${Math.round(mesh.restPositions[at]*1e5)},${Math.round(mesh.restPositions[at+1]*1e5)},${Math.round(mesh.restPositions[at+2]*1e5)}`;if(!groups.has(key))groups.set(key,[]);groups.get(key).push(at);}mesh.seamGroups=[...groups.values()].filter(group=>group.length>1);}
-    let largest=0;for(const group of mesh.seamGroups){const mean=[0,0,0];for(const at of group)for(let axis=0;axis<3;axis++)mean[axis]+=mesh.positions[at+axis]/group.length;for(const at of group)for(let axis=0;axis<3;axis++){largest=Math.max(largest,Math.abs(mean[axis]-mesh.positions[at+axis]));mesh.positions[at+axis]=mean[axis];}}
+    return mesh.seamGroups;
+  }
+  function weldCoincidentAssetSeams(mesh){
+    // Share coincident positions while preserving UV splits for texturing.
+    const groups=assetSeamGroups(mesh);
+    let largest=0;for(const group of groups){const mean=[0,0,0];for(const at of group)for(let axis=0;axis<3;axis++)mean[axis]+=mesh.positions[at+axis]/group.length;for(const at of group)for(let axis=0;axis<3;axis++){largest=Math.max(largest,Math.abs(mean[axis]-mesh.positions[at+axis]));mesh.positions[at+axis]=mean[axis];}}
     if(mesh.fitStats){mesh.fitStats.weldedSeams=mesh.seamGroups.length;mesh.fitStats.maxSeamCorrection=largest;}return largest;
   }
   function meshTopologyComponents(mesh){
@@ -2050,7 +2118,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   const opaqueAppearanceCategories=new Set(['Tops','Dresses','Bottoms','Skirts','Underlayers','Shoes','Gloves']);
   function appearanceUsesTextureTransparency(mesh){const opacity=Number(mesh?.material?.opacity);if(Number.isFinite(opacity)&&opacity<.985)return true;return /fishnet|transparent|sheer|lace|mesh|netting|tulle|veil/i.test(mesh?.id||'');}
   function renderMeshAppearanceAssets(){
-    if(software||!importedRig)return;const active=activeMeshAppearanceAssets();if(!active.length)return;ensureMeshAppearanceProgram();const pgr=meshAppearanceProgram;gl.useProgram(pgr.instance);gl.uniformMatrix4fv(pgr.vp,false,viewProjection);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    if(software||!importedRig)return;const active=activeMeshAppearanceAssets();if(!active.length)return;ensureMeshAppearanceProgram();const pgr=meshAppearanceProgram;gl.useProgram(pgr.instance);gl.uniformMatrix4fv(pgr.vp,false,viewProjection);gl.uniform3fv(pgr.cameraEye,cam.eye);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     for(const entry of active){
       const mesh=ensureMeshAppearanceAsset(entry.id);if(!mesh)continue;if(mesh.fitRevision!==appearanceFitRevision){updateMeshAppearanceAsset(mesh);mesh.fitRevision=appearanceFitRevision;appearanceRefits++;}
       const eyes=entry.category==='Eyes',grooming=['Hair','Facial hair','Eyebrows','Eyelashes'].includes(entry.category);
@@ -2059,8 +2127,9 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       const accent=eyes?colour4(bodySettings.eyeColor||'#514c48'):colour4('#d0a36f'),fallback=mesh.textureAverage||colour;
       const forceOpaque=opaqueAppearanceCategories.has(entry.category)&&!appearanceUsesTextureTransparency(mesh);
       const depthBias={'Finger nails':.00016,'Toe nails':.00016,Hair:.00008,'Facial hair':.00005,Eyebrows:.00006,Eyelashes:.00007,Eyewear:.00004}[entry.category]||0;
-      const translucentStrands=grooming&&mesh.textureReady&&mesh.alphaMap?.opaqueFraction<.99;
-      gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,accent.slice(0,3));gl.uniform3fv(pgr.atlasFallback,fallback.slice(0,3));gl.uniform1f(pgr.fabric,entry.fabric);gl.uniform1f(pgr.useTexture,mesh.textureReady?1:0);gl.uniform1f(pgr.forceOpaque,forceOpaque?1:0);gl.uniform1f(pgr.alphaCutout,translucentStrands?2:grooming?1:0);gl.uniform1f(pgr.depthBias,depthBias);gl.uniform1f(pgr.shininess,clamp(Number(mesh.material.shininess)||0,0,1));gl.uniform1f(pgr.eye,eyes?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform1i(pgr.texture,0);const draw=geometry=>{gl.bindBuffer(gl.ARRAY_BUFFER,geometry.pb);gl.vertexAttribPointer(pgr.pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.pos);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.nb);gl.vertexAttribPointer(pgr.norm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.norm);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.ub);gl.vertexAttribPointer(pgr.uv,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.uv);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);gl.drawElements(gl.TRIANGLES,geometry.count,geometry.indexType,0);};
+      const fibers=entry.category==='Hair'||entry.category==='Facial hair';
+      const translucentStrands=grooming&&mesh.textureReady&&(fibers||mesh.alphaMap?.opaqueFraction<.99);
+      gl.uniform4fv(pgr.colour,colour);gl.uniform3fv(pgr.accent,accent.slice(0,3));gl.uniform3fv(pgr.atlasFallback,fallback.slice(0,3));gl.uniform1f(pgr.fabric,entry.fabric);gl.uniform1f(pgr.useTexture,mesh.textureReady?1:0);gl.uniform1f(pgr.forceOpaque,forceOpaque?1:0);gl.uniform1f(pgr.alphaCutout,translucentStrands?2:grooming?1:0);gl.uniform1f(pgr.depthBias,depthBias);gl.uniform1f(pgr.shininess,clamp(Number(mesh.material.shininess)||0,0,1));gl.uniform1f(pgr.eye,eyes?1:0);gl.uniform1f(pgr.fiber,fibers?1:0);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,mesh.texture);gl.uniform1i(pgr.texture,0);const draw=geometry=>{gl.bindBuffer(gl.ARRAY_BUFFER,geometry.pb);gl.vertexAttribPointer(pgr.pos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.pos);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.nb);gl.vertexAttribPointer(pgr.norm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.norm);gl.bindBuffer(gl.ARRAY_BUFFER,geometry.ub);gl.vertexAttribPointer(pgr.uv,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(pgr.uv);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,geometry.ib);gl.drawElements(gl.TRIANGLES,geometry.count,geometry.indexType,0);};
       const surface=mesh.renderSurface?.revision===appearanceFitRevision?mesh.renderSurface:mesh;
       draw(surface);
       if(translucentStrands){
@@ -2196,15 +2265,46 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   refreshTexture = function refreshTextureV6(p) {
     const ctx = p.ctx, W = p.canvas.width, H = p.canvas.height;
     ctx.clearRect(0, 0, W, H);
-    ctx.fillStyle = ({
+    const baseColour = ({
       skin: bodySettings.skinTone || '#dfc8b3', cloth: '#82909c', areola: '#c29a88', nipple: '#ae8172',
       navel: '#8e6c5b', shadow: '#9d796a', eyewhite: '#f2eee8', iris: '#514c48', brow: '#8e7064', lip: bodySettings.lipColor || '#ba9485'
     }[p.color] || '#dfc8b3');
+    ctx.fillStyle=baseColour;
+    if(software)p.softwareColour=colour4(baseColour).slice(0,3).map(value=>value*255);
     ctx.fillRect(0, 0, W, H);
     if(p.id==='torso'&&p.restPositions&&p.uvs){
       const female=bodySettings.modelType==='female';
       p.nippleUVs??=nippleSurfaceUVs(p,female);
-      const skin=colour4(bodySettings.skinTone||'#dfc8b3').slice(0,3),natural=(scale,rose)=>`rgb(${skin.map((value,index)=>Math.round(clamp(value*scale+rose[index],0,1)*255)).join(',')})`,areola=natural(.72,[.095,.025,.022]),nipple=natural(.56,[.12,.032,.028]),size=.55+clamp(finiteNumber(bodySettings.nippleSize,50),0,200)*.007,areolaW=(female?.011:.012)*size,areolaH=(female?.024:.017)*size,nippleW=(female?.004:.0045)*size,nippleH=(female?.0085:.0065)*size;for(const uv of p.nippleUVs||[])for(const wrap of [-1,0,1]){const x=(uv[0]+wrap)*W,y=(1-uv[1])*H;ctx.fillStyle=areola;ctx.beginPath();ctx.ellipse(x,y,W*areolaW,H*areolaH,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=nipple;ctx.beginPath();ctx.ellipse(x,y,W*nippleW,H*nippleH,0,0,Math.PI*2);ctx.fill();}
+      const skin=colour4(bodySettings.skinTone||'#dfc8b3').slice(0,3);
+      const tint=(shade,rose,opacity)=>`rgba(${skin.map((value,index)=>Math.round(clamp(value*shade+rose[index],0,1)*255)).join(',')},${opacity})`;
+      const size=.55+clamp(finiteNumber(bodySettings.nippleSize,50),0,200)*.007;
+      const areolaWidth=(female?.011:.012)*size,areolaHeight=(female?.024:.017)*size;
+      const nippleWidth=(female?.004:.0045)*size,nippleHeight=(female?.0085:.0065)*size;
+      const areola=[
+        [0,tint(.70,[.095,.025,.022],1)],
+        [.69,tint(.74,[.085,.024,.021],.95)],
+        [.87,tint(.79,[.074,.020,.019],.67)],
+        [1,'transparent']
+      ];
+      const nipple=[
+        [0,tint(.59,[.12,.036,.034],1)],
+        [.62,tint(.54,[.12,.03,.028],1)],
+        [1,'transparent']
+      ];
+      const blend=(x,y,width,height,stops)=>{
+        ctx.save();ctx.translate(x,y);ctx.scale(width,height);
+        const gradient=ctx.createRadialGradient(0,0,0,0,0,1);
+        for(const [offset,color] of stops)gradient.addColorStop(offset,color);
+        ctx.fillStyle=gradient;
+        ctx.fillRect(-1,-1,2,2);
+        ctx.restore();
+      };
+      // Keep both pigments centered on the same anatomical landmark UV.
+      for(const uv of p.nippleUVs||[])for(const wrap of [-1,0,1]){
+        const x=(uv[0]+wrap)*W,y=(1-uv[1])*H;
+        blend(x,y,W*areolaWidth,H*areolaHeight,areola);
+        blend(x,y,W*nippleWidth,H*nippleHeight,nipple);
+      }
     }
     if(p.color==='skin'&&p.restPositions&&p.uvs){
       const switches=['armpitHair','torsoHair','backHair','buttHair','armHair','legHair'].map(key=>bodySettings[key]);
@@ -2892,7 +2992,8 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   function ensureDecalProgram() {
     if (software || decalProgram) return;
     const vertex = `attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;uniform mat4 uViewProjection;varying vec3 vNormal;varying vec2 vUV;void main(){vNormal=aNormal;vUV=aUV;gl_Position=uViewProjection*vec4(aPosition,1.);}`;
-    const fragment = `precision mediump float;uniform sampler2D uTexture;uniform float uOpacity;uniform float uAnalysis;uniform vec3 uAnalysisColor;varying vec3 vNormal;varying vec2 vUV;void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 n=normalize(vNormal);float light=.68+.24*max(0.,dot(n,normalize(vec3(-.55,.8,1.1))))+.08*max(0.,dot(n,normalize(vec3(.7,.25,.4))));vec3 base=ink.rgb*light;gl_FragColor=vec4(mix(base,uAnalysisColor,uAnalysis*.48),ink.a*uOpacity);}`;
+    const fragment = `precision mediump float;uniform sampler2D uTexture;uniform float uOpacity;uniform float uAnalysis;uniform vec3 uAnalysisColor;varying vec3 vNormal;varying vec2 vUV;${studioLighting}
+void main(){vec4 ink=texture2D(uTexture,vUV);if(ink.a<.025)discard;vec3 base=ink.rgb*mix(vec3(1.),studioLight(normalize(vNormal)),.64);gl_FragColor=vec4(mix(base,uAnalysisColor,uAnalysis*.48),ink.a*uOpacity);}`;
     decalProgram = gl.createProgram(); gl.attachShader(decalProgram, shader(gl.VERTEX_SHADER, vertex)); gl.attachShader(decalProgram, shader(gl.FRAGMENT_SHADER, fragment)); gl.linkProgram(decalProgram);
     decalProgram.locations = { pos: gl.getAttribLocation(decalProgram, 'aPosition'), norm: gl.getAttribLocation(decalProgram, 'aNormal'), uv: gl.getAttribLocation(decalProgram, 'aUV'), vp: gl.getUniformLocation(decalProgram, 'uViewProjection'), opacity: gl.getUniformLocation(decalProgram, 'uOpacity'), analysis: gl.getUniformLocation(decalProgram, 'uAnalysis'), analysisColor: gl.getUniformLocation(decalProgram, 'uAnalysisColor') };
   }

@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#111418"/><meta name="description" content="A local-first 3D tattoo placement simulator with pose analysis, colour planning and printable stencils."/>
 <link rel="manifest" href="manifest.json"/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232a221e'/%3E%3Cpath d='M16 5l3.2 7.8L27 16l-7.8 3.2L16 27l-3.2-7.8L5 16l7.8-3.2z' fill='%23ebc9a4'/%3E%3C/svg%3E"/>
-<link rel="stylesheet" href="v6.css?v=1.6.258"/>
-<link rel="stylesheet" href="v7.css?v=1.6.258"/>
+<link rel="stylesheet" href="v6.css?v=1.6.260"/>
+<link rel="stylesheet" href="v7.css?v=1.6.260"/>
 <style>
 :root{--bg:#101318;--panel:#171b21;--elev:#20262e;--stroke:#313a44;--text:#f0ede6;--muted:#9da7ad;--accent:#d5a779;--accent2:#ebc9a4;--danger:#ea928e;--good:#98c5ad}*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}button,input,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent)}.app{display:grid;grid-template-rows:68px minmax(0,1fr);height:100dvh;min-height:620px}.top{display:flex;align-items:center;gap:18px;padding:12px 24px;border-bottom:1px solid var(--stroke);background:#15191e;z-index:5}.brand{display:flex;align-items:center;gap:12px;min-width:210px}.logo{width:38px;height:38px;border:1px solid #b88c65;border-radius:12px;display:grid;place-items:center;font-size:22px;font-family:Georgia,serif;color:var(--accent2);background:#2a221e}.wordmark{font-size:18px;font-weight:750;letter-spacing:.19em}.wordmark span{color:var(--accent)}.subbrand{font-size:10px;letter-spacing:.18em;color:var(--muted);margin-top:3px}.top .intro{color:var(--muted);font-size:12px;flex:1;line-height:1.4}.btn{background:var(--elev);color:var(--text);border:1px solid var(--stroke);padding:9px 12px;border-radius:9px;white-space:nowrap;font-size:12px;font-weight:650;transition:background .12s,border .12s}.btn:hover{background:#303841}.btn.gold{background:#bd9168;color:#101318;border-color:#d9ad83}.btn.gold:hover{background:#e0b78f}.btn.ghost{background:transparent}.btn.danger{color:#efb1ae}.btn.tiny{font-size:11px;padding:7px 9px}.topbuttons{display:flex;gap:8px}.layout{min-height:0;display:grid;grid-template-columns:290px minmax(350px,1fr) 294px;overflow:hidden}.sidebar{background:var(--panel);overflow-y:auto;scrollbar-color:#47505b transparent;padding:18px;border-right:1px solid var(--stroke)}.right{border-right:0;border-left:1px solid var(--stroke)}.sidebar h2{font-family:Georgia,serif;font-size:23px;margin:2px 0 3px;font-weight:400;letter-spacing:-.02em}.eyebrow{font-size:10px;letter-spacing:.17em;color:var(--accent);font-weight:750;text-transform:uppercase}.muted{color:var(--muted)}.sidebar p{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 14px}.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}.field label{font-size:11px;color:#b5bec5;font-weight:650}.search{width:100%;border:1px solid var(--stroke);background:#11161b;padding:10px 12px;border-radius:9px;color:var(--text);outline:0}.filter{display:flex;gap:5px;overflow-x:auto;margin-bottom:12px;padding-bottom:5px}.filter button{background:transparent;border:1px solid var(--stroke);border-radius:99px;padding:5px 10px;color:var(--muted);font-size:11px;white-space:nowrap}.filter button.on{background:#41362d;border-color:#a87a59;color:#f4cdab}.library{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.asset{border:1px solid var(--stroke);background:#1e242b;border-radius:12px;min-height:148px;text-align:left;color:var(--text);padding:9px;display:flex;flex-direction:column;gap:7px}.asset:hover,.asset.on{border-color:var(--accent);background:#272831}.asset .preview{height:83px;border-radius:8px;background:linear-gradient(145deg,#ebdfcf,#c6bba9);display:grid;place-items:center;overflow:hidden}.asset img{display:block;width:80%;height:82%;object-fit:contain;filter:contrast(1.18)}.assetname{font-size:11px;font-weight:650;line-height:1.3;min-height:26px}.assetkind{color:#a4abb1;font-size:10px}.separator{border-top:1px solid var(--stroke);margin:18px 0}.canvas-wrap{position:relative;background:radial-gradient(ellipse at 50% 45%,#29313b 0%,#151a21 70%,#101419 100%);overflow:hidden;touch-action:none}#glCanvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}#glCanvas.grabbing{cursor:grabbing}#glCanvas.placing{cursor:crosshair}.viewtools{position:absolute;top:20px;left:18px;right:18px;display:flex;align-items:start;justify-content:space-between;gap:10px;pointer-events:none}.viewtools>*{pointer-events:auto}.viewheading{font-size:10px;color:#d0b497;letter-spacing:.18em;font-weight:800}.viewtitle{font-size:21px;font-family:Georgia,serif;letter-spacing:-.02em;margin-top:3px}.viewopts{display:flex;gap:6px;flex-wrap:wrap;justify-content:end}.viewopts .btn{background:#242a32df;backdrop-filter:blur(9px)}.hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);border:1px solid #53585e77;background:#1f252cdd;border-radius:99px;padding:10px 16px;color:#c3c6cb;font-size:11px;white-space:nowrap;max-width:94%;text-overflow:ellipsis;overflow:hidden;pointer-events:none}.model-note{position:absolute;top:90px;left:18px;max-width:200px;font-size:11px;line-height:1.5;color:#a6b0b8}.scene-foot{position:absolute;bottom:16px;right:18px;font-size:10px;color:#79838d;pointer-events:none}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px}.pill{background:#292f37;border:1px solid var(--stroke);border-radius:99px;padding:5px 9px;font-size:10px;color:#d3b28c}.select-help{padding:16px;border:1px dashed #48505a;border-radius:12px;color:var(--muted);font-size:12px;line-height:1.7;margin-top:12px}.control{display:flex;align-items:center;gap:8px;margin:10px 0}.control label{width:62px;color:#b4bdc3;font-size:11px;flex:none}.control input[type=range]{flex:1;min-width:50px;accent-color:var(--accent)}.control output{width:40px;text-align:right;font-size:11px;color:#ece0d5;font-variant-numeric:tabular-nums}.inspector-preview{display:flex;align-items:center;gap:10px;padding:12px;background:#22272e;border-radius:11px;margin:12px 0}.inspector-preview img{width:52px;height:52px;object-fit:contain;background:#ddd2c2;border-radius:8px;padding:5px}.inspector-preview .nm{font-size:13px;font-weight:700}.inspector-preview .place{font-size:10px;color:var(--muted);margin-top:4px}.btnrow{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}.section-label{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin:19px 0 10px;font-weight:800}.placements{display:flex;flex-direction:column;gap:5px}.placed{display:flex;align-items:center;text-align:left;gap:9px;padding:8px;border:1px solid transparent;background:transparent;color:var(--text);border-radius:8px;width:100%}.placed:hover,.placed.on{background:#2a3038;border-color:#414b55}.placed .dot{width:26px;height:26px;flex:none;border-radius:7px;background:#e3d7c7;display:grid;place-items:center;color:#34302e;font-size:12px;font-family:Georgia,serif}.placed .body{flex:1;min-width:0;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.placed small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.footertext{font-size:10px;color:#7d8791;line-height:1.6;margin-top:14px}.toast{position:fixed;left:50%;bottom:36px;transform:translateX(-50%);background:#e9d1b5;color:#16191d;border-radius:12px;padding:11px 17px;font-size:12px;font-weight:700;box-shadow:0 15px 35px #0006;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none}.toast.show{opacity:1}.empty{font-size:12px;color:var(--muted);line-height:1.5;padding:14px}.mobilehelp{display:none}.tag{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:#ccaa82}.uploadbox{margin:14px 0 0}.uploadbox input{display:none}.uploadbox button{display:block;width:100%;padding:11px;border:1px dashed #8c7968;background:#27241f;border-radius:9px;color:#ecd3b6;font-size:12px;text-align:center;cursor:pointer}.top svg{width:14px;height:14px}.detailtxt{font-size:11px;line-height:1.65;color:#9da7ad}.intro a{color:var(--accent)}
 @media(max-width:1050px){.layout{grid-template-columns:240px minmax(340px,1fr) 250px}.sidebar{padding:13px}.top{padding:10px 14px}.top .intro{display:none}.brand{min-width:unset;flex:1}.btn{padding:9px}}
@@ -270,21 +270,23 @@ function recomputeBodyNormals(){
   for(let vertex=0;vertex<sources.length;vertex++){
    const id=sources[vertex],source=id*3,at=vertex*3;
    let nx=shared[source],ny=shared[source+1],nz=shared[source+2];
-   const headSkin=(p.id==='head'||p.id==='neck')&&importedRig.bundledModel;
-   const expandedChest=weldChest&&p.id==='torso';
-   if((headSkin||expandedChest)&&importedRig.primitiveKind(id)==='surface'){
-    const peers=importedRig.peerIndices(id);
-    if(peers.length>1){
-     let weld=1;
-     if(expandedChest){
-      const [x,y,z]=importedRig.neutralPoint(id);
-      weld=step01(1.19,1.42,y)*(1-step01(1.98,2.18,y))
-        *step01(.02,.10,z)*(1-step01(.73,.90,Math.abs(x)));
-     }
-     for(const peer of peers){
-      if(peer===id||importedRig.primitiveKind(peer)!=='surface')continue;
-      nx+=shared[peer*3]*weld;ny+=shared[peer*3+1]*weld;nz+=shared[peer*3+2]*weld;
-     }
+   const peers=importedRig.peerIndices(id);
+   if(peers.length>1&&importedRig.bundledModel&&importedRig.primitiveKind(id)==='surface'){
+    let weld=1;
+    if(weldChest&&p.id==='torso'){
+     const [x,y,z]=importedRig.neutralPoint(id);
+     weld=step01(1.19,1.42,y)*(1-step01(1.98,2.18,y))
+       *step01(.02,.10,z)*(1-step01(.73,.90,Math.abs(x)));
+    }
+    const originalLength=Math.hypot(nx,ny,nz);
+    for(const peer of peers){
+     if(peer===id||importedRig.primitiveKind(peer)!=='surface')continue;
+     const j=peer*3,px=shared[j],py=shared[j+1],pz=shared[j+2];
+     const similarity=(shared[source]*px+shared[source+1]*py+shared[source+2]*pz)
+       /Math.max(1e-12,originalLength*Math.hypot(px,py,pz));
+     // Keep authored creases while removing lighting steps along export seams.
+     const weight=weld*step01(.32,.68,similarity);
+     nx+=px*weight;ny+=py*weight;nz+=pz*weight;
     }
    }
    const length=Math.hypot(nx,ny,nz)||1;
@@ -313,11 +315,109 @@ if(software){
  gl=new Proxy({}, {get(o,key){if(key==='getShaderParameter'||key==='getProgramParameter')return ()=>true;if(key==='getAttribLocation')return ()=>0;return ()=>({})}});
 }
 
-const vShader=`attribute vec3 aPosition;attribute vec3 aNormal;attribute vec2 aUV;uniform mat4 uViewProjection;varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){vNormal=aNormal;vPosition=aPosition;vUV=aUV;gl_Position=uViewProjection*vec4(aPosition,1.);}`;
-const fShader=`precision mediump float;uniform sampler2D uTexture;uniform float uClipCount;uniform float uDefinition;uniform float uBodyScale;uniform vec3 uClipMin[16];uniform vec3 uClipMax[16];varying vec3 vNormal;varying vec3 vPosition;varying vec2 vUV;void main(){for(int ci=0;ci<16;ci++){if(float(ci)<uClipCount&&all(greaterThan(vPosition,uClipMin[ci]))&&all(lessThan(vPosition,uClipMax[ci])))discard;}vec3 n=normalize(vNormal);vec3 keyDir=normalize(vec3(-0.62,0.82,1.15));vec3 fillDir=normalize(vec3(0.78,0.25,0.42));float key=max(0.,dot(n,keyDir));float fill=max(0.,dot(n,fillDir));float rim=pow(1.-abs(dot(n,vec3(0.,0.,1.))),2.2);float bodyY=(vPosition.y+3.41)/max(.78,uBodyScale)-3.41;float ax=abs(vPosition.x);float front=smoothstep(-.38,-.04,vPosition.z);float sternum=exp(-95.*vPosition.x*vPosition.x)*smoothstep(.45,.85,bodyY)*smoothstep(2.25,1.7,bodyY)*front;float linea=exp(-75.*vPosition.x*vPosition.x)*smoothstep(.15,.55,bodyY)*smoothstep(1.48,1.05,bodyY)*front;float pecFold=exp(-180.*(bodyY-1.48)*(bodyY-1.48))*smoothstep(.10,.34,ax)*smoothstep(.82,.58,ax)*front;float absColumn=exp(-90.*(ax-.15)*(ax-.15))*smoothstep(.18,.45,bodyY)*smoothstep(1.43,1.12,bodyY)*front;float absBands=(exp(-150.*(bodyY-1.12)*(bodyY-1.12))+exp(-150.*(bodyY-.78)*(bodyY-.78))+exp(-150.*(bodyY-.44)*(bodyY-.44)))*absColumn;float oblique=exp(-70.*(ax-(.40+.08*bodyY))*(ax-(.40+.08*bodyY)))*smoothstep(.18,.42,bodyY)*smoothstep(1.42,1.12,bodyY)*front;float clavicle=exp(-105.*(bodyY-(1.94-.16*ax))*(bodyY-(1.94-.16*ax)))*smoothstep(.16,.56,ax)*smoothstep(.88,.68,ax)*front;float navel=exp(-210.*vPosition.x*vPosition.x-230.*(bodyY-.23)*(bodyY-.23))*front;float definition=1.-uDefinition*(.145*sternum+.105*linea+.095*pecFold+.085*absBands+.070*oblique+.070*clavicle)-(.045+.075*uDefinition)*navel;float light=(.43+.48*key+.16*fill+.08*rim)*definition;float spec=pow(max(0.,dot(n,normalize(keyDir+vec3(0.,0.,1.)))),32.)*.065;vec3 tex=texture2D(uTexture,vUV).rgb;gl_FragColor=vec4(tex*light+vec3(.018)+spec,1.0);}`;
+const studioLighting = `
+vec3 studioKey() { return vec3(-.406,.61,.68); }
+vec3 studioLight(vec3 n) {
+  float key=clamp(dot(n,studioKey())*.87+.13,0.,1.);
+  float fill=clamp(dot(n,vec3(.76,.19,.62))*.80+.20,0.,1.);
+  float back=clamp(dot(n,vec3(.19,.62,-.76))*.83+.17,0.,1.);
+  return vec3(.45,.46,.48)
+    +key*vec3(.46,.43,.40)
+    +fill*vec3(.17,.18,.19)
+    +back*vec3(.18,.18,.19);
+}
+`;
+const vShader = `
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+attribute vec2 aUV;
+attribute vec4 aSkin;
+uniform mat4 uViewProjection;
+varying vec3 vNormal;
+varying vec3 vPosition;
+varying vec2 vUV;
+varying vec4 vSkin;
+void main() {
+  vNormal=aNormal;
+  vPosition=aPosition;
+  vUV=aUV;
+  vSkin=aSkin;
+  gl_Position=uViewProjection*vec4(aPosition,1.);
+}
+`;
+const bodyFragmentShader = `
+precision mediump float;
+uniform sampler2D uTexture;
+uniform sampler2D uSkinPattern;
+uniform vec3 uCameraEye;
+uniform float uMaterial;
+uniform float uSkinDetail;
+uniform float uDefinition;
+uniform float uBodyScale;
+uniform float uClipCount;
+uniform vec3 uClipMin[16];
+uniform vec3 uClipMax[16];
+varying vec3 vNormal;
+varying vec3 vPosition;
+varying vec2 vUV;
+varying vec4 vSkin;
+${studioLighting}
+
+float torsoDefinition(vec3 p) {
+  float y=(p.y+3.41)/max(.78,uBodyScale)-3.41;
+  float x=abs(p.x),front=smoothstep(.015,.17,p.z);
+  float sternum=exp(-95.*x*x)*smoothstep(.45,.85,y)*(1.-smoothstep(1.7,2.25,y));
+  float linea=exp(-75.*x*x)*smoothstep(.15,.55,y)*(1.-smoothstep(1.05,1.48,y));
+  float pecFold=exp(-180.*(y-1.48)*(y-1.48))*smoothstep(.10,.34,x)*(1.-smoothstep(.58,.82,x));
+  float absColumn=exp(-90.*(x-.15)*(x-.15))*smoothstep(.18,.45,y)*(1.-smoothstep(1.12,1.43,y));
+  float absBands=(exp(-150.*(y-1.12)*(y-1.12))+exp(-150.*(y-.78)*(y-.78))+exp(-150.*(y-.44)*(y-.44)))*absColumn;
+  float oblique=exp(-70.*(x-(.40+.08*y))*(x-(.40+.08*y)))*smoothstep(.18,.42,y)*(1.-smoothstep(1.12,1.42,y));
+  float clavicle=exp(-105.*(y-(1.94-.16*x))*(y-(1.94-.16*x)))*smoothstep(.16,.56,x)*(1.-smoothstep(.68,.88,x));
+  float navel=exp(-210.*x*x-230.*(y-.23)*(y-.23));
+  return 1.-front*(uDefinition*(.145*sternum+.105*linea+.095*pecFold+.085*absBands+.070*oblique+.070*clavicle)+(.045+.075*uDefinition)*navel);
+}
+
+vec4 skinPattern(vec3 p,vec3 n) {
+  vec3 weights=n*n;
+  return weights.x*texture2D(uSkinPattern,p.yz)
+    +weights.y*texture2D(uSkinPattern,p.zx+vec2(.31,.17))
+    +weights.z*texture2D(uSkinPattern,p.xy+vec2(.59,.43));
+}
+
+void main() {
+  for(int ci=0;ci<16;ci++){
+    if(float(ci)<uClipCount&&all(greaterThan(vPosition,uClipMin[ci]))&&all(lessThan(vPosition,uClipMax[ci])))discard;
+  }
+  vec3 n=normalize(vNormal),view=normalize(uCameraEye-vPosition);
+  vec3 albedo=texture2D(uTexture,vUV).rgb,light=studioLight(n);
+  float halfAngle=max(0.,dot(n,normalize(studioKey()+view)));
+  float sheen=pow(halfAngle,21.)*.022;
+  if(uMaterial>.5){
+    float lip=step(1.5,uMaterial);
+    vec4 pattern=skinPattern(vSkin.xyz*.58,n);
+    float mottling=(pattern.r-.5)*.09+(pattern.g-.5)*.05;
+    float warmth=vSkin.w+(pattern.g-.5)*.21;
+    float detail=uSkinDetail*(1.-smoothstep(2.4,8.,length(uCameraEye-vPosition)));
+    if(detail>.012){
+      vec4 surface=skinPattern(vSkin.xyz*3.6,n);
+      mottling+=(surface.b-.5)*.044*detail-surface.a*.042*detail;
+      sheen*=1.+(surface.b-.5)*.64*detail;
+    }
+    // Warmer thin skin and cooler shadow remain tied to the selected tone.
+    albedo*=1.+mottling;
+    albedo*=1.+warmth*vec3(.088,-.079,-.108)*(1.-.75*lip);
+    float grazing=pow(1.-clamp(dot(n,view),0.,1.),2.);
+    float softScatter=clamp((dot(n,studioKey())+.36)/1.36,0.,1.);
+    light+=vec3(.065,.021,.012)*softScatter*grazing;
+    sheen+=lip*pow(halfAngle,30.)*.032;
+  }
+  float definition=torsoDefinition(vPosition);
+  gl_FragColor=vec4(clamp(albedo*light*definition+sheen,0.,1.),1.);
+}
+`;
 function shader(type,code){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(s));return s}
-const bodyFragmentShader=fShader.replace('float front=smoothstep(-.38,-.04,vPosition.z);','float front=smoothstep(.015,.17,vPosition.z);');
-let program,aPos,aNorm,aUV,uVP,uClipCount,uDefinition,uBodyScale,uClipMin,uClipMax;
+let program,aPos,aNorm,aUV,aSkin,uVP,uClipCount,uDefinition,uBodyScale,uClipMin,uClipMax;
+let uSkinPattern,uCameraEye,uMaterial,uSkinDetail,skinTexture;
 function initializeBodyProgram(){
  program=gl.createProgram();
  gl.attachShader(program,shader(gl.VERTEX_SHADER,vShader));
@@ -327,15 +427,97 @@ function initializeBodyProgram(){
  aPos=gl.getAttribLocation(program,'aPosition');
  aNorm=gl.getAttribLocation(program,'aNormal');
  aUV=gl.getAttribLocation(program,'aUV');
+ aSkin=gl.getAttribLocation(program,'aSkin');
+ uSkinPattern=gl.getUniformLocation(program,'uSkinPattern');
+ uCameraEye=gl.getUniformLocation(program,'uCameraEye');
+ uMaterial=gl.getUniformLocation(program,'uMaterial');
+ uSkinDetail=gl.getUniformLocation(program,'uSkinDetail');
  uVP=gl.getUniformLocation(program,'uViewProjection');
  uClipCount=gl.getUniformLocation(program,'uClipCount');
  uDefinition=gl.getUniformLocation(program,'uDefinition');
  uBodyScale=gl.getUniformLocation(program,'uBodyScale');
  uClipMin=gl.getUniformLocation(program,'uClipMin[0]');
  uClipMax=gl.getUniformLocation(program,'uClipMax[0]');
+ if(!software)skinTexture=createSkinPattern();
 }
 initializeBodyProgram();
 function buf(target,data){let b=gl.createBuffer();gl.bindBuffer(target,b);gl.bufferData(target,data,gl.STATIC_DRAW);return b}
+function createSkinPattern(){
+ const size=128,data=new Uint8Array(size*size*4);
+ let seed=0x8da6b343;
+ function random(){
+  seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;
+  return (seed>>>0)/4294967296;
+ }
+ const grids=[7,21,59].map(n=>({n,values:Float32Array.from({length:n*n},random)}));
+ function sample({n,values},x,y){
+  const u=x*n/size,v=y*n/size,i=Math.floor(u),j=Math.floor(v);
+  const a=step01(0,1,u-i),b=step01(0,1,v-j);
+  const value=(i,j)=>values[(j%n)*n+(i%n)];
+  return (value(i,j)*(1-a)+value(i+1,j)*a)*(1-b)+(value(i,j+1)*(1-a)+value(i+1,j+1)*a)*b;
+ }
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const at=(y*size+x)*4;
+  for(let i=0;i<3;i++)data[at+i]=Math.round(255*sample(grids[i],x,y));
+  // Absorb a little light in sparse pores. Mipmaps average them as the camera pulls back.
+  const pore=random();
+  data[at+3]=pore>.81?Math.round((pore-.81)/.19*255):0;
+ }
+ const tex=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,size,size,0,gl.RGBA,gl.UNSIGNED_BYTE,data);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+ gl.generateMipmap(gl.TEXTURE_2D);
+ return tex;
+}
+function buildSkinCoordinates(rig){
+ const head=partById.head,eyes=partById.eyes;
+ const face=head&&{
+  x:(head.bboxMax[0]-head.bboxMin[0])*.25,
+  y:eyes?(eyes.bboxMax[1]+eyes.bboxMin[1])*.5:head.bboxMin[1]+head.length*.56,
+  z:head.bboxMax[2],
+  height:head.length
+ };
+ const regions=[];
+ if(rig.bundledModel)for(const side of ['left','right']){
+  for(const [joint,radii,strength] of [
+   ['lowerarm01',[.18,.18,.22],.41],['lowerleg01',[.23,.23,.30],.45],
+   ['wrist',[.19,.13,.17],.22],['foot',[.18,.18,.28],.27]
+  ]){
+   const center=rig.accessoryJoint(side,joint,true);
+   if(center)regions.push({center,radii,strength});
+  }
+ }
+ const bell=x=>Math.exp(-x*x);
+ for(const p of parts){
+  p.skinCoordinates=new Float32Array(p.sourceIndices.length*4);
+  for(let vertex=0;vertex<p.sourceIndices.length;vertex++){
+   const at=vertex*3,x=p.restPositions[at],y=p.restPositions[at+1],z=p.restPositions[at+2];
+   let warmth=0;
+   if(p.color==='skin'&&rig.bundledModel){
+    for(const {center:[cx,cy,cz],radii:[rx,ry,rz],strength} of regions){
+     const u=(x-cx)/rx,v=(y-cy)/ry,w=(z-cz)/rz;
+     if(Math.abs(u)<2&&Math.abs(v)<2&&Math.abs(w)<2)warmth+=strength*Math.exp(-(u*u+v*v+w*w));
+    }
+    if(face&&y>face.y-face.height*.45){
+     const front=step01(face.z-.43,face.z-.13,z);
+     warmth+=.54*front*bell((Math.abs(x)-face.x)/.115)*bell((y-face.y+face.height*.16)/.108);
+     warmth+=.32*front*bell(x/.079)*bell((y-face.y+face.height*.11)/.081);
+     if(rig.primitiveKind(p.sourceIndices[vertex])==='earSkin')warmth+=.66;
+    }
+   }
+   const index=vertex*4;
+   p.skinCoordinates[index]=x;
+   p.skinCoordinates[index+1]=y;
+   p.skinCoordinates[index+2]=z;
+   p.skinCoordinates[index+3]=Math.min(1,warmth);
+  }
+  if(!software)p.skinBuffer=buf(gl.ARRAY_BUFFER,p.skinCoordinates);
+ }
+}
 function canvasTexture(p){let texCan=document.createElement('canvas');texCan.width=p.paintable?1024:128;texCan.height=p.paintable?1024:128;p.canvas=texCan;p.ctx=texCan.getContext('2d');p.texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,p.texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);p.dirty=true;}
 for(let p of parts){p.pb=buf(gl.ARRAY_BUFFER,p.positions);p.nb=buf(gl.ARRAY_BUFFER,p.normals);p.ub=buf(gl.ARRAY_BUFFER,p.uvs);p.ib=buf(gl.ELEMENT_ARRAY_BUFFER,p.indices);p.count=p.indices.length;canvasTexture(p);p.restPositions=p.positions.slice();p.restNormals=p.normals.slice();getBBox(p);}
 const imgCache={};let selectedId=null,pendingAsset=null,activeFilter='All',currentYaw=0,currentPitch=.045,camDist=12.7,camTarget=[0,.08,0],cam=null,viewProjection=null;
@@ -399,7 +581,18 @@ let screenW=0,screenH=0,dirtyScene=true;
 function requestDraw(){dirtyScene=true}
 function drawScene(){let dpr=Math.min(window.INK_ATLAS_DPR_CAP||2,window.devicePixelRatio||1);let w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;requestDraw()}
  if(!dirtyScene)return false;dirtyScene=false;updateCamera();if(software){drawSoftware();renderSelection();return true}gl.viewport(0,0,w,h);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);gl.clearColor(.083,.108,.137,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);gl.uniformMatrix4fv(uVP,false,viewProjection);gl.uniform1f(uDefinition,clamp((Number(window.INK_ATLAS_MEASUREMENTS?.muscleDefinition)||0)/100,0,1));gl.uniform1f(uBodyScale,clamp((Number(window.INK_ATLAS_MEASUREMENTS?.heightCm)||178)/178,.78,1.22));const clipBoxes=(window.INK_ATLAS_BODY_CLIP_BOXES||[]).slice(0,16),clipMin=new Float32Array(48).fill(999),clipMax=new Float32Array(48).fill(-999);for(let i=0;i<clipBoxes.length;i++){clipMin.set(clipBoxes[i].min,i*3);clipMax.set(clipBoxes[i].max,i*3);}gl.uniform1f(uClipCount,clipBoxes.length);gl.uniform3fv(uClipMin,clipMin);gl.uniform3fv(uClipMax,clipMax);
- for(let p of parts){if(p.id==='eyes'&&window.INK_ATLAS_EXTERNAL_EYES_ACTIVE)continue;if(p.dirty)refreshTexture(p);gl.bindBuffer(gl.ARRAY_BUFFER,p.pb);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(aPos);gl.bindBuffer(gl.ARRAY_BUFFER,p.nb);gl.vertexAttribPointer(aNorm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(aNorm);gl.bindBuffer(gl.ARRAY_BUFFER,p.ub);gl.vertexAttribPointer(aUV,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(aUV);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.ib);gl.bindTexture(gl.TEXTURE_2D,p.texture);gl.drawElements(gl.TRIANGLES,p.count,p.indexType||gl.UNSIGNED_SHORT,0)}
+ gl.uniform3fv(uCameraEye,cam.eye);
+ gl.uniform1f(uSkinDetail,window.INK_ATLAS_DPR_CAP===1?.45:1);
+ gl.activeTexture(gl.TEXTURE1);
+ gl.bindTexture(gl.TEXTURE_2D,skinTexture);
+ gl.uniform1i(uSkinPattern,1);
+ gl.activeTexture(gl.TEXTURE0);
+ for(let p of parts){if(p.id==='eyes'&&window.INK_ATLAS_EXTERNAL_EYES_ACTIVE)continue;if(p.dirty)refreshTexture(p);gl.bindBuffer(gl.ARRAY_BUFFER,p.pb);gl.vertexAttribPointer(aPos,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(aPos);gl.bindBuffer(gl.ARRAY_BUFFER,p.nb);gl.vertexAttribPointer(aNorm,3,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(aNorm);gl.bindBuffer(gl.ARRAY_BUFFER,p.ub);gl.vertexAttribPointer(aUV,2,gl.FLOAT,false,0,0);gl.enableVertexAttribArray(aUV);
+ gl.uniform1f(uMaterial,p.color==='skin'?1:p.color==='lip'?2:0);
+ gl.bindBuffer(gl.ARRAY_BUFFER,p.skinBuffer);
+ gl.vertexAttribPointer(aSkin,4,gl.FLOAT,false,0,0);
+ gl.enableVertexAttribArray(aSkin);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,p.ib);gl.bindTexture(gl.TEXTURE_2D,p.texture);gl.drawElements(gl.TRIANGLES,p.count,p.indexType||gl.UNSIGNED_SHORT,0)}
  renderSelection();return true;}
 
 function drawSoftware(){
@@ -407,13 +600,21 @@ function drawSoftware(){
  let bg=ctx.createRadialGradient(w*.52,h*.40,w*.09,w*.5,h*.46,Math.max(w,h)*.7);
  bg.addColorStop(0,'#2a323d');bg.addColorStop(1,'#11161c');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
  let triangles=[];
- for(let p of parts){if(p.id==='eyes'&&window.INK_ATLAS_EXTERNAL_EYES_ACTIVE)continue;if(p.dirty)refreshTexture(p);let p3=p.positions,ii=p.indices,normals=p.normals;
+ const keyDirection=[-.406,.61,.68],fillDirection=[.76,.19,.62],backDirection=[.19,.62,-.76];
+ const skinWarmth=[.088,-.079,-.108];
+ for(let p of parts){
+  if(p.dirty)refreshTexture(p);
+  const base=p.softwareColour||[222,198,176],p3=p.positions,ii=p.indices,normals=p.normals;
   let screen=[];for(let i=0;i<p3.length;i+=3)screen.push(project([p3[i],p3[i+1],p3[i+2]],viewProjection,w,h));
   for(let k=0;k<ii.length;k+=3){let a=ii[k],b=ii[k+1],c=ii[k+2],A=screen[a],B=screen[b],C=screen[c];if(!A||!B||!C)continue;
    let ax=p3[a*3],ay=p3[a*3+1],az=p3[a*3+2],bx=p3[b*3],by=p3[b*3+1],bz=p3[b*3+2],cx=p3[c*3],cy=p3[c*3+1],cz=p3[c*3+2],world=[(ax+bx+cx)/3,(ay+by+cy)/3,(az+bz+cz)/3];
    let norm=normal([normals[a*3]+normals[b*3]+normals[c*3],normals[a*3+1]+normals[b*3+1]+normals[c*3+1],normals[a*3+2]+normals[b*3+2]+normals[c*3+2]]);
-   let light=clamp(.7+.30*dot(norm,normal([-.5,.7,1])),.52,1);
-   let base=({skin:[222,198,176],cloth:[129,143,154],areola:[194,154,136],nipple:[174,129,114],navel:[142,108,91],shadow:[157,121,106],eyewhite:[216,197,175],iris:[81,76,72],brow:[142,112,100],lip:[186,148,133]}[p.color]||[222,198,176]);let co=base.map(n=>Math.round(clamp(n*light,0,255)));
+   const key=clamp(.13+.87*dot(norm,keyDirection),0,1);
+   const fill=clamp(.20+.80*dot(norm,fillDirection),0,1);
+   const back=clamp(.17+.83*dot(norm,backDirection),0,1);
+   const light=.46+.43*key+.18*fill+.18*back;
+   const warmth=p.skinCoordinates?(p.skinCoordinates[a*4+3]+p.skinCoordinates[b*4+3]+p.skinCoordinates[c*4+3])/3:0;
+   const co=base.map((value,axis)=>Math.round(clamp(value*light*(1+warmth*skinWarmth[axis]),0,255)));
    let depth=dot(sub(world,cam.eye),cam.forward);
    let orient=dot(norm,normal(sub(cam.eye,world)));if(orient<-.07)continue;
    triangles.push({A,B,C,depth,color:`rgb(${co[0]},${co[1]},${co[2]})`});
@@ -454,6 +655,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
   part.nb=buf(gl.ARRAY_BUFFER,part.normals);
   part.ub=buf(gl.ARRAY_BUFFER,part.uvs);
   part.ib=buf(gl.ELEMENT_ARRAY_BUFFER,part.indices);
+  part.skinBuffer=buf(gl.ARRAY_BUFFER,part.skinCoordinates);
   canvasTexture(part);
  }
  window.INK_ATLAS_RESTORE_GRAPHICS?.();
@@ -1106,12 +1308,13 @@ function importRiggedGeometry(buffer){let {json,accessor}=readGLB(buffer),nodes=
  const vertexPrimitive=new Int16Array(positions.length/3).fill(-1);for(const range of primitiveRanges)vertexPrimitive.fill(range.primitive,range.offset,range.offset+range.count);const rig={geometry:{v:fitted,tri:new Uint32Array(tris),triPrimitive:new Uint16Array(triPrimitive),primitiveKinds},vertexCount:positions.length/3,faceCount:tris.length/3,surfaceVertexCount,surfaceTriangles:new Uint32Array(surfaceTris),controls,supportBones,accessoryJoint,armWeight:(side,index)=>armWeights[side]?.[index],neutralPoint:i=>[fitted[i*3],fitted[i*3+1],fitted[i*3+2]],worldPoint:i=>[full[i*3],full[i*3+1],full[i*3+2]],peerIndices:i=>vertexPeers[i]||[i],primitiveKind:i=>primitiveKinds[vertexPrimitive[i]]||'detail',surfaceAttachment,anatomyMorphStats:id=>anatomyMorphCache.get(id)?.stats||null,poseUpdate:updateAngles,neutralPose};
  updateAngles(neutralPose);return rig;
 }
-function clearImportedParts(){if(!software)for(let p of parts){for(let buffer of [p.pb,p.nb,p.ub,p.ib])if(buffer)gl.deleteBuffer(buffer);if(p.texture)gl.deleteTexture(p.texture);}}
-function initializeImportedParts(next){const haveuint=!software&&(gl instanceof WebGLRenderingContext ? !!gl.getExtension('OES_element_index_uint'):true);
+function clearImportedParts(){if(!software)for(let p of parts){for(let buffer of [p.pb,p.nb,p.ub,p.ib,p.skinBuffer])if(buffer)gl.deleteBuffer(buffer);if(p.texture)gl.deleteTexture(p.texture);}}
+function initializeImportedParts(next,rig){const haveuint=!software&&(gl instanceof WebGLRenderingContext ? !!gl.getExtension('OES_element_index_uint'):true);
  for(let p of next){if(p.indices instanceof Uint32Array&&!haveuint)throw Error('Imported model exceeds 16-bit index limits; use a WebGL2 browser or simplify the model.');}
  clearImportedParts();parts=next;for(let k of Object.keys(partById))delete partById[k];Object.assign(partById,Object.fromEntries(parts.map(p=>[p.id,p])));
  tattoos=tattoos.filter(t=>assetMap()[t.asset]&&partById[t.part]?.paintable);
  for(let p of parts){p.pb=buf(gl.ARRAY_BUFFER,p.positions);p.nb=buf(gl.ARRAY_BUFFER,p.normals);p.ub=buf(gl.ARRAY_BUFFER,p.uvs);p.ib=buf(gl.ELEMENT_ARRAY_BUFFER,p.indices);p.indexType=p.indices instanceof Uint32Array?gl.UNSIGNED_INT:gl.UNSIGNED_SHORT;p.count=p.indices.length;canvasTexture(p);p.restPositions=p.positions.slice();p.restNormals=p.normals.slice();getBBox(p)}
+ buildSkinCoordinates(rig);
  if(!tattoos.some(tattoo=>tattoo.id===selectedId))selectedId=null;
 }
 async function loadAnatomicalGLB(file,isCurrent=()=>true,bundledModel=null,restoredPose=null){
@@ -1125,7 +1328,7 @@ async function loadAnatomicalGLB(file,isCurrent=()=>true,bundledModel=null,resto
   const rig=importRiggedGeometry(bytes);
   const next=createSkinParts(rig.geometry);
   rig.bundledModel=bundledModel;
-  initializeImportedParts(next);
+  initializeImportedParts(next,rig);
   importedRig=rig;
   setPose(restoredPose??rig.neutralPose,!bundledModel);
   updateUI();
@@ -1158,10 +1361,10 @@ try {
   window.INK_ATLAS_SELECTED_BODY_MODEL=localStorage.getItem('inkAtlas_body_model')||saved.bodySettings?.modelType||'male';
 } catch (_) { window.INK_ATLAS_SELECTED_BODY_MODEL='male'; }
 </script>
-<script src="appearance-catalog.js?v=1.6.258"></script>
+<script src="appearance-catalog.js?v=1.6.260"></script>
 <script src="base-vertex-map.js?v=1.6.158"></script>
 <script src="anatomy-targets.js?v=1.6.158"></script>
 <script src="pose-presets.js?v=1.6.158"></script>
-<script src="v6.js?v=1.6.258"></script>
-<script src="v7.js?v=1.6.258"></script>
+<script src="v6.js?v=1.6.260"></script>
+<script src="v7.js?v=1.6.260"></script>
 </body></html>
