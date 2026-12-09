@@ -286,7 +286,13 @@
   const originalSelectTattoo = selectTattoo;
   selectTattoo = function selectTattooV6(id) {
     originalSelectTattoo(id);
-    if (matchMedia('(max-width: 780px)').matches) setMobilePanel('edit');
+    if (id && matchMedia('(max-width: 780px)').matches) setMobilePanel('edit');
+  };
+
+  const originalStartMoveTattoo = startMoveTattoo;
+  startMoveTattoo = function startMoveTattooV6(tattoo) {
+    originalStartMoveTattoo(tattoo);
+    if (matchMedia('(max-width: 780px)').matches) setMobilePanel('body');
   };
 
   const tintCache = new WeakMap();
@@ -323,8 +329,9 @@
   ];
 
   function decalsForPart(target) {
-    const copies = tattoos.filter(tattoo => tattoo.part === target.id).map(tattoo => ({ tattoo, u: tattoo.u, v: tattoo.v, size: tattoo.size }));
-    for (const tattoo of tattoos) {
+    const visible = tattoos.filter(tattoo => !tattoo.hidden);
+    const copies = visible.filter(tattoo => tattoo.part === target.id).map(tattoo => ({ tattoo, u: tattoo.u, v: tattoo.v, size: tattoo.size }));
+    for (const tattoo of visible) {
       const source = partById[tattoo.part], asset = assetMap()[tattoo.asset];
       if (!source || !asset) continue;
       const normalizedHeight = clamp(tattoo.size * source.circumference / (source.length * (asset.ratio || 1)), .006, 1.25);
@@ -2861,7 +2868,7 @@
       next = { target: worldAt(part,tattoo.u,tattoo.v,tattoo.surface), distance: 3.35, label: 'Selected tattoo' };
     }
     if (!next) return;
-    camTarget = [...next.target]; camDist = next.distance; $('viewTitle').textContent = `${next.label} · focused view`; requestDraw();
+    camTarget = [...next.target]; camDist = next.distance; $('bodyFocus').value=region; $('viewTitle').textContent = `${next.label} · focused view`; requestDraw();
   }
 
   function installViewingTools() {
@@ -2946,7 +2953,7 @@
         blob = await response.blob();
       }
       await initialLayoutReady;
-      const restoredPose = stateRestored ? { ...pose } : null;
+      const restoredPose = stateRestored || importedRig ? { ...pose } : null;
       const file = new File([blob], V6.modelFile, { type: 'model/gltf-binary' });
       const loaded=await loadAnatomicalGLB(file,()=>generation===bundledModelLoadGeneration,selectedBodyModel,restoredPose);
       if(!loaded||generation!==bundledModelLoadGeneration)return;
@@ -3062,7 +3069,7 @@
     return result;
   }
   window.InkAtlasV7Bridge = {
-    bodySettings, loadAppearanceAsset, layoutReady:initialLayoutReady, appearanceCatalog, tattooDimensions, measureTattooDistortion, createTattooPoseSampler, decalMeshStats, decalMeshes, focusBodyRegion,
+    bodySettings, loadAppearanceAsset, layoutReady:initialLayoutReady, appearanceCatalog, tattooDimensions, measureTattooDistortion, createTattooPoseSampler, decalMeshStats, decalMeshes, focusBodyRegion, updateHeightRuler,
     equipAppearanceAsset, removeAppearanceAsset, appearanceAssetStats, appearanceAssetTopologyStats, garmentTriangleClearanceStats, footwearRegistrationStats, bodyMorphRegionStats, bodyPartStats:id=>{const part=partById[id];return part?positionBounds(part.positions):null;}, visibleAppearanceAssetIds:()=>activeMeshAppearanceAssets().map(entry=>entry.id), appearanceBodyMaskStats:()=>({...appearanceBodyMaskState}), appearancePassStats:()=>appearancePasses().map(({part,bounds,worldMin,worldMax,offset})=>({part,bounds,worldMin,worldMax,offset})), appearanceClipStats:()=>appearanceBodyClipBoxes(), appearancePerformanceStats:()=>({fitRevision:appearanceFitRevision,refits:appearanceRefits}), isAppearanceAssetEquipped:id=>(bodySettings.equippedAssets||[]).includes(id),
     resetAnalysisBaselines: () => { for (const mesh of decalMeshes.values()) mesh.neutralPositions = null; },
     markAllDirty: () => { parts.forEach(part => part.dirty = true); requestDraw(); },

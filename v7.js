@@ -8,6 +8,11 @@
   const HISTORY_STORE = 'inkAtlas_v7_history';
   const PROJECT_STORE = 'inkAtlas_v7_projects';
   const settings = bridge.bodySettings;
+  const BODY_MEASUREMENTS = [
+    ['Chest','chestCm',70,135], ['Waist','waistCm',55,130],
+    ['Hips','hipsCm',70,140], ['Biceps','bicepsCm',20,55],
+    ['Thighs','thighsCm',38,82], ['Shoulders','shoulderCm',34,57]
+  ];
   const LEGACY_APPEARANCE_KEYS=['outfit','outfitColor','outfitAccent','shoes','socks','gloves','hat','eyewear','hairStyle','facialHair'];
   const clearLegacyAppearance=()=>LEGACY_APPEARANCE_KEYS.forEach(key=>delete settings[key]);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -75,6 +80,7 @@
       if($(id)&&settings[key]!==undefined)$(id).value=settings[key];
     }
     if($('bodyHeightOut'))$('bodyHeightOut').textContent=`${settings.heightCm} cm`;
+    bridge.updateHeightRuler();
     syncAppearanceControls();
     const tones=[
       ['v7SkinTone','skinTonePosition','skinTone'],['v7LipTone','lipTonePosition','lipColor'],
@@ -184,17 +190,20 @@
     try { drawScene(); if (gl?.finish) gl.finish(); const image = canvas.toDataURL('image/jpeg', .55); return image.length < 350000 ? image : ''; } catch (_) { return ''; }
   }
   function openProjects() {
-    const projects = readJSON(PROJECT_STORE, {}); persistActiveProject();
+    persistActiveProject();
     let modal = $('v7ProjectModal');
     if (!modal) { modal = document.createElement('div'); modal.id = 'v7ProjectModal'; modal.className = 'v7-modal'; document.body.append(modal); }
     const ordered = Object.values(readJSON(PROJECT_STORE, {})).sort((a,b) => String(b.updated).localeCompare(String(a.updated)));
     modal.innerHTML = `<div class="v7-dialog"><div class="v7-dialog-head"><div><span class="eyebrow">Local workspace</span><h2>Projects & versions</h2></div><button class="v7-close" aria-label="Close">×</button></div>
       <div class="v7-dialog-actions"><button class="btn gold" data-project-action="new">New project</button><button class="btn" data-project-action="version">Save named version</button></div>
+      <div class="v7-dialog-actions v7-mobile-project-files"><button class="btn" id="v7MobileImport">Import layout</button><button class="btn" id="v7MobileExport">Export layout</button></div>
       <div class="v7-project-grid">${ordered.map(project => `<article class="v7-project-card ${project.name===ui.projectName?'active':''}">${project.thumbnail?`<img src="${project.thumbnail}" alt="">`:'<div class="v7-project-placeholder">INK ATLAS</div>'}<div><b>${esc(project.name)}</b><small>${new Date(project.updated).toLocaleString()} · ${(project.current?.tattoos||[]).length} tattoos</small></div><div class="v7-card-actions"><button data-load="${esc(project.name)}">Load</button><button data-copy="${esc(project.name)}">Duplicate</button>${project.name!==ui.projectName?`<button data-delete="${esc(project.name)}">Delete</button>`:''}</div>${(project.versions||[]).length?`<details><summary>${project.versions.length} saved version${project.versions.length===1?'':'s'}</summary>${project.versions.slice().reverse().map((v,i)=>`<button class="v7-version" data-version-project="${esc(project.name)}" data-version-index="${project.versions.length-1-i}">${esc(v.label)} <small>${new Date(v.at).toLocaleString()}</small></button>`).join('')}</details>`:''}</article>`).join('') || '<p>No projects saved yet.</p>'}</div></div>`;
     modal.classList.add('open'); modal.querySelector('.v7-close').onclick = () => modal.classList.remove('open');
     modal.onclick = event => { if (event.target === modal) modal.classList.remove('open'); };
     modal.querySelector('[data-project-action="new"]').onclick = () => newProject();
     modal.querySelector('[data-project-action="version"]').onclick = () => saveVersion();
+    $('v7MobileImport').onclick = () => $('importBtn').click();
+    $('v7MobileExport').onclick = () => $('exportBtn').click();
     modal.querySelectorAll('[data-load]').forEach(button => button.onclick = () => loadProject(button.dataset.load));
     modal.querySelectorAll('[data-copy]').forEach(button => button.onclick = () => duplicateProject(button.dataset.copy));
     modal.querySelectorAll('[data-delete]').forEach(button => button.onclick = () => deleteProject(button.dataset.delete));
@@ -233,7 +242,11 @@
     $('canvasWrap').append(overlay); overlay.classList.toggle('on',ui.guides);
   }
   function toggleGuides(){ ui.guides=!ui.guides; saveUI(); $('v7GuidesOverlay').classList.toggle('on',ui.guides); updateGuideButton(); }
-  function updateGuideButton(){ const btn=$('v7Guides'); if(btn)btn.classList.toggle('active',ui.guides); }
+  function updateGuideButton(){
+    const button=$('v7Guides');
+    button.classList.toggle('active',ui.guides);
+    button.setAttribute('aria-pressed',String(ui.guides));
+  }
 
   function installBodyLab() {
     const left=document.querySelector('.sidebar.left'), placement=Array.from(left.querySelectorAll('.eyebrow')).find(node=>node.textContent.includes('Placement note'));
@@ -241,7 +254,7 @@
     section.innerHTML=`<summary>Body, wardrobe & appearance</summary><div class="v7-body-content">
       <div class="v7-lab-heading"><b>Body form</b><span>measurements and proportions</span></div>
       <label>Frame<select id="v7Frame"><option value="balanced">Balanced</option><option value="soft">Soft</option><option value="angular">Angular</option><option value="androgynous">Androgynous</option></select></label>
-      ${[['Chest','chestCm',78,125],['Waist','waistCm',62,120],['Hips','hipsCm',78,125],['Biceps','bicepsCm',22,48],['Thighs','thighsCm',40,76],['Shoulders','shoulderCm',34,57]].map(([label,key,min,max])=>`<label>${label}<span><input data-measure="${key}" type="range" min="${min}" max="${max}" value="${settings[key]}"><output>${settings[key]} cm</output></span></label>`).join('')}
+      ${BODY_MEASUREMENTS.map(([label,key,min,max])=>`<label>${label}<span><input data-measure="${key}" type="range" min="${min}" max="${max}" value="${settings[key]}"><output>${settings[key]} cm</output></span></label>`).join('')}
       ${settings.modelType==='female'?`<label>Breast volume<span><input id="v7BreastSize" type="range" min="0" max="400" step="1" value="${settings.breastSize??50}" aria-label="Breast volume"><output id="v7BreastSizeOut">${settings.breastSize??50}</output></span></label>`:`<label>Pectoral volume<span><input id="v7PecSize" type="range" min="0" max="250" step="1" value="${settings.pecSize??50}" aria-label="Pectoral volume"><output id="v7PecSizeOut">${settings.pecSize??50}</output></span></label>`}
       <label>Butt volume<span><input id="v7ButtSize" type="range" min="0" max="200" step="1" value="${settings.buttSize??50}" aria-label="Butt volume"><output id="v7ButtSizeOut">${settings.buttSize??50}</output></span></label>
       <label>Muscle definition<span><input id="v7MuscleDefinition" type="range" min="0" max="100" step="1" value="${settings.muscleDefinition??35}" aria-label="Muscle definition"><output id="v7MuscleDefinitionOut">${settings.muscleDefinition??35}</output></span></label>
@@ -370,9 +383,14 @@
 
   function installIK() {
     const grid=document.querySelector('.pose-grid'); if(!grid)return;
+    const setBodyPose=setPose;
+    setPose=function setPoseWithHandTarget(next,autosave){
+      setBodyPose(next,autosave);
+      updateIK();
+    };
     const panel=document.createElement('div'); panel.className='v7-ik'; panel.innerHTML=`<div class="v7-ik-head"><span>Hand target</span><div><button data-ik-side="left">L</button><button data-ik-side="right">R</button></div></div><div class="v7-ik-pad" id="v7IkPad"><span id="v7IkHandle"></span><em>up</em><small>drag hand target</small></div>`;
     grid.prepend(panel); panel.querySelectorAll('[data-ik-side]').forEach(button=>button.onclick=()=>{ui.ikSide=button.dataset.ikSide;saveUI();updateIK();});
-    const pad=$('v7IkPad'); const move=event=>{const rect=pad.getBoundingClientRect(),x=clamp((event.clientX-rect.left)/rect.width,0,1),y=clamp((event.clientY-rect.top)/rect.height,0,1),side=ui.ikSide; setPose({[side+'Shoulder']:Math.round((1-y)*155),[side+'Elbow']:Math.round((1-x)*130)}); updateIK();};
+    const pad=$('v7IkPad'); const move=event=>{const rect=pad.getBoundingClientRect(),x=clamp((event.clientX-rect.left)/rect.width,0,1),y=clamp((event.clientY-rect.top)/rect.height,0,1),side=ui.ikSide; setPose({[side+'Shoulder']:Math.round((1-y)*155),[side+'Elbow']:Math.round((1-x)*130)});};
     pad.onpointerdown=event=>{pad.setPointerCapture(event.pointerId);move(event);}; pad.onpointermove=event=>{if(pad.hasPointerCapture(event.pointerId))move(event);}; pad.onpointerup=()=>saveLayout(false);
     updateIK();
   }
@@ -381,17 +399,34 @@
   function installPoseLibrary(){
     const source=Array.isArray(window.INK_ATLAS_POSE_PRESETS)?window.INK_ATLAS_POSE_PRESETS:[],grid=document.querySelector('.pose-grid');if(!grid)return;const neutral={leftShoulder:18,rightShoulder:18,leftShoulderForward:0,rightShoulderForward:0,leftArmTwist:0,rightArmTwist:0,leftElbow:0,rightElbow:0,leftHip:0,rightHip:0,leftKnee:0,rightKnee:0};
     const local=[{id:'neutral',name:'Neutral stance',pose:neutral},{id:'arms_out',name:'Arms out',pose:{...neutral,leftShoulder:90,rightShoulder:90}},{id:'inspect',name:'Inspect arm undersides',pose:{...neutral,leftShoulder:108,rightShoulder:108,leftShoulderForward:24,rightShoulderForward:24,leftArmTwist:18,rightArmTwist:-18,leftElbow:30,rightElbow:30}},{id:'bent_knees',name:'Bend both knees',pose:{...neutral,leftKnee:65,rightKnee:65}},{id:'reach',name:'Reach overhead',pose:{...neutral,leftShoulder:150,rightShoulder:150,leftShoulderForward:10,rightShoulderForward:10,leftElbow:8,rightElbow:8}},{id:'stride',name:'Walking stride',pose:{...neutral,leftShoulder:10,rightShoulder:28,leftShoulderForward:22,rightShoulderForward:-18,leftArmTwist:8,rightArmTwist:-8,leftElbow:15,rightElbow:25,leftKnee:32,rightKnee:4}}],curatedIds=['poses04_cc0_spreadcore_arms_up_pose_001','poses04_cc0_mindfront_playing_guitar','poses04_cc0_spreadcore_summoning_pose','poses05_cc0_callharvey3d_archer_leap','poses05_cc0_culturalibre_cl_fight_01','poses05_cc0_gpedroso_boxing','poses04_cc0_culturalibre_wizard_with_sceptre_1','poses03_cc0_sohh_standing1'],curated=curatedIds.map(id=>source.find(item=>item.id===id)).filter(Boolean),panel=document.createElement('div');panel.className='v7-pose-library';panel.innerHTML=`<div class="v7-ik-head"><span>Pose preset</span><small>natural movement controls</small></div><select id="v7PoseLibrary"><optgroup label="Planning poses">${local.map(item=>`<option value="${item.id}">${esc(item.name)}</option>`).join('')}</optgroup><optgroup label="Additional poses">${curated.map(item=>`<option value="${item.id}">${esc(item.name)}</option>`).join('')}</optgroup></select><button type="button" class="btn tiny" id="v7ApplyPoseLibrary">Apply pose</button><p>Pose presets transfer the limb configuration while keeping the active body proportions.</p>`;grid.prepend(panel);
-    const all=[...local,...curated],select=$('v7PoseLibrary');$('v7ApplyPoseLibrary').onclick=()=>{const item=all.find(entry=>entry.id===select.value);if(!item)return;setPose({...neutral,...item.pose});updateIK();saveLayout(false);toast(`${item.name} applied`);};
+    const all=[...local,...curated],select=$('v7PoseLibrary');$('v7ApplyPoseLibrary').onclick=()=>{const item=all.find(entry=>entry.id===select.value);if(!item)return;setPose({...neutral,...item.pose});renderAnalysis();saveLayout(false);toast(`${item.name} applied`);};
   }
 
   function installAnalysis() {
     const panel=document.createElement('section'); panel.id='v7Analysis'; panel.className='v7-section'; panel.innerHTML='<div class="panel-head"><div class="section-label">Surface analysis</div><label class="v7-switch"><input id="v7Heatmap" type="checkbox"><span></span> Heatmap</label></div><div id="v7AnalysisBody" class="detailtxt">Select a tattoo to measure deformation across the current pose.</div>';
     document.querySelector('.sidebar.right').insertBefore(panel,document.querySelector('.sidebar.right .placements').previousElementSibling);
     $('v7Heatmap').onchange=event=>{window.INK_ATLAS_ANALYSIS_ON=event.target.checked;requestDraw();};
+    document.addEventListener('change',event=>{
+      if(!selectedId||analysisRunning)return;
+      if(event.target.matches('[data-pose], [data-measure], #sizeRange, #rotateRange, #tattooWidthCm, #bodyProfile, #bodyHeight, #v7Frame, #v7MuscleDefinition, #v7BreastSize, #v7PecSize, #v7ButtSize, #v7NoseShape, #v7EarShape, #v7CheekShape')){
+        requestAnimationFrame(renderAnalysis);
+      }
+    });
+  }
+  function analysisKey(tattoo){
+    return JSON.stringify([
+      tattoo.part,tattoo.u,tattoo.v,tattoo.size,tattoo.rotation,tattoo.surface??null,assetMap()[tattoo.asset]?.ratio,
+      settings.modelType,settings.profile,settings.frame,settings.heightCm,
+      ...BODY_MEASUREMENTS.map(([,key])=>settings[key]),
+      settings.breastSize,settings.pecSize,settings.buttSize,settings.muscleDefinition,
+      settings.noseShape,settings.earShape,settings.cheekShape
+    ]);
   }
   function analysisHTML(tattoo) {
     if(!tattoo)return 'Select a tattoo to measure deformation across the current pose.';
-    const current=bridge.measureTattooDistortion(tattoo), tested=tattoo.analysisVersion===4?tattoo.analysisResult:null, result=tested||current, rows=tattoo.analysisVersion===4?(tattoo.analysisResults||[]):[];
+    const current=bridge.measureTattooDistortion(tattoo);
+    const tested=tattoo.analysisVersion===4&&tattoo.analysisKey===analysisKey(tattoo)?tattoo.analysisResult:null;
+    const result=tested||current,rows=tested?(tattoo.analysisResults||[]):[];
     return `<div class="v7-risk ${result?.grade||'good'}"><b>${result?.grade==='high'?'High':result?.grade==='moderate'?'Moderate':'Low'} deformation risk</b><span>${result?.percent||0}% local stretch</span></div><div class="v7-legend"><i></i> low <i></i> moderate <i></i> high</div><button class="btn tiny" id="v7RangeTest">Test shoulders, elbows, hips & knees</button>${rows.length?`<div class="v7-joint-results" aria-label="Bilateral joint analysis">${rows.map(row=>`<div class="v7-joint-row ${row.grade}"><span>${esc(row.label)}</span><i><b style="width:${clamp(row.percent,0,100)}%"></b></i><output>${row.percent}%</output></div>`).join('')}</div><p>Worst tested pose: ${esc(tested.poseLabel)}. Each row tests that joint independently on both sides, combining skinned-surface stretch with a local elbow/knee crease estimate.</p>`:'<p>Current-pose estimate. Run the bilateral range test to check both sides of all major limb controls.</p>'}`;
   }
   function renderAnalysis(){ const tattoo=tattoos.find(t=>t.id===selectedId),body=$('v7AnalysisBody'); if(!body)return; body.innerHTML=analysisHTML(tattoo); const button=$('v7RangeTest');if(button)button.onclick=()=>runPoseRange(tattoo); }
@@ -445,6 +480,7 @@
       tattoo.analysisResult=worst;
       tattoo.analysisResults=results;
       tattoo.analysisVersion=4;
+      tattoo.analysisKey=analysisKey(tattoo);
       saveLayout(false);
       toast(`Eight-joint test complete · ${worst.percent}% worst-case stretch`);
     }catch(error){toast('Could not complete the pose analysis: '+error.message);}
@@ -463,7 +499,7 @@
     host.append(block);$('v7Grid').value=String(ui.grid);$('v7Mask').value=tattoo.mask||'none';$('v7Healing').value=tattoo.healing||'healed';
     block.querySelectorAll('[data-exact]').forEach(input=>input.onchange=()=>{let value=Number(input.value);if(input.dataset.exact==='u'||input.dataset.exact==='v')value=clamp(value/100,0,1);else value=clamp(value,-180,180);tattoo[input.dataset.exact]=value;markDirty(tattoo.part);saveLayout(false);updateUI();});
     $('v7Grid').onchange=e=>{ui.grid=Number(e.target.value);saveUI();};$('v7Snap').onchange=e=>{ui.snap=e.target.checked;saveUI();};
-    $('v7Center').onclick=()=>{tattoo.u=.5;tattoo.v=.5;markDirty(tattoo.part);saveLayout(false);updateUI();}; $('v7Duplicate').onclick=()=>duplicateTattoo(tattoo,false); $('v7Mirror').onclick=()=>duplicateTattoo(tattoo,true);
+    $('v7Center').onclick=()=>{tattoo.u=.5;tattoo.v=.5;markDirty(tattoo.part);saveLayout(false);updateUI();}; $('v7Duplicate').onclick=()=>duplicateTattoo(tattoo,false); $('duplicateBtn').onclick=$('v7Duplicate').onclick; $('v7Mirror').onclick=()=>duplicateTattoo(tattoo,true);
     $('v7Group').onchange=e=>{tattoo.group=e.target.value.trim();saveLayout(false);renderLayers();};
     $('v7Mask').onchange=e=>{tattoo.mask=e.target.value;bridge.decalMeshes.get(tattoo.id) && (bridge.decalMeshes.get(tattoo.id).textureSignature='');markDirty(tattoo.part);saveLayout(false);requestDraw();};
     $('v7Healing').onchange=e=>{tattoo.healing=e.target.value;bridge.decalMeshes.get(tattoo.id) && (bridge.decalMeshes.get(tattoo.id).textureSignature='');markDirty(tattoo.part);saveLayout(false);requestDraw();};
@@ -471,11 +507,27 @@
     $('v7LayerUp').onclick=()=>moveLayer(tattoo.id,1);$('v7LayerDown').onclick=()=>moveLayer(tattoo.id,-1);
   }
   function mirroredPart(part){if(part.startsWith('left_'))return part.replace('left_','right_');if(part.startsWith('right_'))return part.replace('right_','left_');return part;}
-  function duplicateTattoo(source,mirror){const copy=Object.assign({},clone(source),{id:uid(),u:mirror?1-source.u:clamp(source.u+.04,0,1),part:mirror?mirroredPart(source.part):source.part,rotation:mirror?-(source.rotation||0):source.rotation,protected:false});tattoos.push(copy);selectedId=copy.id;markDirty(copy.part);saveLayout(false);updateUI();toast(mirror?'Mirrored duplicate created':'Tattoo duplicated');}
+  function duplicateTattoo(source,mirror){
+    const copy=clone(source);
+    copy.id=uid();
+    copy.u=mirror?1-source.u:clamp(source.u+.04,0,1);
+    copy.part=mirror?mirroredPart(source.part):source.part;
+    copy.rotation=mirror?-(source.rotation||0):source.rotation;
+    delete copy.surface;
+    delete copy.analysisResult;
+    delete copy.analysisResults;
+    delete copy.analysisVersion;
+    delete copy.analysisKey;
+    tattoos.push(copy);
+    markDirty(copy.part);
+    selectTattoo(copy.id);
+    saveLayout(false);
+    toast(mirror?'Mirrored duplicate created':'Tattoo duplicated');
+  }
   function moveLayer(id,direction){const index=tattoos.findIndex(t=>t.id===id),next=clamp(index+direction,0,tattoos.length-1);if(index===next)return;const [tattoo]=tattoos.splice(index,1);tattoos.splice(next,0,tattoo);saveLayout(false);updateUI();}
 
   function installLayers(){const section=document.createElement('section');section.id='v7Layers';section.className='v7-section';document.querySelector('.sidebar.right').append(section);renderLayers();}
-  function renderLayers(){const host=$('v7Layers');if(!host)return;const groups=[...new Set(tattoos.map(t=>t.group).filter(Boolean))];host.innerHTML=`<div class="panel-head"><div class="section-label">Layers & compositions</div><span class="pill">${tattoos.length}</span></div><div class="v7-layer-list">${tattoos.slice().reverse().map((tattoo,i)=>`<div class="v7-layer ${tattoo.id===selectedId?'active':''}"><button data-layer-select="${esc(tattoo.id)}"><i style="background:${esc(tattoo.color||'#25272b')}"></i><span>${esc(assetMap()[tattoo.asset]?.name||tattoo.asset)}<small>${esc(tattoo.group||nameOf(tattoo.part))}</small></span></button><button data-layer-eye="${esc(tattoo.id)}" title="Show or hide">${tattoo.hidden?'○':'●'}</button></div>`).join('')||'<div class="detailtxt">Placed tattoos will appear here as reorderable layers.</div>'}</div>${groups.length?`<div class="v7-group-nudge"><select id="v7NudgeGroup">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}</select><span>Nudge group</span><button data-nudge="-1,0">←</button><button data-nudge="1,0">→</button><button data-nudge="0,-1">↑</button><button data-nudge="0,1">↓</button></div>`:''}`;host.querySelectorAll('[data-layer-select]').forEach(b=>b.onclick=()=>selectTattoo(b.dataset.layerSelect));host.querySelectorAll('[data-layer-eye]').forEach(b=>b.onclick=()=>{const t=tattoos.find(x=>x.id===b.dataset.layerEye);t.hidden=!t.hidden;saveLayout(false);renderLayers();requestDraw();});host.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.nudge.split(',').map(Number),group=$('v7NudgeGroup').value,step=ui.grid/100;tattoos.filter(t=>t.group===group).forEach(t=>{t.u=clamp(t.u+x*step,0,1);t.v=clamp(t.v+y*step,0,1);markDirty(t.part);});saveLayout(false);updateUI();});}
+  function renderLayers(){const host=$('v7Layers');if(!host)return;const groups=[...new Set(tattoos.map(t=>t.group).filter(Boolean))];host.innerHTML=`<div class="panel-head"><div class="section-label">Layers & compositions</div><span class="pill">${tattoos.length}</span></div><div class="v7-layer-list">${tattoos.slice().reverse().map((tattoo,i)=>`<div class="v7-layer ${tattoo.id===selectedId?'active':''}"><button data-layer-select="${esc(tattoo.id)}"><i style="background:${esc(tattoo.color||'#25272b')}"></i><span>${esc(assetMap()[tattoo.asset]?.name||tattoo.asset)}<small>${esc(tattoo.group||nameOf(tattoo.part))}</small></span></button><button data-layer-eye="${esc(tattoo.id)}" title="Show or hide">${tattoo.hidden?'○':'●'}</button></div>`).join('')||'<div class="detailtxt">Placed tattoos will appear here as reorderable layers.</div>'}</div>${groups.length?`<div class="v7-group-nudge"><select id="v7NudgeGroup">${groups.map(g=>`<option>${esc(g)}</option>`).join('')}</select><span>Nudge group</span><button data-nudge="-1,0">←</button><button data-nudge="1,0">→</button><button data-nudge="0,-1">↑</button><button data-nudge="0,1">↓</button></div>`:''}`;host.querySelectorAll('[data-layer-select]').forEach(b=>b.onclick=()=>selectTattoo(b.dataset.layerSelect));host.querySelectorAll('[data-layer-eye]').forEach(b=>b.onclick=()=>{const t=tattoos.find(x=>x.id===b.dataset.layerEye);t.hidden=!t.hidden;markDirty(t.part);saveLayout(false);renderLayers();});host.querySelectorAll('[data-nudge]').forEach(b=>b.onclick=()=>{const [x,y]=b.dataset.nudge.split(',').map(Number),group=$('v7NudgeGroup').value,step=ui.grid/100;tattoos.filter(t=>t.group===group).forEach(t=>{t.u=clamp(t.u+x*step,0,1);t.v=clamp(t.v+y*step,0,1);markDirty(t.part);});saveLayout(false);updateUI();});}
 
   function exportArtistPacket(){
     drawScene();
@@ -491,11 +543,25 @@
 
   function openCalibration(){
     let modal=$('v7CalibrationModal');if(!modal){modal=document.createElement('div');modal.id='v7CalibrationModal';modal.className='v7-modal';document.body.append(modal);}
-    const fields=[['Height','heightCm',140,210],['Shoulders','shoulderCm',34,57],['Chest','chestCm',70,135],['Waist','waistCm',55,130],['Hips','hipsCm',70,140],['Biceps','bicepsCm',20,55],['Thighs','thighsCm',38,82]];
+    const fields=[['Height','heightCm',130,220],...BODY_MEASUREMENTS];
     modal.innerHTML=`<div class="v7-dialog v7-calibration-dialog"><div class="v7-dialog-head"><div><span class="eyebrow">Private calibration</span><h2>Match the planning mannequin</h2></div><button class="v7-close" aria-label="Close">×</button></div><div class="v7-calibration-grid"><div><p>Enter tape measurements directly. Values remain in this browser unless you export a project.</p><div class="v7-calibration-fields">${fields.map(([label,key,min,max])=>`<label>${label}<span><input data-calibrate="${key}" type="number" min="${min}" max="${max}" step="1" value="${Number(settings[key])}"><b>cm</b></span></label>`).join('')}</div></div><div class="v7-private-photo"><label for="v7CalibrationPhoto">Optional local reference photo</label><input id="v7CalibrationPhoto" type="file" accept="image/png,image/jpeg,image/webp"><div id="v7CalibrationPreview"><span>Front or side silhouette<br>No file selected</span></div><p>The image is previewed in memory only. It is never uploaded, saved in the project, or included in exports.</p></div></div><div class="v7-dialog-actions"><button class="btn gold" id="v7ApplyCalibration">Apply calibration</button><button class="btn" id="v7ResetCalibration">Use model defaults</button></div></div>`;
     modal.classList.add('open');modal.querySelector('.v7-close').onclick=()=>modal.classList.remove('open');modal.onclick=event=>{if(event.target===modal)modal.classList.remove('open');};
     $('v7CalibrationPhoto').onchange=event=>{const file=event.target.files?.[0];if(!file)return;const url=URL.createObjectURL(file),preview=$('v7CalibrationPreview');preview.innerHTML=`<img src="${url}" alt="Local calibration reference">`;preview.querySelector('img').onload=()=>URL.revokeObjectURL(url);};
-    $('v7ApplyCalibration').onclick=()=>{modal.querySelectorAll('[data-calibrate]').forEach(input=>settings[input.dataset.calibrate]=clamp(Number(input.value)||Number(settings[input.dataset.calibrate]),Number(input.min),Number(input.max)));if($('bodyHeight')){$('bodyHeight').value=settings.heightCm;$('bodyHeightOut').textContent=`${settings.heightCm} cm`;}document.querySelectorAll('[data-measure]').forEach(input=>{input.value=settings[input.dataset.measure];input.nextElementSibling.value=`${input.value} cm`;});applyPose();bridge.resetAnalysisBaselines?.();bridge.markAllDirty();saveLayout(false);modal.classList.remove('open');toast('Private body calibration applied locally');};
+    $('v7ApplyCalibration').onclick=()=>{
+      for(const input of modal.querySelectorAll('[data-calibrate]')){
+        if(Number.isFinite(input.valueAsNumber)){
+          settings[input.dataset.calibrate]=clamp(Math.round(input.valueAsNumber),Number(input.min),Number(input.max));
+        }
+      }
+      syncBodyLabControls();
+      applyPose();
+      bridge.resetAnalysisBaselines?.();
+      bridge.markAllDirty();
+      renderInspector();
+      saveLayout(false);
+      modal.classList.remove('open');
+      toast('Private body calibration applied locally');
+    };
     $('v7ResetCalibration').onclick=()=>{const defaults=settings.modelType==='female'?{heightCm:165,shoulderCm:39,chestCm:91,waistCm:74,hipsCm:99,bicepsCm:28,thighsCm:58}:{heightCm:178,shoulderCm:44,chestCm:96,waistCm:82,hipsCm:96,bicepsCm:32,thighsCm:56};modal.querySelectorAll('[data-calibrate]').forEach(input=>input.value=defaults[input.dataset.calibrate]);};
   }
 
@@ -509,9 +575,46 @@
     tattoo.rotation=Math.round((tattoo.rotation||0)/5)*5;
     markDirty(tattoo.part);
   };
-  function updateOnline(){const node=$('v7Online');if(node)node.textContent=navigator.onLine?'● Ready offline':'● Offline';}
-  function installPWA(){window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstall=event;$('v7Install')?.classList.add('active');});window.addEventListener('online',updateOnline);window.addEventListener('offline',updateOnline);if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});}
-  async function installApp(){if(deferredInstall){deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;return;}toast(location.protocol==='file:'?'Open start.command first, then use Install in the local web app':'Use your browser menu · Install Ink Atlas / Add to Home Screen');}
+  function updateOnline(){
+    const node=$('v7Online');
+    if(location.protocol==='file:')node.textContent='● Local file';
+    else if(!navigator.onLine)node.textContent='● Offline';
+    else node.textContent=navigator.serviceWorker?.controller?'● Ready offline':'● Online';
+  }
+  function installPWA(){
+    window.addEventListener('beforeinstallprompt',event=>{
+      event.preventDefault();
+      deferredInstall=event;
+      $('v7Install').classList.add('active');
+    });
+    window.addEventListener('online',updateOnline);
+    window.addEventListener('offline',updateOnline);
+    if('serviceWorker'in navigator&&location.protocol.startsWith('http')){
+      navigator.serviceWorker.addEventListener('controllerchange',updateOnline);
+      navigator.serviceWorker.register('./sw.js').catch(()=>{});
+    }
+  }
+  async function installApp(){
+    if(!deferredInstall){
+      toast(location.protocol==='file:'
+        ?'Open start.command first, then use Install in the local web app'
+        :'Use your browser menu · Install Ink Atlas / Add to Home Screen');
+      return;
+    }
+    const prompt=deferredInstall,button=$('v7Install');
+    deferredInstall=null;
+    button.classList.remove('active');
+    button.disabled=true;
+    try{
+      await prompt.prompt();
+      const choice=await prompt.userChoice;
+      if(choice.outcome==='accepted')toast('Ink Atlas installed');
+    }catch(error){
+      toast('This browser could not open the install prompt. Check the browser menu.');
+    }finally{
+      button.disabled=false;
+    }
+  }
 
   function installEvents(){document.addEventListener('keydown',event=>{if(event.target.matches?.('input:not([type=range]), textarea, [contenteditable=true]'))return;if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='z'){event.preventDefault();event.shiftKey?redo():undo();}else if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='y'){event.preventDefault();redo();}});}
 
@@ -519,7 +622,10 @@
   renderInspector=function renderInspectorV7(){originalRenderInspector();enhanceInspector();renderAnalysis();renderLayers();updateIK();};
 
   toolbar(); installGuides(); installBodyLab(); installIK(); installPoseLibrary(); installAnalysis(); installLayers(); installEvents(); installPWA();
-  document.addEventListener('inkatlas:layoutimported',syncBodyLabControls);
+  document.addEventListener('inkatlas:layoutimported',()=>{
+    syncBodyLabControls();
+    $('v7ProjectModal')?.classList.remove('open');
+  });
   bridge.layoutReady.then(()=>{
     historyReady=true;
     syncBodyLabControls();

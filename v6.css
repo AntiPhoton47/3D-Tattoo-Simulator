@@ -981,7 +981,6 @@ body .app .pose-presets button {
     bottom: calc(70px + env(safe-area-inset-bottom));
     max-width: calc(100% - 28px);
     text-align: center;
-    z-index: 31;
   }
 
   .library {
