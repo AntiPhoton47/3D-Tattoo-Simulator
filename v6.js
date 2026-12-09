@@ -648,11 +648,11 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     return groomingHeadGeometry;
   }
   const scalpFitByStyle={
-    hair02_ccby_elvs_short_side_do: {width:.96,crown:.85,depth:.87,drop:.02,napeDepth:1.04},
+    hair02_ccby_elvs_short_side_do: {width:.96,crown:.85,depth:.87,drop:.02,napeDepth:1.04,hairline:.11},
     hair01_cc0_faydaen_hair_1: {width:.94,crown:.84,depth:.86,drop:.005},
-    hair02_ccby_elvs_maxwell_hair: {width:.95,crown:.77,depth:.89,drop:.022},
-    hair01_cc0_elvs_reverse_french_braid_bun: {width:.96,crown:.88,depth:.87,drop:.025},
-    hair02_ccby_elvs_witchy_lil_bob: {width:.93,crown:.88,depth:.79,drop:.015,napeDepth:1.02}
+    hair02_ccby_elvs_maxwell_hair: {width:.95,crown:.77,depth:.89,drop:.022,hairline:.10},
+    hair01_cc0_elvs_reverse_french_braid_bun: {width:.96,crown:.88,depth:.87,drop:.025,hairline:.175},
+    hair02_ccby_elvs_witchy_lil_bob: {width:.93,crown:.88,depth:.79,drop:.015,napeDepth:1.02,hairline:.17}
   };
   function registerHairstyleCap(mesh,bounds,fit){
     const height=bounds.max[1]-bounds.min[1],earLevel=bounds.max[1]-height*.56;
@@ -674,6 +674,22 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       motion=Math.max(motion,Math.hypot(dx,dy,dz));
     }
     return motion;
+  }
+  function seatFrontHairline(mesh,bounds,inset){
+    const height=bounds.max[1]-bounds.min[1],headDepth=bounds.max[2]-bounds.min[2];
+    const centerZ=bounds.center[2],crown=bounds.max[1];
+    let largest=0;
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const y=mesh.positions[at+1],z=mesh.positions[at+2],level=(crown-y)/height;
+      // Apply one continuous inset across overlapping cards. Snapping each
+      // vertex to a separate depth ray kinks strands near the temples.
+      const band=step01(-.06,.22,level)*(1-step01(.47,.68,level));
+      const front=step01(centerZ,centerZ+headDepth*.48,z);
+      const shift=headDepth*inset*band*front;
+      mesh.positions[at+2]-=shift;
+      largest=Math.max(largest,shift);
+    }
+    return largest;
   }
   function fitAuthoredHair(mesh,proxyBound){
     const head=groomingHead();
@@ -733,7 +749,8 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     }
     const fit=scalpFitByStyle[mesh.id];
     const capMotion=fit?registerHairstyleCap(mesh,bounds,fit):0;
-    return Math.max(Math.abs(vertical),capMotion,seatHairOnScalp(mesh,head));
+    const hairlineMotion=fit?.hairline?seatFrontHairline(mesh,bounds,fit.hairline):0;
+    return Math.max(Math.abs(vertical),capMotion,hairlineMotion,seatHairOnScalp(mesh,head));
   }
   function scalpCorrection(point,head,clearance){
     const {bounds,depth}=head;
@@ -3057,7 +3074,8 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
 
   const drawSceneBase = drawScene;
   drawScene = function drawSceneWithProjectedDecals() {
-    const shouldRender = dirtyScene;if(shouldRender)window.INK_ATLAS_BODY_CLIP_BOXES=appearanceBodyClipBoxes();drawSceneBase(); if (shouldRender) {
+    if(dirtyScene)window.INK_ATLAS_BODY_CLIP_BOXES=appearanceBodyClipBoxes();
+    if(drawSceneBase()) {
       // Ink is painted on the skin first. The depth buffer then lets every
       // garment hide precisely the pixels it physically covers.
       renderProjectedDecals();renderMeshAppearanceAssets();

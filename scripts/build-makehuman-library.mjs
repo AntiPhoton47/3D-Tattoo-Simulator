@@ -8,8 +8,23 @@ const append=process.argv.includes('--append'),downloads=process.argv.slice(2).f
 if (!downloads) throw new Error('Usage: node scripts/build-makehuman-library.mjs <folder-containing-MakeHuman-zips> [--append]');
 
 const packPattern = /^(bodyparts0[456]|dress0[12]|eyebrows01|eyelashes01|glasses0[12]|gloves01|hair0[12]|hats03|jewelry0[12]|pants0[12]|shirts0[123]|shoes0[123]|skirts0[12]|underwear0[1234])(?:_cc0|_ccby|_cc-by)\.zip$|^makehuman_system_assets_cc0\.zip$/i;
+const systemHairNames={
+  afro01:'Rounded Afro',
+  bob02:'Sleek Side-Part Bob',
+  braid01:'Side-Swept Single Braid',
+  ponytail01:'Slicked-Back Ponytail',
+  short01:'Tapered Brush-Up',
+  short02:'Textured Caesar Crop',
+  short03:'Sculpted Side Part',
+  short04:'Close Brushed-Back Cut'
+};
+const systemAssetsSource='https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html';
 const categoryFor = (name,entry,assetName) => {
-  if(/^makehuman_system/i.test(name)&&!/^eyes\//i.test(entry))return null;
+  if(/^makehuman_system/i.test(name)){
+    if(/^eyes\//i.test(entry))return 'Eyes';
+    if(/^hair\//i.test(entry)&&Object.hasOwn(systemHairNames,basename(entry,'.mhclo')))return 'Hair';
+    return null;
+  }
   if(/^eyes\//i.test(entry))return 'Eyes';if(/^eyebrows/i.test(name))return 'Eyebrows';if(/^eyelashes/i.test(name))return 'Eyelashes';
   if(/^bodyparts/i.test(name)){if(/toe/i.test(assetName)&&/nail/i.test(assetName))return 'Toe nails';if(/(?:finger)?nails?/i.test(assetName))return 'Finger nails';if(/beard|moustache|mustache/i.test(assetName))return 'Facial hair';return 'Body details';}
   if(/^jewelry/i.test(name)){if(/anklet/i.test(assetName))return 'Body accessories';if(/ring|band/i.test(assetName)&&!/ear|nose|septum|navel|belly/i.test(assetName))return 'Rings';if(/bracelet|bangle|wrist/i.test(assetName))return 'Wrist accessories';if(/necklace|choker|collar|medal/i.test(assetName))return 'Necklaces';return 'Body accessories';}
@@ -82,7 +97,7 @@ function parseBindings(source, vertexCount) {
   const marker = source.match(/^verts\s+0\s*$/m); if (!marker) return null;
   const indices = new Uint16Array(vertexCount * 3), weights = new Float32Array(vertexCount * 3), offsets = new Float32Array(vertexCount * 3); let count = 0;
   for (const raw of source.slice(marker.index + marker[0].length).split(/\r?\n/)) {
-    const line = raw.trim(); if (!line || line.startsWith('#')) continue;
+    const line = raw.trim(); if (!line || line.startsWith('#') || /^material\s/i.test(line)) continue;
     const values = line.split(/\s+/).map(Number); if (!values.length || !values.every(Number.isFinite)) break;
     if (values.length === 1) { indices[count * 3] = values[0]; weights[count * 3] = 1; count++; }
     else if (values.length >= 6) {
@@ -130,7 +145,9 @@ for (const packFile of packs) {
   const jsonEntry = entries.find(entry => entry.toLowerCase().endsWith('.json')); let metadata = {};
   try { if (jsonEntry) metadata = JSON.parse(zipRead(zip, jsonEntry)); } catch (_) {}
   const metadataByName = new Map(Object.entries(metadata).map(([key, value]) => [normal(key), value]));
-  for (const mhEntry of entries.filter(entry => entry.toLowerCase().endsWith('.mhclo')&&(!/^makehuman_system/i.test(pack)||/^eyes\//i.test(entry))).sort()) {
+  for (const mhEntry of entries.filter(entry => entry.toLowerCase().endsWith('.mhclo')).sort()) {
+    const stem=basename(mhEntry,'.mhclo');
+    if(/^makehuman_system/i.test(pack)&&!categoryFor(pack,mhEntry,''))continue;
     try {
       const mhclo = zipRead(zip, mhEntry), objectName = mhclo.match(/^obj_file\s+(.+)$/m)?.[1]?.trim(), objEntry = resolveArchiveEntry(entries,mhEntry,objectName);
       if (!objEntry) throw new Error('missing referenced OBJ');
@@ -146,7 +163,8 @@ for (const packFile of packs) {
       if(texture&&material.opacity<=0)material.opacity=1;
       payload.material=material;if(texture)payload.texture=texture;
       writeFileSync(join(outputDir, `${slug}.js`), `window.INK_ATLAS_ASSET_PAYLOADS=window.INK_ATLAS_ASSET_PAYLOADS||{};window.INK_ATLAS_ASSET_PAYLOADS[${JSON.stringify(slug)}]=${JSON.stringify(payload)};\n`);
-      const record={ id:slug, name:priorNames.get(slug)||cleanName(mhName,author,category), category, pack, license:clean(meta.license) || (/cc0/i.test(pack)?'CC0':'CC-BY'), author, source:clean(meta.source), compatibility, bound:Boolean(bindings), textured:Boolean(texture), hiddenBodyVertices:deleteVerts.length, vertices:geometry.vertexCount, triangles:geometry.triangleCount, file:`assets/appearance-library/${slug}.js` };if(existingIds.has(slug)){catalog[catalog.findIndex(item=>item.id===slug)]=record;}else{catalog.push(record);existingIds.add(slug);}
+      const systemHair=/^makehuman_system/i.test(pack)&&category==='Hair';
+      const record={ id:slug, name:priorNames.get(slug)||(systemHair?systemHairNames[stem]:cleanName(mhName,author,category)), category, pack, license:clean(meta.license) || (/cc0/i.test(pack)?'CC0':'CC-BY'), author, source:systemHair?systemAssetsSource:clean(meta.source), compatibility, bound:Boolean(bindings), textured:Boolean(texture), hiddenBodyVertices:deleteVerts.length, vertices:geometry.vertexCount, triangles:geometry.triangleCount, file:`assets/appearance-library/${slug}.js` };if(existingIds.has(slug)){catalog[catalog.findIndex(item=>item.id===slug)]=record;}else{catalog.push(record);existingIds.add(slug);}
     } catch (error) { skipped.push(`${packFile}: ${basename(mhEntry)} (${error.message})`); }
   }
 }

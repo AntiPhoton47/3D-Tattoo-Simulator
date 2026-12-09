@@ -19,9 +19,14 @@ async function applyGrooming(page, control, label, textured = false) {
   return id;
 }
 
-async function rearScalpPixels(page) {
-  return page.evaluate(() => {
+async function rearScalpPixels(page, resize = false) {
+  return page.evaluate(resize => {
     requestDraw(); drawScene();
+    if (resize) {
+      // Resize without a separate redraw request, as when a panel reflows.
+      canvas.width += 1;
+      drawScene();
+    }
     const size = 56, rgba = new Uint8Array(size ** 2 * 4);
     gl.readPixels(Math.floor(canvas.width / 2 - size / 2), Math.floor(canvas.height / 2 - size / 2),
       size, size, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
@@ -31,7 +36,7 @@ async function rearScalpPixels(page) {
       totalRed += rgba[index];
     }
     return {dark, mean: totalRed / size ** 2, total: size ** 2};
-  });
+  }, resize);
 }
 
 async function textureHashes(page, names) {
@@ -64,6 +69,8 @@ for (const model of ['male', 'female']) {
     await applyGrooming(page, 'v7HairStyle', 'Short Messy Crop', true);
     const hair = await rearScalpPixels(page);
     expect(hair.dark).toBeGreaterThan(hair.total * .85);
+    const resized = await rearScalpPixels(page, true);
+    expect(resized.dark).toBeGreaterThan(resized.total * .85);
     await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('scalp-rear.png')});
     await page.locator('#v7HeadHairTone').fill('44');
     const lighter = await rearScalpPixels(page);
@@ -83,7 +90,13 @@ for (const model of ['male', 'female']) {
       expect(cap.reachesScalp, label).toBe(true);
       expect(cap.rise, label).toBeLessThan(.32);
     }
+    for (const label of ['Rounded Afro', 'Slicked-Back Ponytail', 'Textured Caesar Crop']) {
+      await applyGrooming(page, 'v7HairStyle', label, true);
+    }
     await page.locator('#v7HairStyle').selectOption({label:'None'});
+    for (const label of ['Short Chin Goatee', 'Trimmed Jawline Beard']) {
+      await applyGrooming(page, 'v7FacialHair', label, true);
+    }
     const moustache = await applyGrooming(page, 'v7FacialHair', 'Viking Moustache', true);
     const lipClearance = await page.evaluate(id => {
       const mouth = partById.mouth_inner.positions;
