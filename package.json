@@ -1,6 +1,6 @@
 {
   "name": "ink-atlas",
-  "version": "1.6.265",
+  "version": "1.6.269",
   "private": true,
   "description": "Local-first 3D tattoo placement simulator",
   "scripts": {

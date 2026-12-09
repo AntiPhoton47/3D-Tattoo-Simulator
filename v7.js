@@ -357,7 +357,7 @@
     installIntegratedAssets();
   }
   function installIntegratedAssets(){
-    const unsupported=new Set(['hats03_cc_by_maciekg_wizard_hat']),catalog=bridge.appearanceCatalog||[],byId=new Map(catalog.map(item=>[item.id,item])),text=item=>`${item.id} ${item.name}`.toLowerCase(),underlayerGroup=item=>{const value=text(item);if(/armsleeve/.test(value))return'arm';if(/sock|stocking|pantyhose|leg.warmer/.test(value))return'socks';if(/bra|bandeau.*top|female.top.01/.test(value))return'bra';if(/brief|pant(?:y|ies)|thong|string|slip|bootyshort|bikini.bottom/.test(value))return'underwear';return'other';};
+    const unsupported=new Set(['hats03_cc_by_maciekg_wizard_hat']),catalog=bridge.appearanceCatalog||[],byId=new Map(catalog.map(item=>[item.id,item])),text=item=>`${item.id} ${item.name}`.toLowerCase(),underlayerGroup=item=>{const value=text(item);if(/armsleeve/.test(value))return'arm';if(/sock|stocking|pantyhose|leg.warmer/.test(value))return'socks';if(/(?:^|[_ ])bra(?:[_ ]|$)|bralette|bandeau.*top|female.top.01/.test(value))return'bra';if(/brief|pant(?:y|ies)|thong|string|slip|bootyshort|bikini.bottom/.test(value))return'underwear';return'other';};
     for(const id of [...(settings.equippedAssets||[])])if(unsupported.has(id))bridge.removeAppearanceAsset(id);
     const specs=[
       {id:'v7TopAsset',match:item=>item.category==='Tops'},{id:'v7DressAsset',match:item=>item.category==='Dresses'},{id:'v7BottomAsset',match:item=>item.category==='Bottoms'},{id:'v7SkirtAsset',match:item=>item.category==='Skirts'},

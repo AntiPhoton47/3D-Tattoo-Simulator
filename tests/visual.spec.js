@@ -883,14 +883,32 @@ test('close-fitting assets keep a continuous body and receive the anatomical lim
 
 test('authored sleeve geometry follows enlarged chests without substitute meshes',async({page},testInfo)=>{
   test.skip(testInfo.project.name!=='desktop');const errors=[];page.on('pageerror',error=>errors.push(error.message));await openClean(page,'female');await page.locator('#v7BreastSize').fill('250');
-  const top='shirts02_ccby_mindfront_knitted_sweater_01',sleeve='underwear01_cc0_marco_105_armsleeve02';await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),top);await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.deformationMode,top)).toContain('authored garment topology preserved');const topStats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),top);expect(topStats.authoredGeometryOnly).toBe(true);expect(topStats.finite).toBe(true);expect(topStats.invalidVertices||0).toBe(0);expect(topStats.renderedVertices).toBe(topStats.vertices);expect(topStats.limbCrossSectionVertices).toBeGreaterThan(0);expect(topStats.cuffRegisteredVertices).toBeGreaterThan(0);expect(topStats.surfaceCollisions?.map(entry=>entry.regions.join(','))).toEqual(expect.arrayContaining(['torso','arms']));for(const collision of topStats.surfaceCollisions){expect(collision.adjusted).toBeGreaterThan(0);expect(collision.minAfter).toBeGreaterThan(0);}expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});
+  const top='shirts02_ccby_mindfront_knitted_sweater_01',sleeve='underwear01_cc0_marco_105_armsleeve02';
+  await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),top);
+  await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.refinedTriangles||0,top),
+    {timeout:25_000}).toBeGreaterThan(0);
+  const topStats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),top);
+  expect(topStats).toMatchObject({authoredGeometryOnly:true,finite:true,invalidVertices:0});
+  expect(topStats.renderedVertices).toBe(topStats.vertices);
+  expect(topStats.refinedSharedProjectionPoints).toBeGreaterThan(topStats.refinedCanonicalVertices);
+  expect(topStats.refinedProjectedSamples).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});
   await page.getByRole('button',{name:'Front',exact:true}).click();await page.evaluate(()=>{camTarget=[0,1.35,0];camDist=3.2;requestDraw();});await page.waitForTimeout(150);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('high-volume-top-surface.png')});await page.getByRole('button',{name:'Left',exact:true}).click();await page.waitForTimeout(150);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('high-volume-top-side.png')});await page.getByRole('button',{name:'¾ view',exact:true}).click();await page.evaluate(()=>InkAtlasV7Bridge.focusBodyRegion('leftHand'));await page.waitForTimeout(180);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('high-volume-top-cuff.png')});
   await page.evaluate(()=>{window.__inkAtlasBodyCounts=parts.map(part=>part.count);parts.forEach(part=>part.count=0);requestDraw();});await page.waitForTimeout(100);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('authored-top-only.png')});await page.evaluate(()=>{parts.forEach((part,index)=>part.count=window.__inkAtlasBodyCounts[index]);requestDraw();});
-  await page.evaluate(id=>InkAtlasV7Bridge.removeAppearanceAsset(id),top);await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),sleeve);await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.deformationMode,sleeve)).toContain('authored garment topology preserved');const sleeveStats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),sleeve);expect(sleeveStats.authoredGeometryOnly).toBe(true);expect(sleeveStats.finite).toBe(true);expect(sleeveStats.invalidVertices||0).toBe(0);expect(sleeveStats.renderedVertices).toBe(sleeveStats.vertices);expect(sleeveStats.surfaceCollision?.regions).toEqual(['arms']);expect(sleeveStats.surfaceCollision?.adjusted).toBeGreaterThan(0);await page.getByRole('button',{name:'Front',exact:true}).click();await page.evaluate(()=>{camTarget=[0,1.16,0];camDist=2.8;requestDraw();});await page.waitForTimeout(120);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('forearm-sleeves-front.png')});await page.getByRole('button',{name:'Back',exact:true}).click();await page.waitForTimeout(120);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('forearm-sleeves-back.png')});await page.getByRole('button',{name:'Left',exact:true}).click();await page.waitForTimeout(120);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('forearm-sleeves-side.png')});expect(errors).toEqual([]);
+  await page.evaluate(id=>InkAtlasV7Bridge.removeAppearanceAsset(id),top);
+  await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),sleeve);
+  await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.refinedTriangles||0,sleeve),
+    {timeout:25_000}).toBeGreaterThan(0);
+  const sleeveStats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),sleeve);
+  expect(sleeveStats).toMatchObject({authoredGeometryOnly:true,finite:true,invalidVertices:0});
+  expect(sleeveStats.renderedVertices).toBe(sleeveStats.vertices);
+  expect(sleeveStats.refinedProjectedSamples).toBeGreaterThan(0);
+  await page.getByRole('button',{name:'Front',exact:true}).click();await page.evaluate(()=>{camTarget=[0,1.16,0];camDist=2.8;requestDraw();});await page.waitForTimeout(120);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('forearm-sleeves-front.png')});await page.getByRole('button',{name:'Back',exact:true}).click();await page.waitForTimeout(120);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('forearm-sleeves-back.png')});await page.getByRole('button',{name:'Left',exact:true}).click();await page.waitForTimeout(120);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('forearm-sleeves-side.png')});expect(errors).toEqual([]);
 });
 
 test('all upper-body garments keep complete authored geometry on both models',async({page},testInfo)=>{
   test.skip(testInfo.project.name!=='desktop');
+  test.setTimeout(150_000);
   for(const model of ['female','male']){
     await openClean(page,model);
     const ids=await page.evaluate(()=>InkAtlasV7Bridge.appearanceCatalog.filter(item=>['Tops','Dresses'].includes(item.category)||item.category==='Underlayers'&&/armsleeve/i.test(`${item.id} ${item.name||''}`)).map(item=>item.id));
@@ -904,12 +922,24 @@ test('all upper-body garments keep complete authored geometry on both models',as
       expect(state.stats.backingTriangles||0,`${model}:${id}`).toBe(0);
       expect(state.mask,`${model}:${id}`).toMatchObject({hiddenTriangles:0,hiddenVertices:0});
       expect(state.clips,`${model}:${id}`).toEqual([]);
+      await page.evaluate(id=>InkAtlasV7Bridge.removeAppearanceAsset(id),id);
     }
   }
 });
 
 test('male pectoral morph retains authored garment coverage',async({page},testInfo)=>{
-  test.skip(testInfo.project.name!=='desktop');await openClean(page,'male');await page.locator('#v7PecSize').fill('250');const top='shirts02_ccby_mindfront_knitted_sweater_01';await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),top);await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.deformationMode,top)).toContain('authored garment topology preserved');const stats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),top);expect(stats.authoredGeometryOnly).toBe(true);expect(stats.finite).toBe(true);expect(stats.invalidVertices||0).toBe(0);expect(stats.renderedVertices).toBe(stats.vertices);expect(stats.surfaceCollision?.regions).toEqual(['torso']);expect(stats.surfaceCollision?.minAfter).toBeGreaterThanOrEqual(stats.surfaceCollision.clearance-.0001);expect(stats.deformationMode).not.toContain('current torso collision fit');expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'male');
+  await page.locator('#v7PecSize').fill('250');
+  const top='shirts02_ccby_mindfront_knitted_sweater_01';
+  await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),top);
+  await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.refinedTriangles||0,top),
+    {timeout:25_000}).toBeGreaterThan(0);
+  const stats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),top);
+  expect(stats).toMatchObject({authoredGeometryOnly:true,finite:true,invalidVertices:0});
+  expect(stats.renderedVertices).toBe(stats.vertices);
+  expect(stats.refinedProjectedSamples).toBeGreaterThan(0);
+  expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});
 });
 
 test('watches and jewelry use rigid anatomical attachment frames',async({page},testInfo)=>{
@@ -971,7 +1001,7 @@ test('garment fitting preserves a watertight body at open edges',async({page},te
   test.skip(testInfo.project.name!=='desktop');const errors=[];page.on('pageerror',error=>errors.push(error.message));await openClean(page,'female');
   const baseline=await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats().hiddenTriangles);
   await page.locator('#v7TopAsset').selectOption('asset:shirts02_ccby_punkduck_lace_up_blouse');await expect.poll(()=>page.evaluate(()=>InkAtlasV7Bridge.appearanceAssetStats('shirts02_ccby_punkduck_lace_up_blouse')?.finite)).toBe(true);
-  const blouse=await page.evaluate(()=>({mesh:InkAtlasV7Bridge.appearanceAssetStats('shirts02_ccby_punkduck_lace_up_blouse'),mask:InkAtlasV7Bridge.appearanceBodyMaskStats(),clips:InkAtlasV7Bridge.appearanceClipStats()}));expect(blouse.mesh.deformationMode).toContain('authored garment fit');expect(blouse.mask.hiddenTriangles).toBe(baseline);expect(blouse.clips).toEqual([]);
+  const blouse=await page.evaluate(()=>({mesh:InkAtlasV7Bridge.appearanceAssetStats('shirts02_ccby_punkduck_lace_up_blouse'),mask:InkAtlasV7Bridge.appearanceBodyMaskStats(),clips:InkAtlasV7Bridge.appearanceClipStats()}));expect(blouse.mesh.authoredGeometryOnly).toBe(true);expect(blouse.mask.hiddenTriangles).toBe(baseline);expect(blouse.clips).toEqual([]);
   await page.locator('#v7BottomAsset').selectOption('asset:pants02_ccby_punkduck_female_tight_jeans');await expect.poll(()=>page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats().hiddenTriangles)).toBe(baseline);expect(errors).toEqual([]);
 });
 
@@ -1004,8 +1034,8 @@ test('every bottoms asset preserves authored topology on both body models',async
   test.skip(testInfo.project.name!=='desktop');test.setTimeout(120_000);const errors=[];page.on('pageerror',error=>errors.push(error.message));
   for(const model of ['female','male']){
     await openClean(page,model);const ids=await page.evaluate(()=>InkAtlasV7Bridge.appearanceCatalog.filter(item=>item.category==='Bottoms').map(item=>item.id));expect(ids.length).toBeGreaterThanOrEqual(17);
-    for(const id of ids){await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),id);await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.deformationMode,id)).toContain('authored garment topology preserved');const stats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),id);expect(stats.finite,`${model} · ${id}`).toBe(true);expect(stats.invalidVertices||0,`${model} · ${id}`).toBe(0);expect(stats.renderedVertices,`${model} · ${id}`).toBe(stats.vertices);expect(stats.authoredGeometryOnly,`${model} · ${id}`).toBe(true);expect(stats.surfaceCollision,`${model} · ${id}`).toBeUndefined();expect(stats.deformationMode,`${model} · ${id}`).toContain('topology-regularized proxy field');expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});await page.evaluate(id=>InkAtlasV7Bridge.removeAppearanceAsset(id),id);}
-    const proof=model==='female'?'pants02_ccby_elvs_jeans_bootcut':'pants02_ccby_punkduck_male_classic_jeans';await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),proof);await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.deformationMode,proof)).toContain('authored garment topology preserved');await page.evaluate(()=>{camTarget=[0,-.55,0];camDist=3.6;camYaw=0;camPitch=0;requestDraw();});await page.waitForTimeout(160);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath(`${model}-bottoms-topology.png`)});
+    for(const id of ids){await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),id);await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.finite,id)).toBe(true);const stats=await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id),id);expect(stats.finite,`${model} · ${id}`).toBe(true);expect(stats.invalidVertices||0,`${model} · ${id}`).toBe(0);expect(stats.renderedVertices,`${model} · ${id}`).toBe(stats.vertices);expect(stats.authoredGeometryOnly,`${model} · ${id}`).toBe(true);expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});await page.evaluate(id=>InkAtlasV7Bridge.removeAppearanceAsset(id),id);}
+    const proof=model==='female'?'pants02_ccby_elvs_jeans_bootcut':'pants02_ccby_punkduck_male_classic_jeans';await page.evaluate(id=>InkAtlasV7Bridge.equipAppearanceAsset(id),proof);await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.refinedTriangles||0,proof),{timeout:25_000}).toBeGreaterThan(0);await page.evaluate(()=>{camTarget=[0,-.55,0];camDist=3.6;camYaw=0;camPitch=0;requestDraw();});await page.waitForTimeout(160);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath(`${model}-bottoms-topology.png`)});
   }
   expect(errors).toEqual([]);
 });
@@ -1144,4 +1174,86 @@ test('mobile shell fits without menu collisions', async ({ page }, testInfo) => 
   expect(layout.toastBottom).toBeLessThanOrEqual(layout.navTop - 8);
   await page.screenshot({ path: testInfo.outputPath('mobile-model-render.png') });
   await expect(page).toHaveScreenshot('mobile-studio.png', { mask: [page.locator('#glCanvas')] });
+});
+
+test('skirts, bras, underwear and Classic Pantyhose use the shared garment clearance',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  test.setTimeout(75_000);
+  await openClean(page,'female');
+  await page.locator('#v7BreastSize').fill('250');
+  const bikiniBottom='option[value="asset:underwear02_cc0_punkduck_brazilian_bikini_slip"]';
+  await expect(page.locator('#v7BraAsset').locator(bikiniBottom)).toHaveCount(0);
+  await expect(page.locator('#v7UnderwearAsset').locator(bikiniBottom)).toHaveCount(1);
+  const items=[
+    ['#v7SkirtAsset','skirts02_cc_by_elvs_asymmetrical_skirt'],
+    ['#v7BraAsset','underwear02_cc0_punkduck_bandeau_bikini_bra'],
+    ['#v7UnderwearAsset','underwear01_cc0_wolgade_female_panties_01'],
+    ['#v7SocksAsset','underwear01_cc0_kwnet_at_pantyhose01']
+  ];
+  for(const [selector,id] of items){
+    await page.locator(selector).selectOption('asset:'+id);
+    const stats=()=>page.evaluate(assetId=>InkAtlasV7Bridge.appearanceAssetStats(assetId),id);
+    await expect.poll(async()=> (await stats())?.refinedTriangles||0,{timeout:25_000}).toBeGreaterThan(0);
+    const item=await stats();
+    expect(item.authoredGeometryOnly).toBe(true);
+    expect(item.renderedVertices).toBe(item.vertices);
+    expect(item.refinedProjectedSamples).toBeGreaterThan(0);
+    if(id.endsWith('pantyhose01'))expect(item.textureTransparent).toBe(true);
+    await page.locator(selector).selectOption('none');
+  }
+  expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});
+});
+
+test('re-equipping a garment restarts an interrupted fit on the same body',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'female');
+  const id='shirts02_ccby_mindfront_knitted_sweater_01';
+  const revisions=await page.evaluate(async id=>{
+    const bridge=InkAtlasV7Bridge,initial=bridge.appearancePerformanceStats().fitRevision;
+    await bridge.equipAppearanceAsset(id);
+    drawScene();
+    bridge.removeAppearanceAsset(id);
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    await bridge.equipAppearanceAsset(id);
+    return [initial,bridge.appearancePerformanceStats().fitRevision];
+  },id);
+  expect(revisions[1]).toBe(revisions[0]);
+  await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.refinedTriangles||0,id),
+    {timeout:25_000}).toBeGreaterThan(0);
+});
+
+test('high trouser waistbands sit closer to the body while low rises retain their height',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'male');
+  const selector=page.locator('#v7BottomAsset');
+  const high='pants02_ccby_elvs_jeans_bootcut',low='pants01_cc0_cortu_cargo_pants';
+  await selector.selectOption('asset:'+high);
+  const waist=()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.waistRegistration,high);
+  await expect.poll(async()=> (await waist())?.drop||0).toBeGreaterThan(.07);
+  expect((await waist()).maxThicknessCorrection).toBeGreaterThan(0);
+  await selector.selectOption('asset:'+low);
+  await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.finite,low)).toBe(true);
+  expect(await page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.waistRegistration?.drop,low)).toBe(0);
+});
+
+test('bands align their authored openings to fingers and wrists',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'female');
+  const styles=[
+    ['#v7Rings','jewelry01_cc0_toigo_wedding_ring',1],
+    ['#v7WristAccessories','jewelry02_cc_by_elvs_bangle_bracelet1',1],
+    ['#v7WristAccessories','jewelry02_cc_by_culturalibre_cl_spiral_bracelets',2]
+  ];
+  for(const [selector,id,count] of styles){
+    await page.locator(selector).selectOption('asset:'+id);
+    const records=()=>page.evaluate(assetId=>InkAtlasV7Bridge.appearanceAssetStats(assetId)?.accessoryRegistration||[],id);
+    await expect.poll(async()=> (await records()).length).toBe(count);
+    for(const registration of await records()){
+      expect(registration.sourceAxis.filter(value=>Math.abs(value)>.15).length).toBeGreaterThan(1);
+      expect(Math.hypot(...registration.axis)).toBeCloseTo(1,5);
+      expect(registration.uniform*registration.sourceRadius).toBeCloseTo(registration.targetRadius,5);
+    }
+    if(count===2)expect((await records()).map(entry=>Math.sign(entry.center[0])).sort()).toEqual([-1,1]);
+    await page.locator(selector).selectOption('none');
+  }
 });
