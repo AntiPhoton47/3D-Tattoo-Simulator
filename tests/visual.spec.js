@@ -1012,11 +1012,16 @@ test('wardrobe groups, native nail registration and cached accessory fitting sta
   await page.locator('#v7Outfit').selectOption('outfit:0');await expect.poll(()=>page.evaluate(()=>window.INK_ATLAS_MEASUREMENTS.equippedAssets.includes('pants01_cc0_cortu_cargo_pants'))).toBe(true);
   await page.locator('#v7Shoes').selectOption('none');await page.locator('#v7Gloves').selectOption('none');
   await page.locator('#v7FingerNailStyle').selectOption('asset:bodyparts04_cc0_wolgade_female_fingernails');await page.locator('#v7ToeNailStyle').selectOption('asset:bodyparts04_cc0_mindfront_nails_toes_01');
-  await page.waitForTimeout(350);const nailStats=await page.evaluate(()=>({finger:InkAtlasV7Bridge.appearanceAssetStats('bodyparts04_cc0_wolgade_female_fingernails'),toe:InkAtlasV7Bridge.appearanceAssetStats('bodyparts04_cc0_mindfront_nails_toes_01')}));
-  await page.locator('#v7Gloves').selectOption('asset:gloves01_cc0_culturalibre_hero_heroine_gloves_1');await page.locator('#v7Shoes').selectOption('asset:shoes02_ccby_dressupdoc_balletflat1');await page.waitForTimeout(450);
+  const waitForFit=ids=>expect.poll(()=>page.evaluate(ids=>ids.every(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.deformationMode),ids)).toBe(true);
+  await waitForFit(['bodyparts04_cc0_wolgade_female_fingernails','bodyparts04_cc0_mindfront_nails_toes_01']);
+  const nailStats=await page.evaluate(()=>({finger:InkAtlasV7Bridge.appearanceAssetStats('bodyparts04_cc0_wolgade_female_fingernails'),toe:InkAtlasV7Bridge.appearanceAssetStats('bodyparts04_cc0_mindfront_nails_toes_01')}));
+  await page.locator('#v7Gloves').selectOption('asset:gloves01_cc0_culturalibre_hero_heroine_gloves_1');await page.locator('#v7Shoes').selectOption('asset:shoes02_ccby_dressupdoc_balletflat1');
+  await waitForFit(['gloves01_cc0_culturalibre_hero_heroine_gloves_1','shoes02_ccby_dressupdoc_balletflat1']);
   const stats=await page.evaluate(()=>({gloves:InkAtlasV7Bridge.appearanceAssetStats('gloves01_cc0_culturalibre_hero_heroine_gloves_1'),shoes:InkAtlasV7Bridge.appearanceAssetStats('shoes02_ccby_dressupdoc_balletflat1'),mask:InkAtlasV7Bridge.appearanceBodyMaskStats()}));
   expect(nailStats.finger.deformationMode).toContain('native nail-surface registration');expect(nailStats.finger.detailRegistration.matched).toBe(10);expect(nailStats.finger.detailRegistration.targetMatched).toBe(10);expect(nailStats.toe.detailRegistration.matched).toBe(20);expect(nailStats.toe.detailRegistration.sourceGroups).toBe(10);expect(nailStats.toe.detailRegistration.targetMatched).toBe(10);expect(stats.gloves.deformationMode).toContain('anatomical glove envelope');expect(stats.gloves.deformationMode).not.toMatch(/collision envelope|distal hand registration/);expect(stats.shoes.deformationMode).toContain('anatomical footwear envelope');for(const item of [nailStats.finger,nailStats.toe,stats.gloves,stats.shoes])expect(item.finite).toBe(true);expect(stats.mask.hiddenTriangles).toBe(0);expect(stats.mask.hiddenVertices).toBe(0);const visible=await page.evaluate(()=>InkAtlasV7Bridge.visibleAppearanceAssetIds());expect(visible).not.toContain('bodyparts04_cc0_wolgade_female_fingernails');expect(visible).not.toContain('bodyparts04_cc0_mindfront_nails_toes_01');
-  await page.locator('#v7Gloves').selectOption('asset:gloves01_cc0_learning_mma_fighting_gloves');await page.waitForTimeout(350);const mma=await page.evaluate(()=>InkAtlasV7Bridge.appearanceAssetStats('gloves01_cc0_learning_mma_fighting_gloves'));expect(mma.finite).toBe(true);expect(mma.renderedVertices).toBeGreaterThan(2500);expect(mma.deformationMode).toContain('anatomical glove envelope');expect(mma.deformationMode).not.toMatch(/collision envelope|distal hand registration/);
+  await page.locator('#v7Gloves').selectOption('asset:gloves01_cc0_learning_mma_fighting_gloves');
+  await waitForFit(['gloves01_cc0_learning_mma_fighting_gloves']);
+  const mma=await page.evaluate(()=>InkAtlasV7Bridge.appearanceAssetStats('gloves01_cc0_learning_mma_fighting_gloves'));expect(mma.finite).toBe(true);expect(mma.renderedVertices).toBeGreaterThan(2500);expect(mma.deformationMode).toContain('anatomical glove envelope');expect(mma.deformationMode).not.toMatch(/collision envelope|distal hand registration/);
   const before=await page.evaluate(()=>InkAtlasV7Bridge.appearancePerformanceStats());await page.evaluate(()=>{for(let index=0;index<16;index++)requestDraw();});await page.waitForTimeout(150);const after=await page.evaluate(()=>InkAtlasV7Bridge.appearancePerformanceStats());expect(after.refits).toBe(before.refits);expect(after.fitRevision).toBe(before.fitRevision);
   await page.locator('#hipL').fill('28');await expect.poll(()=>page.evaluate(()=>InkAtlasV7Bridge.appearancePerformanceStats().fitRevision)).toBeGreaterThan(before.fitRevision);expect(errors).toEqual([]);
 });
@@ -1024,8 +1029,12 @@ test('wardrobe groups, native nail registration and cached accessory fitting sta
 test('close-fit layers preserve the body surface and physically occlude tattoos',async({page},testInfo)=>{
   test.skip(testInfo.project.name!=='desktop');const errors=[];page.on('pageerror',error=>errors.push(error.message));await openClean(page,'male');
   await page.evaluate(()=>{for(let index=0;index<8;index++)addTattoo(index%2?'rose':'butterfly','left_calf',index/8,.52,.28,{opacity:1});});
-  await page.locator('#v7BottomAsset').selectOption('asset:pants02_ccby_punkduck_male_classic_jeans');await page.locator('#v7Gloves').selectOption('asset:gloves01_cc0_toigo_gloves_long');await page.locator('#v7FingerNailStyle').selectOption('asset:bodyparts04_cc0_wolgade_female_fingernails');await page.waitForTimeout(450);
-  const state=await page.evaluate(()=>({mask:InkAtlasV7Bridge.appearanceBodyMaskStats(),visible:InkAtlasV7Bridge.visibleAppearanceAssetIds(),tattoos:tattoos.length,bottoms:InkAtlasV7Bridge.appearanceAssetStats('pants02_ccby_punkduck_male_classic_jeans')}));expect(state.mask.hiddenTriangles).toBe(0);expect(state.mask.hiddenVertices).toBe(0);expect(state.visible).not.toContain('bodyparts04_cc0_wolgade_female_fingernails');expect(state.tattoos).toBe(8);expect(state.bottoms.deformationMode).toContain('MakeHuman proxy binding');expect(state.bottoms.deformationMode).toContain('authored garment topology preserved');expect(state.bottoms.surfaceCollision).toBeUndefined();expect(state.bottoms.renderedVertices).toBe(state.bottoms.vertices);
+  await page.locator('#v7BottomAsset').selectOption('asset:pants02_ccby_punkduck_male_classic_jeans');await page.locator('#v7Gloves').selectOption('asset:gloves01_cc0_toigo_gloves_long');await page.locator('#v7FingerNailStyle').selectOption('asset:bodyparts04_cc0_wolgade_female_fingernails');const jeans='pants02_ccby_punkduck_male_classic_jeans';
+  await expect.poll(()=>page.evaluate(id=>InkAtlasV7Bridge.appearanceAssetStats(id)?.refinedTriangles||0,jeans),
+    {timeout:25_000}).toBeGreaterThan(0);
+  await expect.poll(()=>page.evaluate(()=>InkAtlasV7Bridge.appearanceAssetStats('gloves01_cc0_toigo_gloves_long')?.refinedTriangles||0),
+    {timeout:25_000}).toBeGreaterThan(0);
+  const state=await page.evaluate(()=>({mask:InkAtlasV7Bridge.appearanceBodyMaskStats(),visible:InkAtlasV7Bridge.visibleAppearanceAssetIds(),tattoos:tattoos.length,bottoms:InkAtlasV7Bridge.appearanceAssetStats('pants02_ccby_punkduck_male_classic_jeans')}));expect(state.mask.hiddenTriangles).toBe(0);expect(state.mask.hiddenVertices).toBe(0);expect(state.visible).not.toContain('bodyparts04_cc0_wolgade_female_fingernails');expect(state.tattoos).toBe(8);expect(state.bottoms).toMatchObject({authoredGeometryOnly:true,finite:true});expect(state.bottoms.surfaceCollision).toBeUndefined();expect(state.bottoms.renderedVertices).toBe(state.bottoms.vertices);
   await page.evaluate(()=>InkAtlasV7Bridge.focusBodyRegion('legs'));await page.getByRole('button',{name:'Front',exact:true}).click();await page.waitForTimeout(250);await page.screenshot({path:testInfo.outputPath('physical-clothing-occlusion.png')});await page.evaluate(()=>{camTarget=[0,-.55,0];camDist=2.2;requestDraw();});await page.waitForTimeout(180);await page.locator('#glCanvas').screenshot({path:testInfo.outputPath('bottoms-close-geometry.png')});
   expect(await page.locator('#v7ClothingXRay').count()).toBe(0);expect(errors).toEqual([]);
 });
@@ -1297,5 +1306,59 @@ test('double-ruffle trousers cover the backs of both knees on the masculine mode
     }
     expect(tested).toBeGreaterThan(100);
     expect(skinShowing/tested).toBeLessThan(.10);
+  }
+});
+
+test('the knit cuff, arm sleeve, cardigan and pencil skirt cover their fitted panels',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  test.setTimeout(90_000);
+  await openClean(page,'female');
+  await page.evaluate(()=>InkAtlasV7Bridge.layoutReady);
+  await page.locator('#v7BreastSize').fill('400');
+  await page.locator('[data-measure="hipsCm"]').fill('112');
+  await page.locator('[data-measure="waistCm"]').fill('64');
+  await page.locator('[data-measure="thighsCm"]').fill('65');
+
+  const sample=region=>page.evaluate(region=>{
+    const wrist=importedRig.accessoryJoint('right','wrist');
+    const elbow=importedRig.accessoryJoint('right','lowerarm01');
+    const armPoint=phase=>wrist.map((value,axis)=>value+(elbow[axis]-value)*phase);
+    const hip=region==='hip',chest=region==='chest';
+    const target=hip?[.76,-.40,-.30]:chest?[.70,1.24,.57]:armPoint(.20);
+    const height=InkAtlasV7Bridge.bodySettings.heightCm/178;
+    camTarget=hip?[0,(-.63+3.41)*height-3.41,0]:chest?[0,(1.55+3.41)*height-3.41,0]:armPoint(.38);
+    camDist=hip?3.55:chest?4.20:2.20;
+    currentYaw=hip||chest?1.39:2.92;
+    currentPitch=hip||chest?0:-.05;
+    requestDraw();
+    drawScene();
+    const screen=project(target,viewProjection,canvas.width,canvas.height),size=30;
+    const pixels=new Uint8Array(size*size*4);
+    gl.readPixels(Math.round(screen.x-size/2),Math.round(canvas.height-screen.y-size/2),
+      size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    return Array.from(pixels);
+  },region);
+
+  for(const [selector,id,region] of [
+    ['#v7TopAsset','shirts02_ccby_mindfront_knitted_sweater_01','forearm'],
+    ['#v7ArmSleevesAsset','underwear01_cc0_marco_105_armsleeve02','forearm'],
+    ['#v7SkirtAsset','skirts02_cc_by_elvs_pencil_skirt','hip'],
+    ['#v7TopAsset','shirts02_ccby_mindfront_cardigan_long_open_front','chest']
+  ]){
+    const bare=await sample(region);
+    await page.locator(selector).selectOption('asset:'+id);
+    await expect.poll(()=>page.evaluate(assetId=>InkAtlasV7Bridge.appearanceAssetStats(assetId)?.refinedTriangles||0,id),
+      {timeout:30_000}).toBeGreaterThan(0);
+    const clothed=await sample(region);
+    let skin=0,showing=0;
+    for(let pixel=0;pixel<bare.length;pixel+=4){
+      if(bare[pixel]<66||bare[pixel]-bare[pixel+2]<15)continue;
+      skin++;
+      const delta=[0,1,2].reduce((sum,channel)=>sum+Math.abs(bare[pixel+channel]-clothed[pixel+channel]),0);
+      if(delta<15)showing++;
+    }
+    expect(skin,id).toBeGreaterThan(100);
+    expect(showing/skin,id).toBeLessThan(.10);
+    await page.locator(selector).selectOption('none');
   }
 });
