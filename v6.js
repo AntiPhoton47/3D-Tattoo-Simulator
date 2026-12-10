@@ -2112,6 +2112,29 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     if(mesh.fitStats)mesh.fitStats.centerlineVertices=count;
     return largest;
   }
+  function fitCrochetDressSkirt(mesh){
+    // Fit the skirt from its waistband so adjacent lace vertices cannot
+    // inherit unrelated thigh movements from the imported proxy.
+    const source=mesh.restPositions,restWaist=[],fittedWaist=[];
+    for(let at=0;at<source.length;at+=3){
+      if(source[at+1]<.37||source[at+1]>.62)continue;
+      restWaist.push(...source.subarray(at,at+3));
+      fittedWaist.push(...mesh.positions.subarray(at,at+3));
+    }
+    if(!restWaist.length)return;
+    const rest=positionBounds(restWaist),fitted=positionBounds(fittedWaist);
+    const restSize=boundsSize(rest),size=boundsSize(fitted);
+    const fitScale=[clamp(size[0]/restSize[0],.84,1.31),bodySettings.heightCm/178,
+      clamp(size[2]/restSize[2],.83,1.30)];
+    for(let at=0;at<source.length;at+=3){
+      const blend=1-step01(-.05,.48,source[at+1]);
+      if(!blend)continue;
+      for(let axis=0;axis<3;axis++){
+        const fittedPoint=fitted.center[axis]+(source[at+axis]-rest.center[axis])*fitScale[axis];
+        mesh.positions[at+axis]+=(fittedPoint-mesh.positions[at+axis])*blend;
+      }
+    }
+  }
   function constrainDressToBodyHeight(mesh){
     if(mesh.catalog?.category!=='Dresses'||!partById.left_foot||!partById.right_foot)return 0;
     const bounds=positionBounds(mesh.positions),footFloor=Math.min(positionBounds(partById.left_foot.positions).min[1],positionBounds(partById.right_foot.positions).min[1])-.08;
@@ -2358,6 +2381,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       else maxMotion=Math.max(maxMotion,sealCenteredGarment(mesh));
       mesh.fitStats={bound:true,deformationMode:mesh.catalog?.category==='Shoes'?'topology-preserving body displacement field + per-foot contact alignment':mesh.catalog?.category==='Gloves'?'topology-preserving body displacement field + per-hand contact alignment':preserveAuthoredShape?'topology-preserving body displacement field':'surface-fitted detail displacement field',maxMotion,maxOffset,maxClearanceCorrection,invalidVertices:invalid/3,sourceError:mesh.bindSourceError,proxyCompatibility:mesh.proxyCompatibility||null};
     }else {for(let i=0;i<mesh.restPositions.length;i+=3){const transformed=transformAppearancePoint(mesh.id,[mesh.restPositions[i],mesh.restPositions[i+1],mesh.restPositions[i+2]]);mesh.positions.set(transformed,i);}if(mesh.catalog?.category==='Eyewear'){const correction=alignEyewearToFace(mesh);mesh.fitStats={bound:true,deformationMode:'fallback rigid anatomical head frame',maxMotion:correction,minScale:1,maxScale:1,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};}else mesh.fitStats={bound:false,minScale:1,maxScale:1,maxOffset:0,invalidVertices:0,sourceError:null};}
+    if(mesh.id==='dress02_cc_by_elvs_crochet_baby_doll')fitCrochetDressSkirt(mesh);
     if(mesh.catalog?.category==='Bottoms'){
       const knees=Object.fromEntries(['left','right'].map(side=>[side,importedRig.accessoryJoint(side,'lowerleg01')]));
       const kneeClearance=.040;

@@ -1,4 +1,4 @@
-const VERSION='1.6.270';
+const VERSION='1.6.271';
 const CACHE='ink-atlas-v'+VERSION;
 const SHELL=[
   './','./index.html',`./body-detail.js?v=${VERSION}`,`./v6.css?v=${VERSION}`,`./v7.css?v=${VERSION}`,
