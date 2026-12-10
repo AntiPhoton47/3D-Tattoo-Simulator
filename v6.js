@@ -1701,12 +1701,20 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       section.push(rest[at+2]);
       sections.set(key,section);
     }
+    const profiles=new Map();
     return mesh.lowerGarmentSections=point=>{
-      const side=point[0]<0?-1:1,bin=Math.round(point[1]/spacing),values=[];
-      for(let offset=-1;offset<=1;offset++)values.push(...(sections.get(side+':'+(bin+offset))||[]));
-      if(values.length<5)return 0;
-      const back=percentile(values,.04),front=percentile(values,.96),center=(back+front)*.5;
-      return clamp((point[2]-center)/Math.max(.015,(front-back)*.5),-1,1);
+      const side=point[0]<0?-1:1,bin=Math.round(point[1]/spacing),key=side+':'+bin;
+      if(!profiles.has(key)){
+        const values=[];
+        for(let offset=-1;offset<=1;offset++)values.push(...(sections.get(side+':'+(bin+offset))||[]));
+        if(values.length<5)profiles.set(key,null);
+        else {
+          const back=percentile(values,.04),front=percentile(values,.96);
+          profiles.set(key,{center:(back+front)*.5,radius:Math.max(.015,(front-back)*.5)});
+        }
+      }
+      const profile=profiles.get(key);
+      return profile?clamp((point[2]-profile.center)/profile.radius,-1,1):0;
     };
   }
   function lowerGarmentDepth(point,region,direction){
@@ -1730,10 +1738,10 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   function projectGarmentRenderPoint(point,neutral,garmentNormal,regions,clearance,authoredDepth=0,useCurrentSide=false){
     const region=rigGroupAt(...neutral);if(!garmentRegionMatches(region,regions))return {point:[...point],distance:null,correction:0};
     const facing=Math.abs(authoredDepth);
-    if(facing>.45){
+    if(facing>(useCurrentSide?.24:.45)){
       const direction=Math.sign(authoredDepth),distance=lowerGarmentDepth(point,region,direction);
       if(distance!==null){
-        const correction=Math.max(0,distance+clearance+.021)*step01(.39,.75,facing);
+        const correction=Math.max(0,distance+clearance+.021)*(useCurrentSide?step01(.24,.54,facing):step01(.39,.75,facing));
         if(correction>0)return {point:add(point,[0,0,direction*correction]),distance:-distance+correction,correction};
       }
     }
@@ -1809,7 +1817,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       let result=null;
       if(garmentRegionMatches(region,regions)){
         const point=average('point'),preferred=normal(average('projectionNormal'));
-        const fit=sourceDepth&&projectGarmentRenderPoint(point,neutral,preferred,regions,clearance,sourceDepth(average('source')));
+        const fit=sourceDepth&&projectGarmentRenderPoint(point,neutral,preferred,regions,clearance,sourceDepth(average('source')),options.useCurrentSide);
         if(fit?.correction>0){
           const normalAt=normal(sub(fit.point,point));
           result={point,neutral,region,preferred,anchor:fit.point,normal:normalAt,distance:fit.distance-fit.correction};
@@ -1830,16 +1838,26 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       return fittedVertex({geometryKey:`f:${keys.join('|')}`,source:average('source'),point:average('point'),projectionNormal:normal(average('projectionNormal')),
         normal:normal(average('normal')),neutral:average('neutral'),uv:[0,1].map(axis=>(triangle[0].uv[axis]+triangle[1].uv[axis]+triangle[2].uv[axis])/3)});
     };
-    if(sourceDepth){
+    if(sourceDepth||options.refineTrouserSeams){
       // A face-centre split cannot lift a shared edge that crosses the skin.
       // Split those edges on both panels using the same cached midpoint.
-      const subdivided=[];
+      const subdivided=[],edges=new Set();
+      const edgeKey=(first,second)=>[first.geometryKey,second.geometryKey].sort().join('|');
+      if(!sourceDepth){
+        for(let index=0;index<triangles.length;index++){
+          if(index%24===0)yield;
+          const triangle=triangles[index];
+          if((triangleProjection(triangle)?.distance??Infinity)>.008)continue;
+          for(let edge=0;edge<3;edge++)edges.add(edgeKey(triangle[edge],triangle[(edge+1)%3]));
+        }
+      }
       for(let index=0;index<triangles.length;index++){
         if(index%24===0)yield;
         const triangle=triangles[index],boundary=[];
         for(let edge=0;edge<3;edge++){
           const first=triangle[edge],second=triangle[(edge+1)%3];
           boundary.push(first);
+          if(!sourceDepth&&!edges.has(edgeKey(first,second)))continue;
           const middle=midpoint(first,second);
           if(Math.hypot(...sub(middle.point,blendPoint(first.point,second.point,.5)))>.008)boundary.push(middle);
         }
@@ -2360,6 +2378,13 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
         const legs=['left_thigh','right_thigh','left_calf','right_calf'];
         enforceLimbSurfaceEnvelope(mesh,legs,.046,true,y=>y<-.52&&y>-3.0);
       }
+      if(importedRig.bundledModel==='male'&&mesh.id==='pants02_ccby_elvs_disco_pants_skinny'){
+        // The narrow calf needs the fitted leg contour, while the
+        // open hem keeps its authored height and stays above the foot.
+        const heights=mesh.positions.filter((_,index)=>index%3===1);
+        fitHosiery(mesh,y=>step01(-3.14,-3.02,y)*(1-step01(-1.95,-1.62,y)),.028);
+        for(let vertex=0;vertex<heights.length;vertex++)mesh.positions[vertex*3+1]=heights[vertex];
+      }
       fitTrouserWaist(mesh);
     }
     weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);
@@ -2370,8 +2395,10 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     if(regions.length){
       const bottoms=mesh.catalog.category==='Bottoms';
       const depth=mesh.count<18000&&(!bottoms||shouldRefineBottoms(mesh))?1:0;
-      const fitLowerPanels=mesh.id==='pants02_ccby_mindfront_female_trousers_1';
-      scheduleGarmentRefinement(mesh,{regions,depth,fitLowerPanels});
+      const discoFit=importedRig.bundledModel==='male'&&mesh.id.startsWith('pants02_ccby_elvs_disco_pants_');
+      const fitLowerPanels=discoFit||mesh.id==='pants02_ccby_mindfront_female_trousers_1';
+      const refineTrouserSeams=/male_trouser_with_chain|gored_elephant_pants/.test(mesh.id);
+      scheduleGarmentRefinement(mesh,{regions,depth,fitLowerPanels,refineTrouserSeams,useCurrentSide:discoFit});
     }else delete mesh.renderSurface;
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);
   }

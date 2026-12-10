@@ -1257,3 +1257,45 @@ test('bands align their authored openings to fingers and wrists',async({page},te
     await page.locator(selector).selectOption('none');
   }
 });
+
+test('double-ruffle trousers cover the backs of both knees on the masculine model',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  await openClean(page,'male');
+  const id='pants02_ccby_elvs_disco_pants_double_ruffles';
+  const readKnees=()=>page.evaluate(()=>{
+    const points=['left','right'].map(side=>{
+      const knee=importedRig.accessoryJoint(side,'lowerleg01');
+      const ankle=importedRig.accessoryJoint(side,'foot');
+      return knee.map((value,axis)=>value+(ankle[axis]-value)*.10);
+    });
+    camTarget=points[0].map((value,axis)=>(value+points[1][axis])*.5);
+    currentYaw=Math.PI;
+    currentPitch=.02;
+    camDist=3.25;
+    requestDraw();
+    drawScene();
+    return points.map(point=>{
+      const target=project(point,viewProjection,canvas.width,canvas.height),size=30;
+      const pixels=new Uint8Array(size*size*4);
+      gl.readPixels(Math.round(target.x-size/2),Math.round(canvas.height-target.y-size/2),
+        size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      return Array.from(pixels);
+    });
+  });
+  const bare=await readKnees();
+  await page.locator('#v7BottomAsset').selectOption('asset:'+id);
+  await expect.poll(()=>page.evaluate(assetId=>InkAtlasV7Bridge.appearanceAssetStats(assetId)?.refinedTriangles||0,id),
+    {timeout:30_000}).toBeGreaterThan(0);
+  const clothed=await readKnees();
+  for(let knee=0;knee<bare.length;knee++){
+    let tested=0,skinShowing=0;
+    for(let pixel=0;pixel<bare[knee].length;pixel+=4){
+      if(bare[knee][pixel]<60)continue;
+      tested++;
+      const difference=[0,1,2].reduce((sum,channel)=>sum+Math.abs(bare[knee][pixel+channel]-clothed[knee][pixel+channel]),0);
+      if(difference<16)skinShowing++;
+    }
+    expect(tested).toBeGreaterThan(100);
+    expect(skinShowing/tested).toBeLessThan(.10);
+  }
+});
