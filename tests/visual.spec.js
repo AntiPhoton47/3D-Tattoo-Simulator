@@ -1362,3 +1362,55 @@ test('the knit cuff, arm sleeve, cardigan and pencil skirt cover their fitted pa
     await page.locator(selector).selectOption('none');
   }
 });
+
+test('hand-length gloves and draped sleeves cover the intended panels',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='desktop');
+  test.setTimeout(90_000);
+  await openClean(page,'female');
+  await page.evaluate(()=>InkAtlasV7Bridge.layoutReady);
+  await page.locator('#v7BreastSize').fill('400');
+
+  const sample=(region,side)=>page.evaluate(({region,side})=>{
+    const hand=region==='hand';
+    const wrist=importedRig.accessoryJoint(side,'wrist');
+    const end=importedRig.accessoryJoint(side,hand?'finger31':'lowerarm01');
+    const between=phase=>wrist.map((value,axis)=>value+(end[axis]-value)*phase);
+    const target=hand?importedRig.accessoryJoint(side,'finger32'):between(.30);
+    camTarget=between(hand?.54:.38);
+    camDist=hand?1.50:2.20;
+    currentYaw=(side==='right'?1:-1)*(hand?.38:2.92);
+    currentPitch=hand?0:-.05;
+    requestDraw();
+    drawScene();
+    const screen=project(target,viewProjection,canvas.width,canvas.height),size=22;
+    const pixels=new Uint8Array(size*size*4);
+    gl.readPixels(Math.round(screen.x-size/2),Math.round(canvas.height-screen.y-size/2),
+      size,size,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+    return Array.from(pixels);
+  },{region,side});
+
+  for(const [selector,id,region] of [
+    ['#v7Gloves','gloves01_cc0_toigo_gloves_short','hand'],
+    ['#v7DressAsset','dress02_cc_by_elvs_goddess_dress6','sleeve']
+  ]){
+    const sides=['right','left'];
+    const bare=await Promise.all(sides.map(side=>sample(region,side)));
+    await page.locator(selector).selectOption('asset:'+id);
+    await expect.poll(()=>page.evaluate(assetId=>InkAtlasV7Bridge.appearanceAssetStats(assetId)?.refinedTriangles||0,id),
+      {timeout:30_000}).toBeGreaterThan(0);
+    for(const [index,side] of sides.entries()){
+      const clothed=await sample(region,side);
+      let skin=0,showing=0;
+      for(let pixel=0;pixel<clothed.length;pixel+=4){
+        if(bare[index][pixel]-bare[index][pixel+2]<15)continue;
+        skin++;
+        const delta=[0,1,2].reduce((sum,channel)=>sum+Math.abs(bare[index][pixel+channel]-clothed[pixel+channel]),0);
+        if(delta<15)showing++;
+      }
+      expect(skin,id+' '+side).toBeGreaterThan(60);
+      expect(showing/skin,id+' '+side).toBeLessThan(.18);
+    }
+    expect(await page.evaluate(()=>InkAtlasV7Bridge.appearanceBodyMaskStats())).toMatchObject({hiddenTriangles:0,hiddenVertices:0});
+    await page.locator(selector).selectOption('none');
+  }
+});

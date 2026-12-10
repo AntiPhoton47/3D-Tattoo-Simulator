@@ -1801,9 +1801,20 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     for(let id=0;id<mesh.positions.length/3;id++){if(id%128===0)yield;const at=id*3,key=sourceGeometryKey(id),entry=canonicalSources.get(key)||{point:[0,0,0],neutral:[0,0,0],normal:[0,0,0],count:0};for(let axis=0;axis<3;axis++){entry.point[axis]+=mesh.positions[at+axis];entry.neutral[axis]+=neutralAnchors[at+axis];entry.normal[axis]+=mesh.normals[at+axis];}entry.count++;canonicalSources.set(key,entry);}
     for(const entry of canonicalSources.values()){for(let axis=0;axis<3;axis++){entry.point[axis]/=entry.count;entry.neutral[axis]/=entry.count;}entry.normal=normal(entry.normal);}
     const sourceDepth=options.fitLowerPanels?lowerGarmentSections(mesh):null;
+    const handLengthGlove=mesh.id==='gloves01_cc0_toigo_gloves_short';
     const gloveContact=(point,source,preferred)=>{
       const side=source[0]<0?'left':'right';
       const part=rigGroupAt(...source).endsWith('_hand')?'hand':'forearm';
+      if(part==='hand'&&preferred&&handLengthGlove){
+        // Keep the search on this face of a finger. The closest skin triangle
+        // alone can be on the adjacent finger or across the narrow joint.
+        const contact=garmentClearanceRay(point,side+'_hand',preferred,.085,.23);
+        if(contact&&contact.distance<.030){
+          const alignment=dot(preferred,contact.normal);
+          const correction=clamp((.030-contact.distance)/alignment,0,.065);
+          return {point:add(point,scale(preferred,correction)),distance:contact.distance+alignment*correction,correction};
+        }
+      }
       const surface=nearestCurrentGarmentLocalSurface(point,side+'_'+part,preferred);
       if(!surface||surface.distance>.11)return {point,distance:null,correction:0};
       const distance=dot(sub(point,surface.anchor),surface.normal);
@@ -1987,7 +1998,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   }
   function centerGloveAtWrist(mesh) {
     let motion=0;
-    const sharedHand=/_toigo_gloves_(?:medium|long)$/.test(mesh.id);
+    const sharedHand=/_toigo_gloves_(?:short|medium|long)$/.test(mesh.id);
     for(const side of ['left','right']){
       const landmark=wristLandmark(side);
       if(!landmark)continue;
@@ -2053,7 +2064,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
   function fitAuthoredExtremity(mesh){
     const shoes=mesh.catalog?.category==='Shoes',shortGlove=!shoes&&/mma|fingerless|open/i.test(`${mesh.id} ${mesh.catalog?.name||''}`),frames={};for(const side of ['left','right']){frames[side]={distal:anatomicalPartFrame(`${side}_${shoes?'foot':'hand'}`),proximal:anatomicalPartFrame(`${side}_${shoes?'calf':'forearm'}`)};}
     const gloveFits={};
-    const sharedHand=/_toigo_gloves_(?:medium|long)$/.test(mesh.id);
+    const sharedHand=/_toigo_gloves_(?:short|medium|long)$/.test(mesh.id);
     if(!shoes&&!shortGlove){
       const referenced=new Uint8Array(mesh.restPositions.length/3);
       for(const index of mesh.indices)referenced[index]=1;
@@ -2082,7 +2093,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
         gloveFits[side]={source,target,scaleByAxis:scaleTo(boundsSize(source))};
         if(sharedHand){
           // Use the forearm pattern's authored registration for the fingers
-          // it shares with the opera pattern. The cuffs have different lengths.
+          // shared by these three patterns. Their cuffs have different lengths.
           gloveFits[side].handCenter=[sign*1.605,.680,.2093];
           gloveFits[side].handScale=scaleTo([.779,1.005,1.112]);
         }
@@ -2289,6 +2300,32 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
     if(mesh.fitStats)mesh.fitStats.waistRegistration={drop,maxThicknessCorrection:largest};
   }
 
+  function preserveDressSleeveDrape(mesh){
+    // This dress has an open drape joined to the skirt and bodice. Its distal
+    // panel has no fitted cuff; preserve that panel across body forms.
+    const frames={};
+    for(const side of ['left','right']){
+      frames[side]={upper:anatomicalPartFrame(side+'_upper_arm'),lower:anatomicalPartFrame(side+'_forearm')};
+    }
+    for(let at=0;at<mesh.positions.length;at+=3){
+      const rest=mesh.restPositions.subarray(at,at+3),[x,y]=rest;
+      const breadth=Math.abs(x),side=x<0?'left':'right';
+      const weight=step01(.77,1.20,breadth)*step01(.20,.61,y)*.72;
+      if(!weight)continue;
+      const frame=frames[side];
+      const proximal=pointThroughAnatomicalFrame(rest,frame.upper),distal=pointThroughAnatomicalFrame(rest,frame.lower);
+      const draped=blendPoint(proximal,distal,step01(1.05,1.38,breadth));
+      const fitted=blendPoint(mesh.positions.subarray(at,at+3),draped,weight);
+      const outward=sleeveOutward(fitted,side);
+      if(outward){
+        const edgeWeight=step01(.96,1.28,breadth)*(1-step01(1.38,1.69,breadth));
+        // Ease the folded inner drape off the elbow while keeping the open edge.
+        for(let axis=0;axis<3;axis++)fitted[axis]+=outward[axis]*edgeWeight*weight*.07;
+      }
+      mesh.positions.set(fitted,at);
+    }
+  }
+
   function allowSkirtHipEase(mesh){
     // Leave room over both hip crests before fitting individual triangles.
     // The local contact solver alone can push neighboring side panels in
@@ -2360,7 +2397,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       // the glove into a coloured smear. Register the authored glove itself to
       // the current hand/forearm frames, preserving every cuff and finger shell.
       mesh.positions.set(mesh.restPositions);const motion=fitAuthoredExtremity(mesh);
-      mesh.fitStats={bound:true,deformationMode:'authored per-hand and forearm frame transfer + anatomical glove envelope',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);if(/toigo_gloves_(?:medium|long)$|hero_heroine_gloves_4$/.test(mesh.id))scheduleGarmentRefinement(mesh,{regions:['arms'],gloveFit:true,clearance:.018,depth:0});gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
+      mesh.fitStats={bound:true,deformationMode:'authored per-hand and forearm frame transfer + anatomical glove envelope',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);if(/toigo_gloves_(?:short|medium|long)$|hero_heroine_gloves_4$/.test(mesh.id))scheduleGarmentRefinement(mesh,{regions:['arms'],gloveFit:true,clearance:.018,depth:0});gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
     }
     if(mesh.catalog?.placement?.startsWith('watch-')){
       mesh.positions.set(mesh.restPositions);const motion=fitStandaloneWatch(mesh);mesh.fitStats={bound:true,deformationMode:'rigid articulated wristwatch fit',maxMotion:motion,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};weldCoincidentAssetSeams(mesh);recomputeNormals(mesh);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pb);gl.bufferData(gl.ARRAY_BUFFER,mesh.positions,gl.DYNAMIC_DRAW);gl.bindBuffer(gl.ARRAY_BUFFER,mesh.nb);gl.bufferData(gl.ARRAY_BUFFER,mesh.normals,gl.DYNAMIC_DRAW);return;
@@ -2494,6 +2531,7 @@ gl_FragColor=vec4(colour*(light+grain)+spec+.018,alpha);}`;
       mesh.fitStats={bound:true,deformationMode:mesh.catalog?.category==='Shoes'?'topology-preserving body displacement field + per-foot contact alignment':mesh.catalog?.category==='Gloves'?'topology-preserving body displacement field + per-hand contact alignment':preserveAuthoredShape?'topology-preserving body displacement field':'surface-fitted detail displacement field',maxMotion,maxOffset,maxClearanceCorrection,invalidVertices:invalid/3,sourceError:mesh.bindSourceError,proxyCompatibility:mesh.proxyCompatibility||null};
     }else {for(let i=0;i<mesh.restPositions.length;i+=3){const transformed=transformAppearancePoint(mesh.id,[mesh.restPositions[i],mesh.restPositions[i+1],mesh.restPositions[i+2]]);mesh.positions.set(transformed,i);}if(mesh.catalog?.category==='Eyewear'){const correction=alignEyewearToFace(mesh);mesh.fitStats={bound:true,deformationMode:'fallback rigid anatomical head frame',maxMotion:correction,minScale:1,maxScale:1,maxOffset:0,maxClearanceCorrection:0,invalidVertices:0,sourceError:null};}else mesh.fitStats={bound:false,minScale:1,maxScale:1,maxOffset:0,invalidVertices:0,sourceError:null};}
     if(mesh.id==='dress02_cc_by_elvs_crochet_baby_doll')fitCrochetDressSkirt(mesh);
+    if(mesh.id==='dress02_cc_by_elvs_goddess_dress6')preserveDressSleeveDrape(mesh);
     if(mesh.catalog?.category==='Bottoms'){
       const knees=Object.fromEntries(['left','right'].map(side=>[side,importedRig.accessoryJoint(side,'lowerleg01')]));
       const kneeClearance=.040;
